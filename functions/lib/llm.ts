@@ -1,0 +1,312 @@
+import type {
+  Classification,
+  QuestionPartTuple,
+  QuestionRecord,
+  TopicClarityRow,
+} from "../../src/types.ts";
+import type { Env } from "./env.ts";
+
+export class LlmNotConfiguredError extends Error {
+  constructor(message = "LLM_API_KEY is not configured") {
+    super(message);
+    this.name = "LlmNotConfiguredError";
+  }
+}
+
+export class LlmRequestError extends Error {
+  status: number;
+
+  constructor(message: string, status = 502) {
+    super(message);
+    this.name = "LlmRequestError";
+    this.status = status;
+  }
+}
+
+export interface GeneratedVariantPayload {
+  stem: string;
+  parts: QuestionPartTuple[];
+  markscheme: string[];
+  note: string;
+  isAiVariant: true;
+  variantMode: "shuffle" | "new_ib";
+  sourceQuestionId: string;
+}
+
+export interface MistakeExplanationPayload {
+  explanation: string;
+  checklist: string[];
+  commandTermTip: string;
+}
+
+interface ChatMessage {
+  role: "system" | "user";
+  content: string;
+}
+
+interface ChatCompletionsResponse {
+  choices?: Array<{
+    message?: {
+      content?: string | null;
+    };
+  }>;
+  error?: {
+    message?: string;
+  };
+}
+
+function extractJsonObject(raw: string): Record<string, unknown> {
+  const trimmed = raw.trim();
+  const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
+  const candidate = fenced ? fenced[1].trim() : trimmed;
+  try {
+    const parsed = JSON.parse(candidate);
+    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+      return parsed as Record<string, unknown>;
+    }
+  } catch {
+    const start = candidate.indexOf("{");
+    const end = candidate.lastIndexOf("}");
+    if (start !== -1 && end > start) {
+      try {
+        const sliced = JSON.parse(candidate.slice(start, end + 1));
+        if (sliced && typeof sliced === "object" && !Array.isArray(sliced)) {
+          return sliced as Record<string, unknown>;
+        }
+      } catch {
+        // fall through
+      }
+    }
+  }
+  throw new LlmRequestError("LLM returned invalid JSON payload", 502);
+}
+
+async function callChatCompletion(
+  env: Env,
+  messages: ChatMessage[]
+): Promise<string> {
+  const apiKey = env.LLM_API_KEY?.trim();
+  if (!apiKey) {
+    throw new LlmNotConfiguredError();
+  }
+
+  const baseUrl = (env.LLM_BASE_URL?.trim() || "https://api.openai.com/v1").replace(
+    /\/+$/,
+    ""
+  );
+  const model = env.LLM_MODEL?.trim() || "gpt-4o-mini";
+
+  const response = await fetch(`${baseUrl}/chat/completions`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${apiKey}`,
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.4,
+      response_format: { type: "json_object" },
+      messages,
+    }),
+  });
+
+  const payload = (await response.json().catch(() => null)) as
+    | ChatCompletionsResponse
+    | null;
+
+  if (!response.ok) {
+    const detail = payload?.error?.message || `HTTP ${response.status}`;
+    throw new LlmRequestError(`LLM request failed: ${detail}`, 502);
+  }
+
+  const content = payload?.choices?.[0]?.message?.content;
+  if (!content || typeof content !== "string") {
+    throw new LlmRequestError("LLM response was empty", 502);
+  }
+  return content;
+}
+
+function normalizeParts(
+  rawParts: unknown,
+  fallbackParts: QuestionPartTuple[]
+): QuestionPartTuple[] {
+  if (!Array.isArray(rawParts) || rawParts.length === 0) {
+    return fallbackParts;
+  }
+
+  const normalized: QuestionPartTuple[] = [];
+  for (let i = 0; i < rawParts.length; i++) {
+    const entry = rawParts[i];
+    if (Array.isArray(entry) && entry.length >= 3) {
+      const label = String(entry[0] ?? String.fromCharCode(97 + i));
+      const text = String(entry[1] ?? "");
+      const marks = Math.max(1, Math.round(Number(entry[2]) || 1));
+      const ms = Array.isArray(entry[3])
+        ? entry[3].map((line) => String(line))
+        : [];
+      if (text.trim()) {
+        normalized.push([label, text, marks, ms]);
+      }
+    } else if (entry && typeof entry === "object") {
+      const obj = entry as Record<string, unknown>;
+      const label = String(obj.label ?? String.fromCharCode(97 + i));
+      const text = String(obj.text ?? obj.prompt ?? "");
+      const marks = Math.max(1, Math.round(Number(obj.marks) || 1));
+      const ms = Array.isArray(obj.markscheme ?? obj.markschemeLines)
+        ? ((obj.markscheme ?? obj.markschemeLines) as unknown[]).map((line) =>
+            String(line)
+          )
+        : [];
+      if (text.trim()) {
+        normalized.push([label, text, marks, ms]);
+      }
+    }
+  }
+
+  return normalized.length > 0 ? normalized : fallbackParts;
+}
+
+function toStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((item) => String(item).trim()).filter(Boolean);
+}
+
+/** Generate an IB-aligned shuffled or fresh question variant via LLM. */
+export async function generateQuestionVariant(
+  env: Env,
+  input: {
+    question: QuestionRecord;
+    mode: "shuffle" | "new_ib";
+    classification?: Classification;
+    topicClarity?: TopicClarityRow | null;
+  }
+): Promise<GeneratedVariantPayload> {
+  const { question, mode, classification, topicClarity } = input;
+  const modeGuidance =
+    mode === "shuffle"
+      ? "Keep the exact underlying IB concept, command terms, and mark budget, but change numbers, context, or framing so the student cannot rely on memorization."
+      : "Write a brand-new IB Diploma style exam question targeting the same syllabus topic, level, and mark weighting, focusing on common examiner traps.";
+
+  const clarityContext = topicClarity
+    ? `Student topic clarity: ${topicClarity.clarityScore}/100 (${topicClarity.conceptGaps} concept gaps, ${topicClarity.commandTermMisses} command-term misses).`
+    : "No prior topic clarity data.";
+
+  const systemPrompt = [
+    "You are an expert IB Diploma examiner and question author.",
+    "Return strictly valid JSON with keys: stem (string), parts (array of [label, text, marks, markschemeLines]), markscheme (string[]), note (string).",
+    "Use authentic IB command terms and concise step-by-step markscheme points (M1/A1/R1 style where appropriate).",
+  ].join(" ");
+
+  const userPrompt = JSON.stringify({
+    mode,
+    guidance: modeGuidance,
+    lastClassification: classification ?? null,
+    clarityContext,
+    sourceQuestion: {
+      subject: question.subject,
+      level: question.level,
+      topic: question.topic,
+      topicCodes: question.topicCodes,
+      paper: question.paperLabel || question.paper,
+      difficulty: question.difficulty,
+      totalMarks: question.total,
+      stem: question.stem,
+      parts: question.parts,
+    },
+  });
+
+  const raw = await callChatCompletion(env, [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: userPrompt },
+  ]);
+
+  const parsed = extractJsonObject(raw);
+  const stem =
+    typeof parsed.stem === "string" && parsed.stem.trim()
+      ? parsed.stem.trim()
+      : question.stem;
+  const parts = normalizeParts(parsed.parts, question.parts);
+  const markscheme = toStringArray(parsed.markscheme);
+  const note =
+    typeof parsed.note === "string" && parsed.note.trim()
+      ? parsed.note.trim()
+      : `AI ${mode === "shuffle" ? "shuffled" : "synthesized"} variant based on ${question.id}`;
+
+  return {
+    stem,
+    parts,
+    markscheme:
+      markscheme.length > 0
+        ? markscheme
+        : parts.flatMap(([, , , lines]) => lines),
+    note,
+    isAiVariant: true,
+    variantMode: mode,
+    sourceQuestionId: question.id,
+  };
+}
+
+/** Generate a concise IB-aligned mistake explanation and markscheme checklist. */
+export async function explainMistake(
+  env: Env,
+  input: {
+    question: QuestionRecord;
+    classification: Classification;
+    studentWorking?: string;
+    topicClarity?: TopicClarityRow | null;
+  }
+): Promise<MistakeExplanationPayload> {
+  const { question, classification, studentWorking, topicClarity } = input;
+
+  const systemPrompt = [
+    "You are an expert IB Diploma tutor.",
+    "Diagnose the student's mistake concisely and align strictly with the IB markscheme.",
+    "Return strictly valid JSON with keys: explanation (string), checklist (string[] of 2-5 concise markscheme checks), commandTermTip (string).",
+  ].join(" ");
+
+  const userPrompt = JSON.stringify({
+    classification,
+    studentWorking: studentWorking?.trim() || null,
+    topicClarity: topicClarity
+      ? {
+          clarityScore: topicClarity.clarityScore,
+          conceptGaps: topicClarity.conceptGaps,
+          carelessCount: topicClarity.carelessCount,
+          commandTermMisses: topicClarity.commandTermMisses,
+        }
+      : null,
+    question: {
+      subject: question.subject,
+      level: question.level,
+      topic: question.topic,
+      totalMarks: question.total,
+      stem: question.stem,
+      parts: question.parts,
+    },
+  });
+
+  const raw = await callChatCompletion(env, [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: userPrompt },
+  ]);
+
+  const parsed = extractJsonObject(raw);
+  const explanation =
+    typeof parsed.explanation === "string" && parsed.explanation.trim()
+      ? parsed.explanation.trim()
+      : "Review each step against the markscheme requirements.";
+  const checklist = toStringArray(parsed.checklist);
+  const commandTermTip =
+    typeof parsed.commandTermTip === "string" && parsed.commandTermTip.trim()
+      ? parsed.commandTermTip.trim()
+      : "Match the IB command term precisely (e.g., State vs Explain vs Evaluate).";
+
+  return {
+    explanation,
+    checklist:
+      checklist.length > 0
+        ? checklist
+        : question.parts.flatMap(([, , , lines]) => lines).slice(0, 4),
+    commandTermTip,
+  };
+}

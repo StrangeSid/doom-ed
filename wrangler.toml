@@ -1,0 +1,16 @@
+name = "doom-ed"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "./dist"
+
+[vars]
+APP_NAME = "doom-ed"
+IMAGE_UPSTREAM_FALLBACK = "https://exams.sidevv.xyz/img"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "doom-ed-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+
+[[r2_buckets]]
+binding = "IMAGES"
+bucket_name = "ibqb-images"

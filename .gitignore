@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env
+*.local
+*.tsbuildinfo
+.DS_Store
+# Generated static question bank chunks are large (~70MB); regenerate with `npm run data:build`
+public/data/subjects/
+public/data/manifest.json
+public/data/resources.json
