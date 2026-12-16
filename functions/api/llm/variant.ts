@@ -82,11 +82,18 @@ export const onRequestPost = async (context: AppContext): Promise<Response> => {
       )
       .run();
 
+    const totalMarks = generated.parts.reduce((acc, p) => acc + (p[2] || 0), 0);
+    const fullVariant: QuestionRecord & { note?: string } = {
+      ...question,
+      ...generated,
+      id: variantId,
+      total: totalMarks || question.total,
+      prov: `AI ${mode === "shuffle" ? "Variant" : "New IB"} · ${question.prov || question.id}`,
+      assets: [],
+    };
+
     return jsonResponse({
-      variant: {
-        id: variantId,
-        ...generated,
-      },
+      variant: fullVariant,
     });
   } catch (err) {
     if (err instanceof LlmNotConfiguredError) {

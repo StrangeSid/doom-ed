@@ -87,6 +87,38 @@ async function callChatCompletion(
 ): Promise<string> {
   const apiKey = env.LLM_API_KEY?.trim();
   if (!apiKey) {
+    if (env.AI) {
+      let result: unknown;
+      try {
+        result = await env.AI.run(
+          "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+          {
+            messages,
+            temperature: 0.4,
+            max_tokens: 1400,
+          }
+        );
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : String(err);
+        throw new LlmRequestError(`Workers AI error: ${msg}`, 502);
+      }
+      const resObj = result as {
+        response?: unknown;
+        choices?: Array<{ message?: { content?: unknown } }>;
+      };
+      const rawContent =
+        resObj?.response ?? resObj?.choices?.[0]?.message?.content ?? "";
+      const aiText =
+        typeof rawContent === "string"
+          ? rawContent
+          : rawContent && typeof rawContent === "object"
+            ? JSON.stringify(rawContent)
+            : "";
+      if (!aiText.trim()) {
+        throw new LlmRequestError("Workers AI response was empty", 502);
+      }
+      return aiText;
+    }
     throw new LlmNotConfiguredError();
   }
 

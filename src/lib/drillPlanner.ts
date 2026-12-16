@@ -230,7 +230,21 @@ export function buildDailyQueue(input: BuildDailyQueueInput): DailyQueueResult {
         reason: `Weak topic (${Math.round(entry.clarity.clarityScore)}% clarity)`,
       }));
 
-    pushLimited(interleaveBySubject(groupBySubject(weakCandidates), subjectOrder));
+    const interleavedWeak = interleaveBySubject(groupBySubject(weakCandidates), subjectOrder);
+    const topicCounts = new Map<string, number>();
+    const primaryWeak: PlannedQuestion[] = [];
+    const overflowWeak: PlannedQuestion[] = [];
+    for (const item of interleavedWeak) {
+      const tk = topicKey(item.question.subject, item.question.topic);
+      const c = topicCounts.get(tk) ?? 0;
+      if (c < 2) {
+        topicCounts.set(tk, c + 1);
+        primaryWeak.push(item);
+      } else {
+        overflowWeak.push(item);
+      }
+    }
+    pushLimited(primaryWeak);
   }
 
   // 3. Fresh unseen questions: unseen topics first, stepping difficulty up by topic clarity
@@ -260,6 +274,18 @@ export function buildDailyQueue(input: BuildDailyQueueInput): DailyQueueResult {
       }));
 
     pushLimited(interleaveBySubject(groupBySubject(freshCandidates), subjectOrder));
+  }
+
+  // 4. Backfill from remaining weak-topic / unseen items if still under goal
+  if (items.length < goal) {
+    const remaining = eligible
+      .filter((q) => !pickedIds.has(q.id))
+      .map<PlannedQuestion>((q) => ({
+        question: q,
+        bucket: "fresh",
+        reason: "Extra practice",
+      }));
+    pushLimited(interleaveBySubject(groupBySubject(remaining), subjectOrder));
   }
 
   return {

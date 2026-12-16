@@ -21,6 +21,52 @@ import {
   getTopicTitle,
 } from "../lib/format.ts";
 
+import { MathText } from "./MathText.tsx";
+
+function formatPartLabel(label: string, idx: number): string {
+  const trimmed = label.trim();
+  if (!trimmed) return `Part ${idx + 1}`;
+  if (trimmed === "(i(ii)))") return "(ii)";
+  if (trimmed.startsWith("(") && trimmed.endsWith(")")) return trimmed;
+  if (trimmed.endsWith(")")) return trimmed;
+  return `(${trimmed})`;
+}
+
+function isMarkschemeAsset(asset: { location?: string; for_part?: string }): boolean {
+  if (asset.location === "markscheme") return true;
+  const fp = (asset.for_part ?? "").trim().toLowerCase();
+  return /scheme|markscheme/.test(fp) || fp === "ms";
+}
+
+function mergeMarkschemeBlocks(lines: string[]): string[] {
+  const merged: string[] = [];
+  let inBlock = false;
+  let buf: string[] = [];
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed === "$$") {
+      if (!inBlock) {
+        inBlock = true;
+        buf = ["$$"];
+      } else {
+        buf.push("$$");
+        merged.push(buf.join("\n"));
+        inBlock = false;
+        buf = [];
+      }
+    } else if (inBlock) {
+      buf.push(line);
+    } else {
+      merged.push(line);
+    }
+  }
+  if (inBlock && buf.length > 0) {
+    merged.push(buf.join("\n"));
+  }
+  return merged;
+}
+
 interface DrillViewProps {
   queue: PlannedQuestion[];
   title: string;
@@ -227,6 +273,8 @@ export function DrillView({
   };
 
   const assets = question.assets ?? [];
+  const stemAssets = assets.filter((a) => !isMarkschemeAsset(a));
+  const schemeAssets = assets.filter((a) => isMarkschemeAsset(a));
   const topicTitle = getTopicTitle(manifest, question.subject, question.topic);
 
   return (
@@ -251,7 +299,9 @@ export function DrillView({
                 <span className="mono" style={{ fontWeight: 600 }}>
                   {item.question.topic}
                 </span>
-                <span className="muted">{item.question.total}m</span>
+                {item.question.total > 0 && (
+                  <span className="muted">{item.question.total}m</span>
+                )}
               </div>
               <div className="muted" style={{ fontSize: 11.5 }}>
                 {item.reason}
@@ -300,12 +350,14 @@ export function DrillView({
           {errorBanner && <div className="banner banner-error">{errorBanner}</div>}
 
           {/* Question stem */}
-          <div className="question-stem">{question.stem}</div>
+          <div className="question-stem">
+            <MathText text={question.stem} hasAssets={stemAssets.length > 0} />
+          </div>
 
           {/* Figures */}
-          {assets.length > 0 && (
+          {stemAssets.length > 0 && (
             <div className="stack-sm">
-              {assets.map((asset, idx) => {
+              {stemAssets.map((asset, idx) => {
                 const src = resolveAssetUrl(asset, question);
                 const key = `${question.id}-img-${idx}`;
                 if (!src || hiddenImages[key]) return null;
@@ -326,7 +378,13 @@ export function DrillView({
 
           {/* Parts */}
           <div className="stack-md">
-            {question.parts.map(([label, text, marks, markschemeLines], idx) => (
+            {question.parts.map(([label, text, marks, markschemeLines], idx) => {
+              const partDisplay = formatPartLabel(label, idx);
+              const showPartText =
+                Boolean(text) &&
+                !(question.parts.length === 1 && text.trim() === question.stem.trim());
+              const mergedMs = mergeMarkschemeBlocks(markschemeLines);
+              return (
               <div
                 key={`${question.id}-part-${idx}`}
                 className="stack-sm"
@@ -337,16 +395,22 @@ export function DrillView({
               >
                 <div className="row-between">
                   <span className="mono" style={{ fontWeight: 600, fontSize: 13.5 }}>
-                    {label ? `(${label})` : `Part ${idx + 1}`}
+                    {partDisplay}
                   </span>
-                  <span className="pill mono">
-                    [{marks} {marks === 1 ? "mark" : "marks"}]
-                  </span>
+                  {typeof marks === "number" && marks > 0 && (
+                    <span className="pill mono">
+                      [{marks} {marks === 1 ? "mark" : "marks"}]
+                    </span>
+                  )}
                 </div>
-                {text && <div className="question-stem">{text}</div>}
+                {showPartText && (
+                  <div className="question-stem">
+                    <MathText text={text} hasAssets={stemAssets.length > 0} />
+                  </div>
+                )}
                 <textarea
                   className="textarea"
-                  placeholder={`Your answer for ${label ? `(${label})` : `part ${idx + 1}`}...`}
+                  placeholder={`Your answer for ${partDisplay}...`}
                   value={answers[idx] ?? ""}
                   onChange={(e) =>
                     setAnswers((prev) => ({ ...prev, [idx]: e.target.value }))
@@ -357,21 +421,42 @@ export function DrillView({
                     <span className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
                       Markscheme
                     </span>
-                    {markschemeLines.length === 0 ? (
+                    {mergedMs.length === 0 ? (
                       <span className="muted">No markscheme lines provided.</span>
                     ) : (
                       <ul style={{ margin: 0, paddingLeft: 18 }}>
-                        {markschemeLines.map((line, li) => (
+                        {mergedMs.map((line, li) => (
                           <li key={li} style={{ whiteSpace: "pre-wrap" }}>
-                            {line}
+                            <MathText text={line} />
                           </li>
                         ))}
                       </ul>
                     )}
+                    {idx === question.parts.length - 1 && schemeAssets.length > 0 && (
+                      <div className="stack-sm">
+                        {schemeAssets.map((asset, sIdx) => {
+                          const src = resolveAssetUrl(asset, question);
+                          const key = `${question.id}-msimg-${sIdx}`;
+                          if (!src || hiddenImages[key]) return null;
+                          return (
+                            <img
+                              key={key}
+                              src={src}
+                              alt={`Markscheme figure ${sIdx + 1}`}
+                              className="figure-img"
+                              onError={() =>
+                                setHiddenImages((prev) => ({ ...prev, [key]: true }))
+                              }
+                            />
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
 
           {/* Shared working pad */}
@@ -420,7 +505,9 @@ export function DrillView({
               <span className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
                 AI Mistake Breakdown
               </span>
-              <div className="question-stem">{aiExplanation.explanation}</div>
+              <div className="question-stem">
+                <MathText text={aiExplanation.explanation} />
+              </div>
               {aiExplanation.checklist && aiExplanation.checklist.length > 0 && (
                 <ul style={{ margin: 0, paddingLeft: 18 }}>
                   {aiExplanation.checklist.map((item, idx) => (

@@ -91,3 +91,5 @@ export const onRequestGet = async (
 
   return new Response("Not found", { status: 404 });
 };
+
+export const onRequestHead = onRequestGet;

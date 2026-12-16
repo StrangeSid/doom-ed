@@ -18,7 +18,11 @@ export function AuthScreen({ providers, onAuthenticated }: AuthScreenProps) {
   const [otpSent, setOtpSent] = useState(false);
   const [devCode, setDevCode] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const authErr = params.get("authError");
+    return authErr ? `Google sign-in failed: ${authErr}` : null;
+  });
   const [busy, setBusy] = useState(false);
 
   const switchTab = (next: AuthTab) => {
@@ -94,13 +98,15 @@ export function AuthScreen({ providers, onAuthenticated }: AuthScreenProps) {
           >
             Create account
           </button>
-          <button
-            type="button"
-            className={`tab-btn ${tab === "otp" ? "active" : ""}`}
-            onClick={() => switchTab("otp")}
-          >
-            Email code
-          </button>
+          {providers.emailOtp && (
+            <button
+              type="button"
+              className={`tab-btn ${tab === "otp" ? "active" : ""}`}
+              onClick={() => switchTab("otp")}
+            >
+              Email code
+            </button>
+          )}
         </div>
 
         {error && <div className="banner banner-error">{error}</div>}

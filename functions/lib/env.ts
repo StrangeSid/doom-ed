@@ -1,6 +1,7 @@
 export interface Env {
   DB: D1Database;
   IMAGES?: R2Bucket;
+  AI?: Ai;
   IMAGE_UPSTREAM_FALLBACK?: string;
   SESSION_SECRET?: string;
   GOOGLE_CLIENT_ID?: string;

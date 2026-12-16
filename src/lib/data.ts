@@ -60,7 +60,11 @@ export function loadSubjectChunk(file: string): Promise<SubjectChunk> {
   const existing = chunkPromises.get(cleanFile);
   if (existing) return existing;
 
-  const p = fetchJson<SubjectChunk>(`/data/subjects/${cleanFile}`).catch((err) => {
+  const urlPath = cleanFile.startsWith("data/")
+    ? `/${cleanFile}`
+    : `/data/subjects/${cleanFile}`;
+
+  const p = fetchJson<SubjectChunk>(urlPath).catch((err) => {
     chunkPromises.delete(cleanFile);
     throw err;
   });
@@ -86,7 +90,8 @@ export function resolveAssetUrl(
   const basename = segments.pop() ?? "";
   if (!basename) return null;
 
-  const lane = (question?.canonicalLane || question?.subject || "shared").trim();
+  const keyLane = (asset.key || "").split(":")[0]?.trim();
+  const lane = (keyLane || question?.canonicalLane || question?.subject || "assets").trim();
   return `/img/${encodeURIComponent(lane)}/${encodeURIComponent(basename)}`;
 }
 
@@ -116,10 +121,11 @@ export async function loadQuestionsForSubjects(
       if (!summary) return;
 
       const liveSet = new Set(summary.liveEras);
+      const liveChunks = summary.chunks.filter((c) => liveSet.has(c.era));
       const chunksToLoad =
-        us.includeLegacyEras || liveSet.size === 0
+        us.includeLegacyEras || liveSet.size === 0 || liveChunks.length === 0
           ? summary.chunks
-          : summary.chunks.filter((c) => liveSet.has(c.era));
+          : liveChunks;
 
       const focusSet = new Set(us.focusTopics);
       const loadedChunks = await Promise.all(chunksToLoad.map((c) => loadSubjectChunk(c.file)));

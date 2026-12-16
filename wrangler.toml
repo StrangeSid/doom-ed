@@ -9,8 +9,11 @@ IMAGE_UPSTREAM_FALLBACK = "https://exams.sidevv.xyz/img"
 [[d1_databases]]
 binding = "DB"
 database_name = "doom-ed-db"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "01e9a097-3a23-46f8-badf-ca9bf80a40dc"
 
 [[r2_buckets]]
 binding = "IMAGES"
 bucket_name = "ibqb-images"
+
+[ai]
+binding = "AI"

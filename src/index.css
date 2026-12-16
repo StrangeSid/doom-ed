@@ -163,6 +163,23 @@ select {
   gap: 8px;
 }
 
+@media (max-width: 720px) {
+  .topbar {
+    height: auto;
+  }
+  .topbar-inner {
+    flex-wrap: wrap;
+    padding: 8px 12px;
+    gap: 8px;
+  }
+  .nav-links {
+    order: 3;
+    width: 100%;
+    border-top: 1px solid var(--border);
+    padding-top: 6px;
+  }
+}
+
 /* Layout & Cards */
 .page-wrap {
   max-width: 1080px;
@@ -514,8 +531,11 @@ html.dark .btn-primary {
 }
 
 .figure-img {
+  width: auto;
   max-width: 100%;
-  max-height: 360px;
+  max-height: 340px;
+  object-fit: contain;
+  align-self: flex-start;
   border-radius: 6px;
   border: 1px solid var(--border);
   background: #ffffff;
