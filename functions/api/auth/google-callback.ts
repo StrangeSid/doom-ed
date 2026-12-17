@@ -85,16 +85,27 @@ export const onRequestGet = async (context: AppContext): Promise<Response> => {
 
   const email = normalizeEmail(profile.email);
   const name = (profile.name?.trim() || email.split("@")[0] || "Student").slice(0, 80);
-  const emailVerified = profile.email_verified !== false ? 1 : 0;
+  const emailVerified = profile.email_verified === true ? 1 : 0;
 
   let userRow = await env.DB.prepare(
     `SELECT id, email, name, google_sub, email_verified
      FROM users
-     WHERE google_sub = ? OR email = ?
+     WHERE google_sub = ?
      LIMIT 1`
   )
-    .bind(profile.sub, email)
+    .bind(profile.sub)
     .first<UserDbRow>();
+
+  if (!userRow && emailVerified === 1) {
+    userRow = await env.DB.prepare(
+      `SELECT id, email, name, google_sub, email_verified
+       FROM users
+       WHERE email = ?
+       LIMIT 1`
+    )
+      .bind(email)
+      .first<UserDbRow>();
+  }
 
   let userId: string;
   if (userRow) {

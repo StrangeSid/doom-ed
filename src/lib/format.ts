@@ -170,6 +170,35 @@ export function getUnitInfo(code: string): UnitInfo {
   return { unitKey: "General", unitLabel: "General" };
 }
 
+const naturalCollator = new Intl.Collator(undefined, {
+  numeric: true,
+  sensitivity: "base",
+});
+
+function stripLevelPrefix(code: string): string {
+  return code.trim().replace(/^(?:SL|AHL)\s+/i, "");
+}
+
+/** Natural ascending sort for unit keys (e.g. 1, 2, 10; A1, A2, B1; General last). */
+export function compareUnitKeys(a: string, b: string): number {
+  if (a === b) return 0;
+  if (a === "General") return 1;
+  if (b === "General") return -1;
+  const aNum = /^\d+$/.test(a);
+  const bNum = /^\d+$/.test(b);
+  if (aNum && bNum) return Number(a) - Number(b);
+  if (aNum) return -1;
+  if (bNum) return 1;
+  return naturalCollator.compare(a, b);
+}
+
+/** Natural ascending sort for IB topic/subtopic codes (e.g. 1.1, 1.2, 1.10, SL 2.1, AHL 2.12). */
+export function compareTopicCodes(a: string, b: string): number {
+  const coreDiff = naturalCollator.compare(stripLevelPrefix(a), stripLevelPrefix(b));
+  if (coreDiff !== 0) return coreDiff;
+  return naturalCollator.compare(a, b);
+}
+
 export interface CaseStudyBlock {
   kind: "heading" | "paragraph" | "list_item" | "table";
   text: string;

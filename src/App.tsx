@@ -35,6 +35,7 @@ import { TopicsView, type TopicFilterKind } from "./components/TopicsView.tsx";
 import { CsTerminleView } from "./components/CsTerminleView.tsx";
 import { FeatureRequestsView } from "./components/FeatureRequestsView.tsx";
 import { LearnDrawer } from "./components/LearnDrawer.tsx";
+import { BrandLogo } from "./components/BrandLogo.tsx";
 
 type NavTab = "today" | "drill" | "topics" | "terminle" | "requests";
 type Theme = "light" | "dark";
@@ -397,8 +398,7 @@ export function App() {
               className="brand"
               onClick={() => navigate("today")}
             >
-              <span className="brand-mark">d</span>
-              <span>doom-ed</span>
+              <BrandLogo size="sm" />
             </button>
           </div>
         </div>

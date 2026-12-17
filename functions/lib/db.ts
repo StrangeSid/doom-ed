@@ -83,12 +83,13 @@ export async function createSession(env: Env, userId: string): Promise<string> {
   const now = Date.now();
   const expiresAt = now + SESSION_TTL_MS;
 
-  await env.DB.prepare(
-    `INSERT INTO sessions (id, user_id, token_hash, expires_at, created_at)
-     VALUES (?, ?, ?, ?, ?)`
-  )
-    .bind(id, userId, tokenHash, expiresAt, now)
-    .run();
+  await env.DB.batch([
+    env.DB.prepare(`DELETE FROM sessions WHERE expires_at <= ?`).bind(now),
+    env.DB.prepare(
+      `INSERT INTO sessions (id, user_id, token_hash, expires_at, created_at)
+       VALUES (?, ?, ?, ?, ?)`
+    ).bind(id, userId, tokenHash, expiresAt, now),
+  ]);
 
   return rawToken;
 }

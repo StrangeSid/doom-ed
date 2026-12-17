@@ -1,3 +1,5 @@
+import { rmSync } from "node:fs";
+import { resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -36,8 +38,31 @@ function draftsIndexMiddleware(): Plugin {
   };
 }
 
+function excludeDraftsFromBuild(): Plugin {
+  return {
+    name: "exclude-drafts-from-build",
+    apply: "build",
+    closeBundle() {
+      rmSync(resolve(process.cwd(), "dist/drafts"), {
+        recursive: true,
+        force: true,
+      });
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [draftsIndexMiddleware(), react()],
+  plugins: [draftsIndexMiddleware(), excludeDraftsFromBuild(), react()],
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks: {
+          react: ["react", "react-dom"],
+          katex: ["katex"],
+        },
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: {

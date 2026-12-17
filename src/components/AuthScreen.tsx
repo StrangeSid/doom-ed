@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import type { User } from "../types.ts";
 import { login, register, requestOtp, verifyOtp, type AuthProviders } from "../lib/api.ts";
+import { BrandLogo } from "./BrandLogo.tsx";
 
 interface AuthScreenProps {
   providers: AuthProviders;
@@ -74,9 +75,8 @@ export function AuthScreen({ providers, onAuthenticated }: AuthScreenProps) {
     <div className="auth-shell">
       <div className="card auth-card stack-md">
         <div>
-          <div className="row" style={{ marginBottom: 6 }}>
-            <span className="brand-mark">d</span>
-            <span style={{ fontWeight: 600, fontSize: 17 }}>doom-ed</span>
+          <div className="row" style={{ marginBottom: 8 }}>
+            <BrandLogo size="md" />
           </div>
           <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>
             Focused IBDP question drill, mistake tracking, and CS Python practice.

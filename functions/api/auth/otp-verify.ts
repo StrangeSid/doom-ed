@@ -15,10 +15,13 @@ interface OtpVerifyBody {
   name?: unknown;
 }
 
+const MAX_OTP_ATTEMPTS = 5;
+
 interface OtpRow {
   id: string;
   code_hash: string;
   expires_at: number;
+  attempts: number;
 }
 
 export const onRequestPost = async (context: AppContext): Promise<Response> => {
@@ -41,13 +44,13 @@ export const onRequestPost = async (context: AppContext): Promise<Response> => {
 
   const now = Date.now();
   const otpRow = await env.DB.prepare(
-    `SELECT id, code_hash, expires_at
+    `SELECT id, code_hash, expires_at, attempts
      FROM email_otps
-     WHERE email = ? AND consumed = 0 AND expires_at > ?
+     WHERE email = ? AND consumed = 0 AND expires_at > ? AND attempts < ?
      ORDER BY created_at DESC
      LIMIT 1`
   )
-    .bind(email, now)
+    .bind(email, now, MAX_OTP_ATTEMPTS)
     .first<OtpRow>();
 
   if (!otpRow) {
@@ -56,6 +59,15 @@ export const onRequestPost = async (context: AppContext): Promise<Response> => {
 
   const codeHash = await sha256Hex(code);
   if (!constantTimeEqual(otpRow.code_hash, codeHash)) {
+    const nextAttempts = otpRow.attempts + 1;
+    await env.DB.prepare(
+      `UPDATE email_otps
+       SET attempts = ?,
+           consumed = CASE WHEN ? >= ? THEN 1 ELSE consumed END
+       WHERE id = ?`
+    )
+      .bind(nextAttempts, nextAttempts, MAX_OTP_ATTEMPTS, otpRow.id)
+      .run();
     return jsonError("Invalid or expired verification code", 401);
   }
 

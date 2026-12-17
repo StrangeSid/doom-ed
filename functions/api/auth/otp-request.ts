@@ -8,6 +8,7 @@ import {
 } from "../../lib/env.ts";
 
 const OTP_TTL_MS = 10 * 60 * 1000; // 10 minutes
+const OTP_COOLDOWN_MS = 60 * 1000; // 60 seconds
 
 interface OtpRequestBody {
   email?: unknown;
@@ -38,18 +39,32 @@ export const onRequestPost = async (context: AppContext): Promise<Response> => {
     return jsonError("Email OTP login is not configured", 503);
   }
 
+  const now = Date.now();
+  const recent = await env.DB.prepare(
+    `SELECT created_at FROM email_otps WHERE email = ? ORDER BY created_at DESC LIMIT 1`
+  )
+    .bind(email)
+    .first<{ created_at: number }>();
+
+  if (recent && now - recent.created_at < OTP_COOLDOWN_MS) {
+    const waitSec = Math.ceil((OTP_COOLDOWN_MS - (now - recent.created_at)) / 1000);
+    return jsonError(`Please wait ${waitSec}s before requesting another code`, 429);
+  }
+
   const code = generateSixDigitOtp();
   const codeHash = await sha256Hex(code);
-  const now = Date.now();
   const expiresAt = now + OTP_TTL_MS;
 
   await env.DB.batch([
     env.DB.prepare(
+      `DELETE FROM email_otps WHERE expires_at <= ? OR consumed = 1`
+    ).bind(now),
+    env.DB.prepare(
       `UPDATE email_otps SET consumed = 1 WHERE email = ? AND consumed = 0`
     ).bind(email),
     env.DB.prepare(
-      `INSERT INTO email_otps (id, email, code_hash, expires_at, consumed, created_at)
-       VALUES (?, ?, ?, ?, 0, ?)`
+      `INSERT INTO email_otps (id, email, code_hash, expires_at, attempts, consumed, created_at)
+       VALUES (?, ?, ?, ?, 0, 0, ?)`
     ).bind(randomId(), email, codeHash, expiresAt, now),
   ]);
 

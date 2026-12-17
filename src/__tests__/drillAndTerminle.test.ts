@@ -17,7 +17,7 @@ import {
   normalizeTerminleAnswer,
   tokenizePythonLine,
 } from "../lib/terminle.ts";
-import { formatCaseStudyBlocks, getTopicColorTier, getTopicStatus, getUnitInfo } from "../lib/format.ts";
+import { compareTopicCodes, compareUnitKeys, formatCaseStudyBlocks, getTopicColorTier, getTopicStatus, getUnitInfo } from "../lib/format.ts";
 
 function makeQuestion(
   id: string,
@@ -342,6 +342,19 @@ describe("unit & case study formatters", () => {
     assert.deepEqual(getUnitInfo("g11.C1.2"), { unitKey: "g11.C1", unitLabel: "g11.C1" });
     assert.deepEqual(getUnitInfo("CORE-BIO"), { unitKey: "CORE", unitLabel: "CORE" });
     assert.deepEqual(getUnitInfo("OPT-ABNORMAL"), { unitKey: "OPT", unitLabel: "OPT" });
+  });
+
+  it("sorts units and subtopic codes in natural ascending order", () => {
+    assert.deepEqual(
+      ["10", "2", "General", "1", "A2", "A1"].sort(compareUnitKeys),
+      ["1", "2", "10", "A1", "A2", "General"],
+    );
+    assert.deepEqual(
+      ["1.10", "1.2", "AHL 1.11", "SL 1.1", "2.1", "A2.1", "A1.10", "A1.2"].sort(
+        compareTopicCodes,
+      ),
+      ["SL 1.1", "1.2", "1.10", "AHL 1.11", "2.1", "A1.2", "A1.10", "A2.1"],
+    );
   });
 
   it("structures zero-newline case studies, headings, and numbered texts into blocks", () => {

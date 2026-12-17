@@ -25,6 +25,7 @@ CREATE TABLE IF NOT EXISTS email_otps (
   email TEXT NOT NULL,
   code_hash TEXT NOT NULL,
   expires_at INTEGER NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0,
   consumed INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL
 );

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Level, SubjectSummary, TopicClarityRow, TopicInfo } from "../types.ts";
-import { getTopicColorTier, getUnitInfo } from "../lib/format.ts";
+import { compareTopicCodes, compareUnitKeys, getTopicColorTier, getUnitInfo } from "../lib/format.ts";
 
 interface ScopeSelectorProps {
   subject: SubjectSummary;
@@ -106,10 +106,13 @@ export function ScopeSelector({
         unitMap.set(unitKey, { unitLabel, topics: [topic] });
       }
     }
-    return Array.from(unitMap.entries()).map(([unitKey, entry]) => ({
-      unitKey,
-      ...entry,
-    }));
+    return Array.from(unitMap.entries())
+      .sort(([a], [b]) => compareUnitKeys(a, b))
+      .map(([unitKey, entry]) => ({
+        unitKey,
+        unitLabel: entry.unitLabel,
+        topics: [...entry.topics].sort((a, b) => compareTopicCodes(a.code, b.code)),
+      }));
   }, [filteredTopics]);
 
   const selectedQuestions = useMemo(

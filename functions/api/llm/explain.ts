@@ -41,6 +41,9 @@ export const onRequestPost = async (context: AppContext): Promise<Response> => {
 
   const studentWorking =
     typeof body.studentWorking === "string" ? body.studentWorking : undefined;
+  if (studentWorking && studentWorking.length > 6000) {
+    return jsonError("Working must be 6000 characters or fewer", 400);
+  }
   const topicClarity =
     body.topicClarity && typeof body.topicClarity === "object"
       ? (body.topicClarity as TopicClarityRow)

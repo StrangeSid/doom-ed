@@ -32,8 +32,13 @@ export const onRequestPost = async (context: AppContext): Promise<Response> => {
     return jsonError("Invalid question payload", 400);
   }
 
+  const MAX_ANSWER_CHARS = 6000;
+
   const studentAnswer =
     typeof body.studentAnswer === "string" ? body.studentAnswer : "";
+  if (studentAnswer.length > MAX_ANSWER_CHARS) {
+    return jsonError(`Answer must be ${MAX_ANSWER_CHARS} characters or fewer`, 400);
+  }
 
   try {
     const review = await reviewStudentAnswer(context.env, {

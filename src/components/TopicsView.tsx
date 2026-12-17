@@ -9,7 +9,7 @@ import type {
 } from "../types.ts";
 import { saveSubjects } from "../lib/api.ts";
 import { topicKey } from "../lib/drillPlanner.ts";
-import { getTopicStatus, getUnitInfo } from "../lib/format.ts";
+import { compareTopicCodes, compareUnitKeys, getTopicStatus, getUnitInfo } from "../lib/format.ts";
 
 function UnitCheckbox({
   checked,
@@ -169,11 +169,13 @@ export function TopicsView({
         units.set(unitKey, { unitLabel, topics: [t] });
       }
     }
-    return Array.from(units.entries()).map(([unitKey, val]) => ({
-      unitKey,
-      unitLabel: val.unitLabel,
-      topics: val.topics,
-    }));
+    return Array.from(units.entries())
+      .sort(([a], [b]) => compareUnitKeys(a, b))
+      .map(([unitKey, val]) => ({
+        unitKey,
+        unitLabel: val.unitLabel,
+        topics: [...val.topics].sort((a, b) => compareTopicCodes(a.code, b.code)),
+      }));
   }, [activeSubject, activeUserSubject, clarityMap, dueTopicsSet, filter, search]);
 
   const toggleUnit = (unit: string) => {

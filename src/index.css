@@ -188,23 +188,50 @@ button, input, textarea, select {
   color: var(--ink);
   background: transparent;
   border: 0;
-  padding: 4px 0;
+  padding: 2px 0;
   cursor: pointer;
 }
 
-.brand-mark {
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 700;
+.brand-lockup {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
+  gap: 8px;
+  line-height: 1;
+}
+
+.brand-lockup-sm .brand-wordmark {
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: var(--ink);
+}
+
+.brand-lockup-md {
+  gap: 10px;
+}
+
+.brand-lockup-md .brand-wordmark {
+  font-size: 1.28rem;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.brand-wordmark-accent {
+  color: var(--accent);
+}
+
+.brand-ghost {
+  display: block;
   flex-shrink: 0;
+}
+
+.brand-ghost-lens {
+  fill: #86d3cb;
+}
+
+html.dark .brand-ghost-lens {
+  fill: #1f5e58;
 }
 
 .main-nav {
