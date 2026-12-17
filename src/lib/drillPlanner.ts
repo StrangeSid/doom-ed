@@ -192,7 +192,7 @@ export function buildDailyQueue(input: BuildDailyQueueInput): DailyQueueResult {
       .map<PlannedQuestion>((e) => ({
         question: e.question,
         bucket: "due_retest",
-        reason: `Due retest (${e.state.lastClassification.replace("_", " ")})`,
+        reason: `Priority review (${e.state.lastClassification.replace("_", " ")})`,
       }));
     pushLimited(interleaveBySubject(groupBySubject(tier), subjectOrder));
   }

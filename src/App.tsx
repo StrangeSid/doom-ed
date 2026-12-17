@@ -33,15 +33,17 @@ import { TodayView } from "./components/TodayView.tsx";
 import { DrillView } from "./components/DrillView.tsx";
 import { TopicsView, type TopicFilterKind } from "./components/TopicsView.tsx";
 import { CsTerminleView } from "./components/CsTerminleView.tsx";
+import { FeatureRequestsView } from "./components/FeatureRequestsView.tsx";
 import { LearnDrawer } from "./components/LearnDrawer.tsx";
 
-type NavTab = "today" | "drill" | "topics" | "terminle";
+type NavTab = "today" | "drill" | "topics" | "terminle" | "requests";
 type Theme = "light" | "dark";
 
 const EMPTY_SUMMARY: DrillSummaryResponse = {
   subjects: [],
   questionStates: [],
   topicClarity: [],
+  clarityTrend: [],
   stats: {
     attemptsToday: 0,
     dueCount: 0,
@@ -52,7 +54,13 @@ const EMPTY_SUMMARY: DrillSummaryResponse = {
 
 function parseHashTab(): NavTab {
   const hash = window.location.hash.replace(/^#/, "");
-  if (hash === "drill" || hash === "topics" || hash === "terminle" || hash === "today") {
+  if (
+    hash === "drill" ||
+    hash === "topics" ||
+    hash === "terminle" ||
+    hash === "requests" ||
+    hash === "today"
+  ) {
     return hash;
   }
   return "today";
@@ -60,10 +68,18 @@ function parseHashTab(): NavTab {
 
 function getInitialTheme(): Theme {
   try {
-    return localStorage.getItem("doom-ed-theme") === "dark" ? "dark" : "light";
+    const saved = localStorage.getItem("doom-ed-theme");
+    if (saved === "dark" || saved === "light") return saved;
+    if (
+      window.matchMedia &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches
+    ) {
+      return "dark";
+    }
   } catch {
-    return "light";
+    // ignore storage errors
   }
+  return "light";
 }
 
 export function App() {
@@ -105,7 +121,7 @@ export function App() {
       try {
         localStorage.setItem("doom-ed-theme", next);
       } catch {
-        // Ignore storage errors in private browsing
+        // Ignore storage errors
       }
       return next;
     });
@@ -115,7 +131,6 @@ export function App() {
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme]);
 
-  // Global keyboard shortcut `d` to toggle light/dark mode
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -136,7 +151,6 @@ export function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [toggleTheme]);
 
-  // Hash navigation sync
   useEffect(() => {
     const onHash = () => setTab(parseHashTab());
     window.addEventListener("hashchange", onHash);
@@ -150,7 +164,6 @@ export function App() {
     }
   }, []);
 
-  // Auth bootstrap
   useEffect(() => {
     getMe()
       .then((res) => {
@@ -170,14 +183,13 @@ export function App() {
     [summary.subjects],
   );
 
-  // Redirect away from CS Terminle if CS is not an enrolled subject
+  // Redirect away from Terminle if CS is not an enrolled subject
   useEffect(() => {
     if (summaryLoaded && tab === "terminle" && !hasCs) {
       navigate("today");
     }
   }, [summaryLoaded, tab, hasCs, navigate]);
 
-  // Load workspace data after login
   const refreshWorkspace = useCallback(async () => {
     if (!user) return;
     setLoadError(null);
@@ -193,13 +205,17 @@ export function App() {
         setSubjectsModalOpen(true);
       }
     } else {
-      setLoadError(sumRes.reason instanceof Error ? sumRes.reason.message : "Failed to load drill summary");
+      setLoadError(
+        sumRes.reason instanceof Error ? sumRes.reason.message : "Failed to load drill summary",
+      );
     }
 
     if (manRes.status === "fulfilled") {
       setManifest(manRes.value);
     } else {
-      setLoadError(manRes.reason instanceof Error ? manRes.reason.message : "Failed to load manifest");
+      setLoadError(
+        manRes.reason instanceof Error ? manRes.reason.message : "Failed to load manifest",
+      );
     }
   }, [user]);
 
@@ -209,7 +225,7 @@ export function App() {
     }
   }, [user, refreshWorkspace]);
 
-  // Only fetch CS Terminle puzzles & game state when CS is enrolled
+  // Only fetch Terminle puzzles & game state when CS is enrolled
   useEffect(() => {
     if (!user || !hasCs) {
       setPuzzles([]);
@@ -218,24 +234,21 @@ export function App() {
       return;
     }
     let active = true;
-    Promise.allSettled([loadCsTerminle(), getGameState()]).then(
-      ([termRes, gameRes]) => {
-        if (!active) return;
-        if (termRes.status === "fulfilled") {
-          setPuzzles(termRes.value);
-        }
-        if (gameRes.status === "fulfilled") {
-          setTodayPlays(gameRes.value.todayPlays);
-          setGameStreak(gameRes.value.streak);
-        }
-      },
-    );
+    Promise.allSettled([loadCsTerminle(), getGameState()]).then(([termRes, gameRes]) => {
+      if (!active) return;
+      if (termRes.status === "fulfilled") {
+        setPuzzles(termRes.value);
+      }
+      if (gameRes.status === "fulfilled") {
+        setTodayPlays(gameRes.value.todayPlays);
+        setGameStreak(gameRes.value.streak);
+      }
+    });
     return () => {
       active = false;
     };
   }, [user, hasCs]);
 
-  // Load question chunks whenever manifest or enrolled subjects change
   useEffect(() => {
     if (!user || !manifest || summary.subjects.length === 0) {
       setQuestions([]);
@@ -327,7 +340,6 @@ export function App() {
         },
       };
     });
-    // Sync exact server stats in background
     getDrillSummary()
       .then((fresh) => setSummary(fresh))
       .catch(() => undefined);
@@ -370,10 +382,15 @@ export function App() {
   const activeDrillTitle = customDrill?.title ?? "Today's Drill";
 
   return (
-    <div>
-      <header className="topbar">
-        <div className="topbar-inner">
-          <div className="row" style={{ gap: 14, minWidth: 0 }}>
+    <div className="app-shell">
+      <a className="skip-link" href="#mainContent">
+        Skip to content
+      </a>
+
+      {/* Slim 216px Left Navigation Rail (Draft 3) */}
+      <aside className="sidebar" aria-label="Primary navigation">
+        <div className="sidebar-top">
+          <div className="brand-row">
             <button
               type="button"
               className="brand"
@@ -382,80 +399,211 @@ export function App() {
               <span className="brand-mark">d</span>
               <span>doom-ed</span>
             </button>
-
-            <nav className="nav-links" aria-label="Primary">
-              <button
-                type="button"
-                className={`nav-tab ${tab === "today" ? "active" : ""}`}
-                onClick={() => navigate("today")}
-              >
-                Today
-              </button>
-              <button
-                type="button"
-                className={`nav-tab ${tab === "drill" ? "active" : ""}`}
-                onClick={() => {
-                  setCustomDrill(null);
-                  navigate("drill");
-                }}
-              >
-                Drill
-              </button>
-              <button
-                type="button"
-                className={`nav-tab ${tab === "topics" ? "active" : ""}`}
-                onClick={() => navigate("topics")}
-              >
-                Topics
-              </button>
-              {hasCs && (
-                <button
-                  type="button"
-                  className={`nav-tab ${tab === "terminle" ? "active" : ""}`}
-                  onClick={() => navigate("terminle")}
-                >
-                  CS Terminle
-                </button>
-              )}
-              <button
-                type="button"
-                className="nav-tab"
-                onClick={() => setSubjectsModalOpen(true)}
-              >
-                Subjects
-              </button>
-            </nav>
           </div>
+        </div>
 
-          <div className="topbar-actions">
+        <nav className="main-nav" aria-label="Primary views">
+          <button
+            type="button"
+            className="nav-tab"
+            aria-selected={tab === "today"}
+            onClick={() => navigate("today")}
+          >
+            <svg
+              className="ico"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <path d="M16 2v4M8 2v4M3 10h18" />
+            </svg>
+            <span>Today</span>
+          </button>
+
+          <button
+            type="button"
+            className="nav-tab"
+            aria-selected={tab === "drill"}
+            onClick={() => {
+              setCustomDrill(null);
+              navigate("drill");
+            }}
+          >
+            <svg
+              className="ico"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+              <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
+            </svg>
+            <span>Drill</span>
+          </button>
+
+          <button
+            type="button"
+            className="nav-tab"
+            aria-selected={tab === "topics"}
+            onClick={() => navigate("topics")}
+          >
+            <svg
+              className="ico"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m9 11 3 3L22 4" />
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+            </svg>
+            <span>Topics</span>
+          </button>
+
+          {hasCs && (
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
+              className="nav-tab"
+              aria-selected={tab === "terminle"}
+              onClick={() => navigate("terminle")}
+            >
+              <svg
+                className="ico"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <polyline points="4 17 10 11 4 5" />
+                <line x1="12" y1="19" x2="20" y2="19" />
+              </svg>
+              <span>Terminle</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            className="nav-tab"
+            aria-selected={tab === "requests"}
+            onClick={() => navigate("requests")}
+          >
+            <svg
+              className="ico"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+            </svg>
+            <span>Feature Requests</span>
+          </button>
+
+          <button
+            type="button"
+            className="nav-tab"
+            aria-selected={subjectsModalOpen}
+            onClick={() => setSubjectsModalOpen(true)}
+          >
+            <svg
+              className="ico"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+            <span>Subjects</span>
+          </button>
+        </nav>
+
+        <div className="sidebar-foot">
+          <div className="sidebar-streak">
+            Streak &middot; {summary.stats.streakDays}d
+          </div>
+          <div className="sidebar-user" title={user.email}>
+            {user.name || user.email}
+          </div>
+          <div className="sidebar-foot-actions">
+            <button
+              type="button"
+              className="theme-btn"
               title="Toggle theme (shortcut: d)"
+              aria-pressed={theme === "dark"}
               onClick={toggleTheme}
             >
-              {theme === "dark" ? "Light" : "Dark"}
+              {theme === "dark" ? (
+                <svg
+                  className="ico"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+                </svg>
+              ) : (
+                <svg
+                  className="ico"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+                </svg>
+              )}
+              <span>{theme === "dark" ? "Light" : "Dark"}</span>
             </button>
-            <span
-              className="muted"
-              style={{ fontSize: 12.5, maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}
-              title={user.email}
-            >
-              {user.name || user.email}
-            </span>
             <button
               type="button"
-              className="btn btn-sm"
+              className="theme-btn"
+              style={{ flex: "0 0 auto" }}
               onClick={handleSignOut}
+              title="Sign out"
             >
-              Sign out
+              Out
             </button>
           </div>
         </div>
-      </header>
+      </aside>
 
-      <main className="page-wrap stack-md">
-        {loadError && <div className="banner banner-error">{loadError}</div>}
+      <main className="main-pane" id="mainContent">
+        {loadError && (
+          <div className="banner banner-error" style={{ marginBottom: 18 }}>
+            {loadError}
+          </div>
+        )}
 
         {tab === "today" && (
           <TodayView
@@ -465,21 +613,18 @@ export function App() {
             dailyQueue={dailyQueue}
             puzzles={puzzles}
             todayPlays={todayPlays}
-            gameStreak={gameStreak}
             questionsLoading={questionsLoading}
             onStartDailyDrill={() => {
               setCustomDrill(null);
               navigate("drill");
             }}
             onStartTopicDrill={startTopicDrill}
-            onOpenLearn={(subjectId, topicCode) =>
-              setLearnTarget({ subjectId, topicCode })
-            }
             onOpenTerminle={() => navigate("terminle")}
-            onOpenTopicsWithFilter={(filter) => {
-              setTopicsFilter(filter);
+            onOpenTopics={() => {
+              setTopicsFilter("all");
               navigate("topics");
             }}
+            onEditScope={() => setSubjectsModalOpen(true)}
           />
         )}
 
@@ -488,6 +633,7 @@ export function App() {
             queue={activeDrillQueue}
             title={activeDrillTitle}
             manifest={manifest}
+            questionStates={summary.questionStates}
             onAttemptRecorded={handleAttemptRecorded}
             onOpenLearn={(subjectId, topicCode) =>
               setLearnTarget({ subjectId, topicCode })
@@ -511,7 +657,7 @@ export function App() {
             onOpenLearn={(subjectId, topicCode) =>
               setLearnTarget({ subjectId, topicCode })
             }
-            onEditScope={() => setSubjectsModalOpen(true)}
+            onSubjectsUpdated={(next) => setSummary((prev) => ({ ...prev, subjects: next }))}
           />
         )}
 
@@ -536,12 +682,15 @@ export function App() {
             }}
           />
         )}
+
+        {tab === "requests" && <FeatureRequestsView />}
       </main>
 
       {(subjectsModalOpen || needsOnboarding) && manifest && (
         <OnboardingModal
           manifest={manifest}
           initialSubjects={summary.subjects}
+          topicClarity={summary.topicClarity}
           canDismiss={!needsOnboarding}
           onClose={() => setSubjectsModalOpen(false)}
           onSaved={handleSubjectsSaved}
@@ -559,4 +708,5 @@ export function App() {
     </div>
   );
 }
+
 export default App;

@@ -30,6 +30,7 @@ const VALID_DIFFICULTIES = new Set<Difficulty>(["core", "hard", "enrichment"]);
 
 interface AttemptBody {
   questionId?: unknown;
+  sourceQuestionId?: unknown;
   subjectId?: unknown;
   topicCode?: unknown;
   difficulty?: unknown;
@@ -50,6 +51,9 @@ export const onRequestPost = async (context: AppContext): Promise<Response> => {
 
   const questionId =
     typeof body.questionId === "string" ? body.questionId.trim() : "";
+  const sourceQuestionId =
+    typeof body.sourceQuestionId === "string" ? body.sourceQuestionId.trim() : "";
+  const trackedQuestionId = sourceQuestionId || questionId;
   const subjectId =
     typeof body.subjectId === "string" ? body.subjectId.trim() : "";
   const topicCode =
@@ -93,7 +97,7 @@ export const onRequestPost = async (context: AppContext): Promise<Response> => {
        WHERE user_id = ? AND question_id = ?
        LIMIT 1`
     )
-      .bind(user.id, questionId)
+      .bind(user.id, trackedQuestionId)
       .first<QuestionStateDbRow>(),
     fetchTopicClarity(env, user.id, subjectId, topicCode),
   ]);
@@ -106,7 +110,7 @@ export const onRequestPost = async (context: AppContext): Promise<Response> => {
     subjectId,
     topicCode,
     difficulty,
-    questionId
+    trackedQuestionId
   );
   const nextClarity = computeTopicClarity(
     prevClarity,

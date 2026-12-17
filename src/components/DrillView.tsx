@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
+  AnswerReviewResponse,
   Classification,
   Manifest,
   QuestionRecord,
@@ -9,10 +10,10 @@ import type {
 import type { PlannedQuestion } from "../lib/drillPlanner.ts";
 import { resolveAssetUrl } from "../lib/data.ts";
 import {
-  explainMistake,
   generateVariant,
   recordAttempt,
-  type ExplainMistakeResponse,
+  reportAiMistake,
+  reviewAnswer,
 } from "../lib/api.ts";
 import {
   CLASSIFICATION_META,
@@ -21,7 +22,6 @@ import {
   getSubjectName,
   getTopicTitle,
 } from "../lib/format.ts";
-
 import { MathText } from "./MathText.tsx";
 
 function formatPartLabel(label: string, idx: number): string {
@@ -68,10 +68,19 @@ function mergeMarkschemeBlocks(lines: string[]): string[] {
   return merged;
 }
 
+function shouldRenderStructuredBlocks(stem: string): boolean {
+  return (
+    stem.length > 360 ||
+    stem.includes("\n\n") ||
+    /\[Case\s+Study\]|Text\s+[A-Z]:|^#{1,4}\s+|^\s*\|.*\|/im.test(stem)
+  );
+}
+
 interface DrillViewProps {
   queue: PlannedQuestion[];
   title: string;
   manifest: Manifest | null;
+  questionStates: QuestionStateRow[];
   onAttemptRecorded: (payload: {
     questionState?: QuestionStateRow;
     topicClarity?: TopicClarityRow;
@@ -84,6 +93,7 @@ export function DrillView({
   queue,
   title,
   manifest,
+  questionStates,
   onAttemptRecorded,
   onOpenLearn,
   onFinishSession,
@@ -93,18 +103,37 @@ export function DrillView({
   const [answers, setAnswers] = useState<Record<number, string>>({});
   const [working, setWorking] = useState("");
   const [revealed, setRevealed] = useState(false);
+  const [stimulusHidden, setStimulusHidden] = useState(false);
   const [hiddenImages, setHiddenImages] = useState<Record<string, boolean>>({});
   const [startedAt, setStartedAt] = useState(() => Date.now());
   const [recording, setRecording] = useState(false);
   const [recordedChoice, setRecordedChoice] = useState<Classification | null>(null);
   const [needsLearnPrompt, setNeedsLearnPrompt] = useState(false);
-  const [aiBusy, setAiBusy] = useState<"variant" | "explain" | null>(null);
-  const [aiExplanation, setAiExplanation] = useState<ExplainMistakeResponse | null>(null);
+
+  const [aiBusy, setAiBusy] = useState<"variant" | "review" | "report" | null>(null);
+  const [autoShuffling, setAutoShuffling] = useState(false);
+  const [aiReview, setAiReview] = useState<AnswerReviewResponse | null>(null);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [reportNote, setReportNote] = useState("");
+  const [reportResult, setReportResult] = useState<{
+    reportId: string;
+    devEmail: string;
+  } | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [completedCount, setCompletedCount] = useState(0);
-  const [caseStudyCollapsed, setCaseStudyCollapsed] = useState(false);
 
-  // Reset queue index when queue identity changes
+  const shuffledCacheRef = useRef<Map<string, QuestionRecord>>(new Map());
+
+  const testedQuestionIds = useMemo(
+    () =>
+      new Set(
+        questionStates
+          .filter((s) => s.attemptsCount > 0)
+          .map((s) => s.questionId),
+      ),
+    [questionStates],
+  );
+
   const queueSignature = queue.map((q) => q.question.id).join(",");
   useEffect(() => {
     setIndex(0);
@@ -112,7 +141,52 @@ export function DrillView({
   }, [queueSignature]);
 
   const currentItem = queue[index] ?? null;
-  const question = activeVariant ?? currentItem?.question ?? null;
+  const baseQuestion = currentItem?.question ?? null;
+  const question = activeVariant ?? baseQuestion;
+
+  // Always AI-shuffle if this base question has already been tested before
+  useEffect(() => {
+    if (!baseQuestion) return;
+    if (!testedQuestionIds.has(baseQuestion.id)) {
+      setAutoShuffling(false);
+      return;
+    }
+
+    const cached = shuffledCacheRef.current.get(baseQuestion.id);
+    if (cached) {
+      setActiveVariant(cached);
+      setAutoShuffling(false);
+      return;
+    }
+
+    let cancelled = false;
+    setAutoShuffling(true);
+    generateVariant({
+      question: baseQuestion,
+      mode: "shuffle",
+    })
+      .then((res) => {
+        if (cancelled) return;
+        const variant: QuestionRecord = {
+          ...res.variant,
+          isAiVariant: true,
+          variantMode: "shuffle",
+          sourceQuestionId: baseQuestion.id,
+        };
+        shuffledCacheRef.current.set(baseQuestion.id, variant);
+        setActiveVariant(variant);
+      })
+      .catch(() => {
+        // Keep base question cleanly if LLM unavailable
+      })
+      .finally(() => {
+        if (!cancelled) setAutoShuffling(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [baseQuestion?.id, testedQuestionIds]);
 
   const resetQuestionState = () => {
     setActiveVariant(null);
@@ -123,9 +197,11 @@ export function DrillView({
     setStartedAt(Date.now());
     setRecordedChoice(null);
     setNeedsLearnPrompt(false);
-    setAiExplanation(null);
+    setAiReview(null);
+    setReportOpen(false);
+    setReportNote("");
+    setReportResult(null);
     setErrorBanner(null);
-    setCaseStudyCollapsed(false);
   };
 
   const selectIndex = (nextIdx: number) => {
@@ -135,15 +211,17 @@ export function DrillView({
 
   if (queue.length === 0) {
     return (
-      <div className="card page-narrow stack-md">
-        <h2 className="section-title">{title}</h2>
-        <p className="muted" style={{ margin: 0 }}>
-          No questions queued right now. Choose a topic from Topics or adjust your enrolled subjects.
-        </p>
-        <div>
-          <button type="button" className="btn btn-primary" onClick={onFinishSession}>
-            Back to Today
-          </button>
+      <div className="drill-wrap">
+        <div className="card stack-md">
+          <h2 className="section-title">{title}</h2>
+          <p className="muted" style={{ margin: 0 }}>
+            No questions queued right now. Choose a topic from Topics or adjust your enrolled subjects.
+          </p>
+          <div>
+            <button type="button" className="btn btn-primary" onClick={onFinishSession}>
+              Back to Today
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -151,26 +229,28 @@ export function DrillView({
 
   if (completedCount >= queue.length || !question) {
     return (
-      <div className="card page-narrow stack-md">
-        <h2 className="section-title">Session complete</h2>
-        <p className="muted" style={{ margin: 0 }}>
-          You classified {completedCount} {completedCount === 1 ? "question" : "questions"} in{" "}
-          {title}.
-        </p>
-        <div className="row">
-          <button type="button" className="btn btn-primary" onClick={onFinishSession}>
-            Return to Today
-          </button>
-          <button
-            type="button"
-            className="btn"
-            onClick={() => {
-              setCompletedCount(0);
-              selectIndex(0);
-            }}
-          >
-            Review queue again
-          </button>
+      <div className="drill-wrap">
+        <div className="card stack-md">
+          <h2 className="section-title">Session complete</h2>
+          <p className="muted" style={{ margin: 0 }}>
+            Classified {completedCount}{" "}
+            {completedCount === 1 ? "question" : "questions"} in {title}.
+          </p>
+          <div className="row">
+            <button type="button" className="btn btn-primary" onClick={onFinishSession}>
+              Return to Today
+            </button>
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setCompletedCount(0);
+                selectIndex(0);
+              }}
+            >
+              Review queue again
+            </button>
+          </div>
         </div>
       </div>
     );
@@ -184,17 +264,32 @@ export function DrillView({
     }
   };
 
+  const collectStudentAnswer = () =>
+    [
+      ...question.parts.map((part, idx) => {
+        const val = (answers[idx] ?? "").trim();
+        return val ? `Part ${formatPartLabel(part[0], idx)}: ${val}` : "";
+      }),
+      working.trim() ? `Working notes: ${working.trim()}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n\n");
+
   const handleClassify = async (classification: Classification) => {
     setRecording(true);
     setErrorBanner(null);
     const timeSpentSec = Math.max(1, Math.round((Date.now() - startedAt) / 1000));
+    const sourceQuestionId = question.sourceQuestionId ?? baseQuestion?.id ?? question.id;
+
     try {
       const res = await recordAttempt({
         questionId: question.id,
+        sourceQuestionId,
         subjectId: question.subject,
         topicCode: question.topic,
         difficulty: question.difficulty,
         classification,
+        selfScore: aiReview?.estimatedMarks,
         timeSpentSec,
         isVariant: Boolean(question.isAiVariant),
       });
@@ -218,8 +313,7 @@ export function DrillView({
     }
   };
 
-  const handleVariant = async () => {
-    const baseQuestion = currentItem?.question ?? question;
+  const handleManualShuffle = async () => {
     if (!baseQuestion) return;
     setAiBusy("variant");
     setErrorBanner(null);
@@ -228,48 +322,72 @@ export function DrillView({
         question: baseQuestion,
         mode: "shuffle",
       });
-      setActiveVariant({ ...res.variant, isAiVariant: true });
+      const variant: QuestionRecord = {
+        ...res.variant,
+        isAiVariant: true,
+        variantMode: "shuffle",
+        sourceQuestionId: baseQuestion.id,
+      };
+      shuffledCacheRef.current.set(baseQuestion.id, variant);
+      setActiveVariant(variant);
       setAnswers({});
       setRevealed(false);
       setRecordedChoice(null);
       setNeedsLearnPrompt(false);
-      setAiExplanation(null);
+      setAiReview(null);
+      setReportOpen(false);
+      setReportResult(null);
     } catch (err) {
       setErrorBanner(
         err instanceof Error
           ? err.message
-          : "AI variant unavailable (LLM not configured on server)",
+          : "AI shuffle unavailable right now.",
       );
     } finally {
       setAiBusy(null);
     }
   };
 
-  const handleExplain = async () => {
-    setAiBusy("explain");
+  const handleReviewAnswer = async () => {
+    setRevealed(true);
+    setAiBusy("review");
     setErrorBanner(null);
-    const combinedAnswer = [
-      ...Object.entries(answers)
-        .sort(([a], [b]) => Number(a) - Number(b))
-        .map(([idx, val]) => `Part ${Number(idx) + 1}: ${val}`),
-      working ? `Working: ${working}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
+    setReportOpen(false);
+    setReportResult(null);
 
     try {
-      const res = await explainMistake({
+      const res = await reviewAnswer({
         question,
-        studentWorking: combinedAnswer || undefined,
-        classification: recordedChoice ?? "concept_gap",
+        studentAnswer: collectStudentAnswer(),
       });
-      setAiExplanation(res);
+      setAiReview(res);
     } catch (err) {
       setErrorBanner(
         err instanceof Error
           ? err.message
-          : "AI explanation unavailable (LLM not configured on server)",
+          : "AI review unavailable — compare directly with the marking scheme below.",
       );
+    } finally {
+      setAiBusy(null);
+    }
+  };
+
+  const handleSendReport = async () => {
+    setAiBusy("report");
+    setErrorBanner(null);
+    try {
+      const res = await reportAiMistake({
+        questionId: question.id,
+        subjectId: question.subject,
+        topicCode: question.topic,
+        studentAnswer: collectStudentAnswer(),
+        aiReview,
+        userNote: reportNote.trim(),
+      });
+      setReportResult({ reportId: res.reportId, devEmail: res.devEmail });
+      setReportOpen(false);
+    } catch (err) {
+      setErrorBanner(err instanceof Error ? err.message : "Failed to submit report");
     } finally {
       setAiBusy(null);
     }
@@ -279,109 +397,112 @@ export function DrillView({
   const stemAssets = assets.filter((a) => !isMarkschemeAsset(a));
   const schemeAssets = assets.filter((a) => isMarkschemeAsset(a));
   const topicTitle = getTopicTitle(manifest, question.subject, question.topic);
-  const isCaseStudy =
-    question.stem.length > 500 ||
-    /\[Case\s+Study\]|Text\s+[A-Z]:/i.test(question.stem);
-  const caseStudyBlocks = isCaseStudy
+  const structuredBlocks = shouldRenderStructuredBlocks(question.stem)
     ? formatCaseStudyBlocks(question.stem)
     : null;
 
   return (
-    <div className="drill-layout">
-      {/* Queue sidebar */}
-      <aside className="card card-sm stack-sm">
-        <div className="row-between">
-          <span style={{ fontSize: 13, fontWeight: 600 }}>{title}</span>
-          <span className="pill mono">
-            {index + 1} / {queue.length}
-          </span>
-        </div>
-        <div className="queue-list">
+    <div className="drill-wrap">
+      {/* Draft 3/4 Drill Toolbar */}
+      <div className="drill-toolbar">
+        <div className="seg-row" role="tablist" aria-label="Queued drill items">
           {queue.map((item, i) => (
             <button
               key={item.question.id}
               type="button"
-              className={`queue-item ${i === index ? "active" : ""}`}
+              role="tab"
+              aria-selected={i === index}
+              className="seg-btn mono"
               onClick={() => selectIndex(i)}
+              title={item.reason}
             >
-              <div className="row-between" style={{ gap: 4 }}>
-                <span className="mono" style={{ fontWeight: 600 }}>
-                  {item.question.topic}
-                </span>
-                {item.question.total > 0 && (
-                  <span className="muted">{item.question.total}m</span>
-                )}
-              </div>
-              <div className="muted" style={{ fontSize: 11.5 }}>
-                {item.reason}
-              </div>
+              {item.question.topic}
             </button>
           ))}
         </div>
-      </aside>
 
-      {/* Single-question workspace */}
-      <div className="stack-md">
-        <div className="card stack-md">
-          {/* Header badges */}
-          <div className="row-between">
-            <div className="row" style={{ gap: 6 }}>
-              <span className="pill">{getSubjectName(manifest, question.subject)}</span>
-              <span className="pill mono">
+        <div className="row" style={{ gap: 8 }}>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            onClick={() => setStimulusHidden((v) => !v)}
+          >
+            {stimulusHidden ? "Show stimulus" : "Hide stimulus"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={aiBusy !== null || autoShuffling}
+            onClick={handleManualShuffle}
+          >
+            {aiBusy === "variant" || autoShuffling ? "Shuffling..." : "AI Shuffle"}
+          </button>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => onOpenLearn(question.subject, question.topic)}
+          >
+            Resources
+          </button>
+        </div>
+      </div>
+
+      {/* Split-Pane Reading Left / Work Right */}
+      <div className={`drill-split ${stimulusHidden ? "stimulus-collapsed" : ""}`}>
+        {!stimulusHidden && (
+          <article className="reading-pane stack-md">
+            <div className="row" style={{ gap: 8 }}>
+              <span className="micro-label">
+                {getSubjectName(manifest, question.subject)} &middot;{" "}
                 {question.topic}
-                {topicTitle !== question.topic ? ` · ${topicTitle}` : ""}
               </span>
-              <span className={`pill ${getDifficultyPillClass(question.difficulty)}`}>
-                {question.difficulty}
-              </span>
-              {question.prov && <span className="pill mono">{question.prov}</span>}
-              {question.isAiVariant && <span className="pill pill-accent">AI Variant</span>}
-            </div>
-            <div className="row" style={{ gap: 6 }}>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => onOpenLearn(question.subject, question.topic)}
-              >
-                Learn / Resources
-              </button>
-              <button
-                type="button"
-                className="btn btn-sm"
-                disabled={aiBusy !== null}
-                onClick={handleVariant}
-              >
-                {aiBusy === "variant" ? "Generating..." : "Shuffle / AI Variant"}
-              </button>
-            </div>
-          </div>
-
-          {errorBanner && <div className="banner banner-error">{errorBanner}</div>}
-
-          {/* Question stem */}
-          {caseStudyBlocks ? (
-            <div className="case-study-box">
-              <div className="case-study-header row-between">
-                <span className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
-                  Case Study / Stimulus
+              {topicTitle !== question.topic && (
+                <span className="muted" style={{ fontSize: "0.84rem" }}>
+                  {topicTitle}
                 </span>
-                <button
-                  type="button"
-                  className="btn btn-ghost btn-sm"
-                  aria-expanded={!caseStudyCollapsed}
-                  onClick={() => setCaseStudyCollapsed((v) => !v)}
-                >
-                  {caseStudyCollapsed ? "Expand" : "Collapse"}
-                </button>
-              </div>
-              {!caseStudyCollapsed && (
+              )}
+            </div>
+
+            {structuredBlocks ? (
+              <div className="case-study-box">
                 <div className="case-study-body">
-                  {caseStudyBlocks.map((block, bIdx) => {
+                  {structuredBlocks.map((block, bIdx) => {
+                    if (block.kind === "table" && block.rows && block.rows.length > 0) {
+                      const [head, ...rows] = block.rows;
+                      return (
+                        <div key={bIdx} className="table-scroll">
+                          <table className="data-table">
+                            <thead>
+                              <tr>
+                                {head.map((cell, cIdx) => (
+                                  <th key={cIdx}>
+                                    <MathText text={cell} hasAssets={stemAssets.length > 0} />
+                                  </th>
+                                ))}
+                              </tr>
+                            </thead>
+                            {rows.length > 0 && (
+                              <tbody>
+                                {rows.map((r, rIdx) => (
+                                  <tr key={rIdx}>
+                                    {r.map((cell, cIdx) => (
+                                      <td key={cIdx}>
+                                        <MathText text={cell} hasAssets={stemAssets.length > 0} />
+                                      </td>
+                                    ))}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            )}
+                          </table>
+                        </div>
+                      );
+                    }
                     if (block.kind === "heading") {
                       return (
-                        <h4 key={bIdx} className="case-study-heading">
+                        <h3 key={bIdx} className="case-study-heading">
                           <MathText text={block.text} hasAssets={stemAssets.length > 0} />
-                        </h4>
+                        </h3>
                       );
                     }
                     if (block.kind === "list_item") {
@@ -398,231 +519,339 @@ export function DrillView({
                     );
                   })}
                 </div>
-              )}
-            </div>
-          ) : (
-            <div className="question-stem">
-              <MathText text={question.stem} hasAssets={stemAssets.length > 0} />
+              </div>
+            ) : (
+              <div className="question-stem">
+                <MathText text={question.stem} hasAssets={stemAssets.length > 0} />
+              </div>
+            )}
+
+            {stemAssets.length > 0 && (
+              <div className="stack-sm">
+                {stemAssets.map((asset, idx) => {
+                  const src = resolveAssetUrl(asset, question);
+                  const key = `${question.id}-img-${idx}`;
+                  if (!src || hiddenImages[key]) return null;
+                  return (
+                    <img
+                      key={key}
+                      src={src}
+                      alt={`Figure ${idx + 1}`}
+                      className="figure-img"
+                      onError={() =>
+                        setHiddenImages((prev) => ({ ...prev, [key]: true }))
+                      }
+                    />
+                  );
+                })}
+              </div>
+            )}
+          </article>
+        )}
+
+        <section className="work-pane">
+          {/* Clean Metadata (no retest schedule!) */}
+          <div className="meta-line">
+            {question.prov && <span>{question.prov}</span>}
+            <span className={`pill ${getDifficultyPillClass(question.difficulty)}`}>
+              {question.difficulty}
+            </span>
+            <span>Total {question.total} marks</span>
+            {question.isAiVariant && (
+              <span className="pill pill-accent">AI Shuffled</span>
+            )}
+          </div>
+
+          {autoShuffling && (
+            <div className="shuffle-box">
+              Generating a fresh AI-shuffled variation (previously tested)...
             </div>
           )}
 
-          {/* Figures */}
-          {stemAssets.length > 0 && (
-            <div className="stack-sm">
-              {stemAssets.map((asset, idx) => {
-                const src = resolveAssetUrl(asset, question);
-                const key = `${question.id}-img-${idx}`;
-                if (!src || hiddenImages[key]) return null;
-                return (
-                  <img
-                    key={key}
-                    src={src}
-                    alt={`Figure ${idx + 1}`}
-                    className="figure-img"
-                    onError={() =>
-                      setHiddenImages((prev) => ({ ...prev, [key]: true }))
-                    }
-                  />
-                );
-              })}
-            </div>
-          )}
+          {errorBanner && <div className="banner banner-error">{errorBanner}</div>}
 
-          {/* Parts */}
+          {/* Question Parts */}
           <div className="stack-md">
-            {question.parts.map(([label, text, marks, markschemeLines], idx) => {
+            {question.parts.map(([label, text, marks], idx) => {
               const partDisplay = formatPartLabel(label, idx);
               const showPartText =
                 Boolean(text) &&
                 !(question.parts.length === 1 && text.trim() === question.stem.trim());
-              const mergedMs = mergeMarkschemeBlocks(markschemeLines);
               return (
-              <div
-                key={`${question.id}-part-${idx}`}
-                className="stack-sm"
-                style={{
-                  borderTop: "1px solid var(--border)",
-                  paddingTop: 12,
-                }}
-              >
-                <div className="row-between">
-                  <span className="mono" style={{ fontWeight: 600, fontSize: 13.5 }}>
-                    {partDisplay}
-                  </span>
-                  {typeof marks === "number" && marks > 0 && (
-                    <span className="pill mono">
-                      [{marks} {marks === 1 ? "mark" : "marks"}]
-                    </span>
+                <div key={`${question.id}-part-${idx}`} className="part-block">
+                  <div className="part-head">
+                    <span>Part {partDisplay}</span>
+                    {typeof marks === "number" && marks > 0 && (
+                      <span className="part-marks">
+                        [{marks} {marks === 1 ? "mark" : "marks"}]
+                      </span>
+                    )}
+                  </div>
+                  {showPartText && (
+                    <div className="question-stem" style={{ fontSize: "0.92rem" }}>
+                      <MathText text={text} hasAssets={stemAssets.length > 0} />
+                    </div>
                   )}
+                  <textarea
+                    id={`drill-part-${question.id}-${idx}`}
+                    name={`partAnswer-${idx}`}
+                    className="textarea"
+                    placeholder={`Draft your response for ${partDisplay}...`}
+                    value={answers[idx] ?? ""}
+                    onChange={(e) =>
+                      setAnswers((prev) => ({ ...prev, [idx]: e.target.value }))
+                    }
+                  />
                 </div>
-                {showPartText && (
-                  <div className="question-stem">
-                    <MathText text={text} hasAssets={stemAssets.length > 0} />
-                  </div>
-                )}
-                <textarea
-                  id={`drill-part-${question.id}-${idx}`}
-                  name={`partAnswer-${idx}`}
-                  className="textarea"
-                  placeholder={`Your answer for ${partDisplay}...`}
-                  value={answers[idx] ?? ""}
-                  onChange={(e) =>
-                    setAnswers((prev) => ({ ...prev, [idx]: e.target.value }))
-                  }
-                />
-                {revealed && (
-                  <div className="markscheme-box stack-sm">
-                    <span className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
-                      Markscheme
-                    </span>
-                    {mergedMs.length === 0 ? (
-                      <span className="muted">No markscheme lines provided.</span>
-                    ) : (
-                      <ul style={{ margin: 0, paddingLeft: 18 }}>
-                        {mergedMs.map((line, li) => (
-                          <li key={li} style={{ whiteSpace: "pre-wrap" }}>
-                            <MathText text={line} />
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                    {idx === question.parts.length - 1 && schemeAssets.length > 0 && (
-                      <div className="stack-sm">
-                        {schemeAssets.map((asset, sIdx) => {
-                          const src = resolveAssetUrl(asset, question);
-                          const key = `${question.id}-msimg-${sIdx}`;
-                          if (!src || hiddenImages[key]) return null;
-                          return (
-                            <img
-                              key={key}
-                              src={src}
-                              alt={`Markscheme figure ${sIdx + 1}`}
-                              className="figure-img"
-                              onError={() =>
-                                setHiddenImages((prev) => ({ ...prev, [key]: true }))
-                              }
-                            />
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
               );
             })}
           </div>
 
-          {/* Shared working pad */}
+          {/* Scratchpad */}
           <div>
             <label className="label" htmlFor="drill-working">
-              Working pad (scratch notes)
+              Scratchpad (optional)
             </label>
             <textarea
               id="drill-working"
               name="working"
               className="textarea"
-              placeholder="Formulas, intermediate steps, command-term checklist..."
+              style={{ minHeight: 68 }}
+              placeholder="Formulas, key definitions, diagram notes..."
               value={working}
               onChange={(e) => setWorking(e.target.value)}
             />
           </div>
 
-          {/* Reveal / Classify actions */}
-          <div className="row-between" style={{ borderTop: "1px solid var(--border)", paddingTop: 14 }}>
-            <div className="row">
-              {!revealed ? (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={() => setRevealed(true)}
-                >
-                  Reveal Markscheme
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={aiBusy !== null}
-                  onClick={handleExplain}
-                >
-                  {aiBusy === "explain" ? "Explaining..." : "Explain Mistake (AI)"}
-                </button>
-              )}
-            </div>
-            <span className="muted mono" style={{ fontSize: 12.5 }}>
-              Total: {question.total} marks
-            </span>
+          {/* Action Row: Review (calls LLM + shows Markscheme) & Markscheme only */}
+          <div className="row" style={{ gap: 10 }}>
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={aiBusy === "review" || autoShuffling}
+              onClick={handleReviewAnswer}
+            >
+              {aiBusy === "review" ? "Reviewing answer..." : "Review"}
+            </button>
+            {!revealed && (
+              <button
+                type="button"
+                className="btn btn-ghost"
+                onClick={() => setRevealed(true)}
+              >
+                Show Markscheme
+              </button>
+            )}
           </div>
 
-          {aiExplanation && (
-            <div className="markscheme-box stack-sm">
-              <span className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
-                AI Mistake Breakdown
-              </span>
-              <div className="question-stem">
-                <MathText text={aiExplanation.explanation} />
-              </div>
-              {aiExplanation.checklist && aiExplanation.checklist.length > 0 && (
-                <ul style={{ margin: 0, paddingLeft: 18 }}>
-                  {aiExplanation.checklist.map((item, idx) => (
-                    <li key={idx}>{item}</li>
-                  ))}
-                </ul>
+          {/* Reveal Area: Short AI Review + Report Mistake + Official Marking Scheme + Classify */}
+          {(revealed || aiReview) && (
+            <div className="reveal-area">
+              {aiReview && (
+                <div className="ai-review-card">
+                  <div className="row-between">
+                    <div className="row" style={{ gap: 8 }}>
+                      <span className="micro-label">AI Review</span>
+                      <span
+                        className={`pill mono ${
+                          aiReview.verdict === "strong"
+                            ? "pill-ok"
+                            : aiReview.verdict === "partial"
+                              ? "pill-warn"
+                              : "pill-danger"
+                        }`}
+                      >
+                        Est. {aiReview.estimatedMarks} / {aiReview.maxMarks} marks
+                      </span>
+                    </div>
+
+                    {!reportResult ? (
+                      <button
+                        type="button"
+                        className="btn btn-ghost btn-sm"
+                        style={{ color: "var(--muted)" }}
+                        onClick={() => setReportOpen((v) => !v)}
+                      >
+                        {reportOpen ? "Cancel report" : "Report AI mistake"}
+                      </button>
+                    ) : (
+                      <span className="pill pill-accent mono">Reported</span>
+                    )}
+                  </div>
+
+                  <div className="question-stem" style={{ fontSize: "0.91rem" }}>
+                    <MathText text={aiReview.summary} />
+                  </div>
+
+                  {aiReview.missedPoints.length > 0 && (
+                    <ul
+                      style={{
+                        margin: 0,
+                        paddingLeft: 18,
+                        fontSize: "0.86rem",
+                        color: "var(--ink-2)",
+                      }}
+                    >
+                      {aiReview.missedPoints.map((pt, idx) => (
+                        <li key={idx}>
+                          <MathText text={pt} />
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {reportOpen && (
+                    <div
+                      className="stack-sm"
+                      style={{
+                        borderTop: "1px solid var(--border)",
+                        paddingTop: 10,
+                        marginTop: 4,
+                      }}
+                    >
+                      <label className="label" htmlFor="ai-report-note">
+                        Tell dev what the AI marked incorrectly
+                      </label>
+                      <textarea
+                        id="ai-report-note"
+                        className="textarea"
+                        style={{ minHeight: 64 }}
+                        placeholder="e.g. Markscheme accepts my alternative method / wrong mark deduction..."
+                        value={reportNote}
+                        onChange={(e) => setReportNote(e.target.value)}
+                      />
+                      <div className="row-between">
+                        <span className="muted" style={{ fontSize: 12 }}>
+                          Includes question ID and AI review for developer review.
+                        </span>
+                        <button
+                          type="button"
+                          className="btn btn-primary btn-sm"
+                          disabled={aiBusy === "report"}
+                          onClick={handleSendReport}
+                        >
+                          {aiBusy === "report" ? "Sending..." : "Send to Dev"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {reportResult && (
+                    <div className="banner banner-ok" style={{ fontSize: "0.82rem" }}>
+                      Report saved for developer review ({reportResult.reportId.slice(0, 8)}).
+                      Need direct follow-up?{" "}
+                      <a
+                        href={`mailto:${reportResult.devEmail}?subject=${encodeURIComponent(
+                          `[doom-ed AI Report] ${question.subject} ${question.topic}`,
+                        )}&body=${encodeURIComponent(
+                          `Question: ${question.id}\n\nNote: ${reportNote || ""}`,
+                        )}`}
+                      >
+                        Email developer
+                      </a>
+                    </div>
+                  )}
+                </div>
               )}
-              {aiExplanation.commandTermTip && (
-                <div className="muted" style={{ fontSize: 12.5 }}>
-                  <strong>Command term tip:</strong> {aiExplanation.commandTermTip}
+
+              {revealed && (
+                <div className="stack-md">
+                  <span className="micro-label">Marking Scheme</span>
+                  {question.parts.map(([label, , , markschemeLines], idx) => {
+                    const partDisplay = formatPartLabel(label, idx);
+                    const mergedMs = mergeMarkschemeBlocks(markschemeLines);
+                    return (
+                      <div key={`ms-${question.id}-${idx}`} className="markscheme-box">
+                        <div className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
+                          Part {partDisplay}
+                        </div>
+                        {mergedMs.length === 0 ? (
+                          <span className="muted">No markscheme points provided.</span>
+                        ) : (
+                          <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                            {mergedMs.map((line, li) => (
+                              <li key={li} style={{ whiteSpace: "pre-wrap", marginBottom: 4 }}>
+                                <MathText text={line} />
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    );
+                  })}
+
+                  {schemeAssets.length > 0 && (
+                    <div className="stack-sm">
+                      {schemeAssets.map((asset, sIdx) => {
+                        const src = resolveAssetUrl(asset, question);
+                        const key = `${question.id}-msimg-${sIdx}`;
+                        if (!src || hiddenImages[key]) return null;
+                        return (
+                          <img
+                            key={key}
+                            src={src}
+                            alt={`Markscheme figure ${sIdx + 1}`}
+                            className="figure-img"
+                            onError={() =>
+                              setHiddenImages((prev) => ({ ...prev, [key]: true }))
+                            }
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* 1-5 Self Classification */}
+              <div className="stack-sm">
+                <span className="micro-label">Classify understanding &amp; next</span>
+                <div className="classify-grid">
+                  {CLASSIFICATION_META.map((item) => (
+                    <button
+                      key={item.value}
+                      type="button"
+                      className={`classify-btn ${
+                        aiReview?.suggestedClassification === item.value
+                          ? "suggested"
+                          : ""
+                      }`}
+                      disabled={recording}
+                      onClick={() => handleClassify(item.value)}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {needsLearnPrompt && recordedChoice && (
+                <div className="banner banner-warn row-between">
+                  <span>
+                    Saved as <strong>{recordedChoice.replace("_", " ")}</strong> &mdash; topic
+                    flagged for focused review.
+                  </span>
+                  <div className="row" style={{ gap: 8 }}>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => onOpenLearn(question.subject, question.topic)}
+                    >
+                      Resources
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={advanceNext}
+                    >
+                      Next question &rarr;
+                    </button>
+                  </div>
                 </div>
               )}
             </div>
           )}
-
-          {/* 5 crisp 1-tap classification chips */}
-          <div className="stack-sm">
-            <span className="label" style={{ margin: 0 }}>
-              Classify &amp; Next
-            </span>
-            <div className="classify-grid">
-              {CLASSIFICATION_META.map((item) => (
-                <button
-                  key={item.value}
-                  type="button"
-                  className="classify-btn"
-                  disabled={recording}
-                  onClick={() => handleClassify(item.value)}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {needsLearnPrompt && recordedChoice && (
-            <div className="banner banner-warn row-between">
-              <span>
-                Saved as <strong>{recordedChoice.replace("_", " ")}</strong> — scheduled for
-                earlier retest.
-              </span>
-              <div className="row">
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={() => onOpenLearn(question.subject, question.topic)}
-                >
-                  Learn This Topic
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={advanceNext}
-                >
-                  Next question →
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
+        </section>
       </div>
     </div>
   );

@@ -4,7 +4,6 @@ import { submitGamePlay } from "../lib/api.ts";
 import {
   DAILY_PUZZLE_COUNT,
   getDailyPuzzleIndices,
-  getTerminleDayNumber,
   getUtcDateString,
   isTerminleMatch,
   MAX_ATTEMPTS,
@@ -33,7 +32,6 @@ export function CsTerminleView({
   onPlaySaved,
 }: CsTerminleViewProps) {
   const utcToday = getUtcDateString();
-  const dayNumber = getTerminleDayNumber(utcToday);
 
   const dailyPuzzles = useMemo(() => {
     if (puzzles.length === 0) return [];
@@ -44,7 +42,6 @@ export function CsTerminleView({
 
   const savedPlaysByPuzzleId = useMemo(() => {
     const map = new Map<string, CsGamePlayRow>();
-    // todayPlays is newest-first; keep the first (latest) entry per puzzleId
     for (const play of todayPlays) {
       if (play.mode === "daily" && !map.has(play.puzzleId)) {
         map.set(play.puzzleId, play);
@@ -59,7 +56,6 @@ export function CsTerminleView({
   const [topicFilter, setTopicFilter] = useState<string>("ALL");
   const [practiceOffset, setPracticeOffset] = useState(0);
 
-  // Jump to the first unfinished daily puzzle when daily state initially loads
   useEffect(() => {
     if (initializedSlot || dailyPuzzles.length === 0) return;
     const firstOpen = dailyPuzzles.findIndex(
@@ -84,6 +80,9 @@ export function CsTerminleView({
   const [localGuessesByKey, setLocalGuessesByKey] = useState<
     Record<string, string[]>
   >({});
+  const [revealedHintsByKey, setRevealedHintsByKey] = useState<
+    Record<string, number>
+  >({});
   const [input, setInput] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -91,10 +90,12 @@ export function CsTerminleView({
 
   if (!activePuzzle) {
     return (
-      <div className="card page-narrow">
-        <p className="muted" style={{ margin: 0 }}>
-          No CS Python Terminle puzzles available for this filter.
-        </p>
+      <div className="terminle-measure">
+        <div className="card">
+          <p className="muted" style={{ margin: 0 }}>
+            No Terminle traces available for this filter.
+          </p>
+        </div>
       </div>
     );
   }
@@ -117,12 +118,15 @@ export function CsTerminleView({
   const failed = !solved && guesses.length >= MAX_ATTEMPTS;
   const finished = Boolean(savedDailyPlay) || solved || failed;
 
-  const wrongGuesses = guesses.filter(
+  const wrongCount = guesses.filter(
     (g) => !isTerminleMatch(g, activePuzzle.expectedOutput),
+  ).length;
+  const manualHints = revealedHintsByKey[sessionKey] ?? 0;
+  const visibleHintsCount = Math.min(
+    3,
+    Math.max(wrongCount, manualHints),
   );
-  const wrongCount = wrongGuesses.length;
 
-  // Daily progress across all 5 snippets
   const dailySlotResults = dailyPuzzles.map((p) => {
     const saved = savedPlaysByPuzzleId.get(p.id);
     if (saved) return saved.solved ? "solved" : "failed";
@@ -133,15 +137,13 @@ export function CsTerminleView({
   });
   const dailyFinishedCount = dailySlotResults.filter((s) => s !== "pending").length;
   const dailySolvedCount = dailySlotResults.filter((s) => s === "solved").length;
-  const allDailyDone =
-    dailyPuzzles.length > 0 && dailyFinishedCount === dailyPuzzles.length;
 
   const shareSummary = useMemo(() => {
     const squares = dailySlotResults
       .map((r) => (r === "solved" ? "🟩" : r === "failed" ? "🟥" : "⬜"))
       .join("");
-    return `Terminle #${dayNumber} · ${squares} ${dailySolvedCount}/${dailyPuzzles.length} · Streak: ${streak}`;
-  }, [dayNumber, dailySlotResults, dailySolvedCount, dailyPuzzles.length, streak]);
+    return `Terminle · ${squares} (${dailySolvedCount}/${dailyPuzzles.length}) · Streak ${streak}d`;
+  }, [dailySlotResults, dailySolvedCount, dailyPuzzles.length, streak]);
 
   const handleCopyShare = async () => {
     try {
@@ -149,7 +151,7 @@ export function CsTerminleView({
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      setError("Could not copy to clipboard.");
+      setError("Could not copy summary to clipboard.");
     }
   };
 
@@ -207,46 +209,129 @@ export function CsTerminleView({
     (s, idx) => s === "pending" && idx !== dailySlot,
   );
 
+  const hintMessages: string[] = [
+    activePuzzle.expectedKind === "error"
+      ? "Expecting a Python exception class name (e.g. ValueError, KeyError, IndexError)."
+      : `Expecting ${activePuzzle.expectedOutput.length} characters (${
+          activePuzzle.expectedOutput.startsWith("[")
+            ? "Python list repr"
+            : activePuzzle.expectedOutput.includes(" ")
+              ? "space-separated stdout"
+              : "single output value"
+        }).`,
+    ...(activePuzzle.hints ?? []),
+  ];
+
   return (
-    <div className="page-narrow stack-md">
-      {/* Mode switch & topic filter */}
-      <div className="card card-sm stack-sm">
-        <div className="row-between">
-          <div className="row" style={{ gap: 6 }}>
-            <button
-              type="button"
-              className={`btn btn-sm ${mode === "daily" ? "btn-primary" : ""}`}
-              onClick={() => setMode("daily")}
-            >
-              Daily Run ({dailyPuzzles.length} snippets)
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${mode === "practice" ? "btn-primary" : ""}`}
-              onClick={() => setMode("practice")}
-            >
-              Practice Mode
-            </button>
-          </div>
-          <div className="row" style={{ gap: 6 }}>
-            <span className="pill pill-accent mono">Streak: {streak}</span>
-            {mode === "practice" && (
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={() => {
-                  setPracticeOffset((n) => n + 1);
-                  setInput("");
-                  setError(null);
-                }}
-              >
-                Next puzzle →
-              </button>
-            )}
-          </div>
+    <div className="terminle-measure stack-lg">
+      {/* Header matching original clean Terminle (no question numbers) */}
+      <div className="home-header-row">
+        <div>
+          <span className="micro-label">Python Output Trace</span>
+          <h1 className="home-title" style={{ marginTop: 4 }}>
+            Terminle
+          </h1>
+          <p className="home-sub">
+            Predict exact stdout or Python exception in 3 tries.
+          </p>
         </div>
 
-        {mode === "practice" && (
+        <div className="row" style={{ gap: 8 }}>
+          <button
+            type="button"
+            className={`btn btn-sm ${mode === "daily" ? "btn-primary" : ""}`}
+            onClick={() => {
+              setMode("daily");
+              setInput("");
+              setError(null);
+            }}
+          >
+            Daily
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${mode === "practice" ? "btn-primary" : ""}`}
+            onClick={() => {
+              setMode("practice");
+              setInput("");
+              setError(null);
+            }}
+          >
+            Practice
+          </button>
+          {dailyFinishedCount > 0 && (
+            <button
+              type="button"
+              className="btn btn-sm"
+              onClick={handleCopyShare}
+            >
+              {copied ? "Copied" : "Copy summary"}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Mode sub-controls: unnumbered daily dots or Practice topic filter */}
+      {mode === "daily" ? (
+        <div className="row-between">
+          <div
+            className="terminle-pips-row"
+            role="group"
+            aria-label="Daily Terminle challenges"
+          >
+            {dailyPuzzles.map((p, idx) => {
+              const status = dailySlotResults[idx];
+              const isCurrent = idx === dailySlot;
+              return (
+                <button
+                  key={p.id}
+                  type="button"
+                  className={`pip-btn ${status !== "pending" ? status : ""}`}
+                  aria-current={isCurrent ? "true" : undefined}
+                  aria-label={`${p.topicCode} ${p.title} (${status})`}
+                  title={`${p.topicCode} · ${p.title}`}
+                  onClick={() => {
+                    setDailySlot(idx);
+                    setInput("");
+                    setError(null);
+                  }}
+                >
+                  {status === "solved" ? (
+                    <svg
+                      className="ico"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      aria-hidden="true"
+                    >
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  ) : status === "failed" ? (
+                    <svg
+                      className="ico"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2.5"
+                      aria-hidden="true"
+                    >
+                      <path d="M18 6 6 18M6 6l12 12" />
+                    </svg>
+                  ) : (
+                    <span className="pip-dot" aria-hidden="true" />
+                  )}
+                  <span className="mono">{p.topicCode}</span>
+                </button>
+              );
+            })}
+          </div>
+          <span className="muted mono" style={{ fontSize: 12.5 }}>
+            {dailySolvedCount}/{dailyPuzzles.length} solved today
+          </span>
+        </div>
+      ) : (
+        <div className="row-between">
           <div className="row" style={{ gap: 6 }}>
             {PRACTICE_FILTERS.map((f) => (
               <button
@@ -264,214 +349,185 @@ export function CsTerminleView({
               </button>
             ))}
           </div>
-        )}
-      </div>
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => {
+              setPracticeOffset((n) => n + 1);
+              setInput("");
+              setError(null);
+            }}
+          >
+            Next trace &rarr;
+          </button>
+        </div>
+      )}
 
-      {/* Terminal-inspired puzzle card */}
-      <div className="card terminle-card stack-md">
-        <div className="terminle-header row-between">
-          <div className="row" style={{ gap: 10 }}>
-            <span className="terminle-prompt mono">
-              &gt; Terminle<span className="terminle-cursor" aria-hidden="true">_</span>
+      {/* Two-Column Split Workspace */}
+      <div className="terminle-split">
+        <div className="stack-sm">
+          <div className="row-between">
+            <span className="mono muted" style={{ fontSize: 12.5 }}>
+              &gt; Terminle &middot; {activePuzzle.topicCode} &middot;{" "}
+              {activePuzzle.topicName}
             </span>
-            <span className="muted mono" style={{ fontSize: 12.5 }}>
-              {mode === "daily"
-                ? `#${dayNumber} · Puzzle ${dailySlot + 1} of ${dailyPuzzles.length}`
-                : "Practice"}
+            <span className="pill mono">
+              {activePuzzle.expectedKind === "error" ? "exception" : "stdout"}
             </span>
           </div>
 
-          {mode === "daily" ? (
-            <div className="row" style={{ gap: 5 }} role="group" aria-label="Daily puzzles">
-              {dailyPuzzles.map((p, idx) => {
-                const status = dailySlotResults[idx];
-                return (
-                  <button
-                    key={p.id}
-                    type="button"
-                    className={`terminle-pip ${
-                      status !== "pending" ? status : ""
-                    } ${idx === dailySlot ? "current" : ""}`}
-                    onClick={() => {
-                      setDailySlot(idx);
-                      setInput("");
-                      setError(null);
-                    }}
-                    title={`Puzzle ${idx + 1}: ${p.title}`}
-                    aria-label={`Puzzle ${idx + 1}${status !== "pending" ? ` (${status})` : ""}`}
-                  >
-                    {idx + 1}
-                  </button>
-                );
-              })}
+          <h2 style={{ margin: 0, fontSize: "1.02rem", fontWeight: 650 }}>
+            {activePuzzle.title}
+          </h2>
+
+          <div className="code-block" role="region" aria-label="Python snippet">
+            {codeLines.map((line, i) => {
+              const tokens = tokenizePythonLine(line);
+              return (
+                <div key={i} className="code-line">
+                  <span className="code-ln">{i + 1}</span>
+                  <span style={{ whiteSpace: "pre" }}>
+                    {tokens.map((tok, tIdx) =>
+                      tok.kind === "plain" ? (
+                        tok.text
+                      ) : (
+                        <span key={tIdx} className={`py-${tok.kind}`}>
+                          {tok.text}
+                        </span>
+                      ),
+                    )}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+
+          {activePuzzle.stdin && (
+            <div className="row">
+              <span className="pill mono">stdin: {activePuzzle.stdin}</span>
             </div>
-          ) : (
-            <span className="pill mono">
-              Try {Math.min(guesses.length + (finished ? 0 : 1), MAX_ATTEMPTS)} / {MAX_ATTEMPTS}
+          )}
+
+          <div className="row-between" style={{ marginTop: 4 }}>
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              style={{ padding: "0 6px" }}
+              disabled={finished || visibleHintsCount >= hintMessages.length}
+              onClick={() =>
+                setRevealedHintsByKey((prev) => ({
+                  ...prev,
+                  [sessionKey]: Math.min(
+                    hintMessages.length,
+                    visibleHintsCount + 1,
+                  ),
+                }))
+              }
+            >
+              Reveal Hint ({visibleHintsCount}/{hintMessages.length})
+            </button>
+            <span className="muted" style={{ fontSize: 12 }}>
+              Quotes &amp; spacing normalized
             </span>
+          </div>
+
+          {visibleHintsCount > 0 && (
+            <div className="banner stack-sm">
+              {hintMessages.slice(0, visibleHintsCount).map((hint, idx) => (
+                <div key={idx} style={{ fontSize: 13 }}>
+                  <strong>Hint:</strong> {hint}
+                </div>
+              ))}
+            </div>
           )}
         </div>
 
-        <div className="row-between">
-          <div className="row" style={{ gap: 6 }}>
-            <span className="pill mono">{activePuzzle.topicCode}</span>
-            <span className="pill">{activePuzzle.topicName}</span>
-            <span className="pill">{activePuzzle.level}</span>
-            <span className="pill">{activePuzzle.difficulty}</span>
-          </div>
-          <div className="row" style={{ gap: 6 }}>
-            {mode === "daily" && (
-              <span className="pill mono">
-                Try {Math.min(guesses.length + (finished ? 0 : 1), MAX_ATTEMPTS)} / {MAX_ATTEMPTS}
-              </span>
-            )}
-            <span className="pill mono">
-              {activePuzzle.expectedKind === "error" ? "raises exception" : "stdout"}
+        <div className="stack-md">
+          <div className="row-between">
+            <span className="micro-label">Trace attempts</span>
+            <span className="muted mono" style={{ fontSize: 12.5 }}>
+              {Math.max(0, MAX_ATTEMPTS - guesses.length)} left
             </span>
           </div>
-        </div>
 
-        <h3 style={{ margin: 0, fontSize: 16 }}>{activePuzzle.title}</h3>
-
-        {/* Syntax-highlighted Python code block */}
-        <div className="code-block" role="region" aria-label="Python snippet">
-          {codeLines.map((line, i) => {
-            const tokens = tokenizePythonLine(line);
-            return (
-              <div key={i} className="code-line">
-                <span className="code-ln">{i + 1}</span>
-                <span style={{ whiteSpace: "pre" }}>
-                  {tokens.map((tok, tIdx) =>
-                    tok.kind === "plain" ? (
-                      tok.text
-                    ) : (
-                      <span key={tIdx} className={`py-${tok.kind}`}>
-                        {tok.text}
-                      </span>
-                    ),
-                  )}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-
-        {activePuzzle.stdin && (
-          <div className="row">
-            <span className="pill mono">stdin: {activePuzzle.stdin}</span>
-          </div>
-        )}
-
-        {/* Wrong-guess log */}
-        {wrongGuesses.length > 0 && (
-          <div className="terminle-log stack-sm" aria-label="Wrong guesses">
-            {wrongGuesses.map((g, i) => (
-              <div key={i} className="terminle-log-item mono">
-                <span className="terminle-x">✗</span>
-                <span>{g}</span>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {/* Progressive hints after try 1 and try 2 */}
-        {!solved && wrongCount >= 1 && (
-          <div className="banner stack-sm">
-            <div style={{ fontSize: 13 }}>
-              <strong>Hint 1 (format):</strong>{" "}
-              {activePuzzle.expectedKind === "error"
-                ? "Expecting a Python exception class name (e.g. ValueError, KeyError, IndexError)."
-                : `Expecting ${activePuzzle.expectedOutput.length} characters (${activePuzzle.expectedOutput.startsWith("[") ? "Python list repr" : activePuzzle.expectedOutput.includes(" ") ? "space-separated values" : "single value"}).`}
-            </div>
-            {wrongCount >= 2 && activePuzzle.hints.length > 0 && (
-              <div style={{ fontSize: 13 }}>
-                <strong>Hint 2 (trace):</strong>{" "}
-                {activePuzzle.hints[Math.min(wrongCount - 2, activePuzzle.hints.length - 1)]}
-              </div>
-            )}
-          </div>
-        )}
-
-        {error && <div className="banner banner-error">{error}</div>}
-
-        {/* Guess input */}
-        {!finished && (
-          <form className="row" onSubmit={handleSubmit}>
-            <input
-              id="terminle-guess"
-              name="terminleGuess"
-              className="input mono"
-              style={{ flex: 1 }}
-              type="text"
-              autoComplete="off"
-              placeholder="Predict exact stdout or exception, e.g. [2, 4] or ValueError"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              disabled={submitting}
-            />
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={submitting || !input.trim()}
-            >
-              Submit ({guesses.length}/{MAX_ATTEMPTS})
-            </button>
-          </form>
-        )}
-
-        {/* Reveal on solve or fail */}
-        {finished && (
-          <div className={`banner ${solved ? "banner-ok" : "banner-error"} stack-sm`}>
-            <div className="row-between">
-              <div>
-                <strong>
-                  {solved
-                    ? `✓ Solved in ${guesses.length} / ${MAX_ATTEMPTS}!`
-                    : "✗ Out of tries."}
-                </strong>{" "}
-                Expected output:{" "}
-                <code className="mono">{activePuzzle.expectedOutput}</code>
-              </div>
-              {mode === "daily" && nextPendingSlot >= 0 && (
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={() => {
-                    setDailySlot(nextPendingSlot);
-                    setInput("");
-                    setError(null);
-                  }}
+          <div className="tries-list">
+            {Array.from({ length: MAX_ATTEMPTS }).map((_, slotIdx) => {
+              const val = guesses[slotIdx];
+              const isHit =
+                val !== undefined &&
+                isTerminleMatch(val, activePuzzle.expectedOutput);
+              const isMiss = val !== undefined && !isHit;
+              return (
+                <div
+                  key={slotIdx}
+                  className={`try-slot ${isHit ? "hit" : isMiss ? "miss" : ""}`}
                 >
-                  Next snippet →
-                </button>
-              )}
-            </div>
-            <div style={{ whiteSpace: "pre-wrap", color: "var(--ink)" }}>
-              {activePuzzle.explanation}
-            </div>
+                  <span>{val !== undefined ? val : `Try ${slotIdx + 1}`}</span>
+                  <span>
+                    {isHit ? "Exact match" : isMiss ? "Mismatch" : "Empty"}
+                  </span>
+                </div>
+              );
+            })}
           </div>
-        )}
 
-        {/* Daily Share Summary once all 5 daily snippets are done */}
-        {mode === "daily" && allDailyDone && (
-          <div className="card card-sm row-between" style={{ background: "var(--surface-subtle)" }}>
-            <div className="stack-sm" style={{ gap: 2 }}>
-              <span style={{ fontWeight: 600, fontSize: 13.5 }}>
-                Daily Terminle Complete
-              </span>
-              <span className="mono" style={{ fontSize: 12.5 }}>
-                {shareSummary}
-              </span>
-            </div>
-            <button
-              type="button"
-              className="btn btn-primary btn-sm"
-              onClick={handleCopyShare}
+          {error && <div className="banner banner-error">{error}</div>}
+
+          {!finished && (
+            <form className="row" style={{ gap: 8 }} onSubmit={handleSubmit}>
+              <input
+                id="terminle-guess"
+                name="terminleGuess"
+                className="input mono"
+                style={{ flex: 1, minWidth: 180 }}
+                type="text"
+                autoComplete="off"
+                placeholder="Exact stdout or Exception"
+                value={input}
+                onChange={(e) => setInput(e.target.value)}
+                disabled={submitting}
+              />
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={submitting || !input.trim()}
+              >
+                Check
+              </button>
+            </form>
+          )}
+
+          {finished && (
+            <div
+              className={`banner ${solved ? "banner-ok" : "banner-error"} stack-sm`}
             >
-              {copied ? "Copied!" : "Copy Share Summary"}
-            </button>
-          </div>
-        )}
+              <div className="row-between">
+                <div>
+                  <strong>{solved ? "Solved" : "Out of tries"}</strong> &middot;
+                  Output: <code className="mono">{activePuzzle.expectedOutput}</code>
+                </div>
+                {mode === "daily" && nextPendingSlot >= 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => {
+                      setDailySlot(nextPendingSlot);
+                      setInput("");
+                      setError(null);
+                    }}
+                  >
+                    Next &rarr;
+                  </button>
+                )}
+              </div>
+              <div style={{ whiteSpace: "pre-wrap", color: "var(--ink)" }}>
+                {activePuzzle.explanation}
+              </div>
+            </div>
+          )}
+
+          <div className="share-box">{shareSummary}</div>
+        </div>
       </div>
     </div>
   );

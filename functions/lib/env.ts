@@ -13,6 +13,7 @@ export interface Env {
   LLM_API_KEY?: string;
   LLM_MODEL?: string;
   ALLOW_DEV_OTP?: string;
+  DEV_CONTACT_EMAIL?: string;
 }
 
 export type AppContext<Params extends string = any> = EventContext<

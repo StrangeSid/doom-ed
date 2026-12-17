@@ -17,7 +17,7 @@ import {
   normalizeTerminleAnswer,
   tokenizePythonLine,
 } from "../lib/terminle.ts";
-import { formatCaseStudyBlocks, getUnitInfo } from "../lib/format.ts";
+import { formatCaseStudyBlocks, getTopicColorTier, getTopicStatus, getUnitInfo } from "../lib/format.ts";
 
 function makeQuestion(
   id: string,
@@ -376,5 +376,36 @@ describe("unit & case study formatters", () => {
     const proseBlocks = formatCaseStudyBlocks(longProse);
     assert.ok(proseBlocks.length >= 2);
     assert.ok(proseBlocks.every((b) => b.kind === "paragraph"));
+
+    const tableMd =
+      "## Economic Data\n\n| Year | GDP |\n| --- | --- |\n| 2024 | 4.4 |\n| 2025 | 6.0 |";
+    const tableBlocks = formatCaseStudyBlocks(tableMd);
+    assert.equal(tableBlocks[0]?.kind, "heading");
+    assert.equal(tableBlocks[1]?.kind, "table");
+    assert.deepEqual(tableBlocks[1]?.rows, [
+      ["Year", "GDP"],
+      ["2024", "4.4"],
+      ["2025", "6.0"],
+    ]);
+  });
+
+  it("maps topic clarity scores cleanly to colour tiers", () => {
+    const baseRow = (clarityScore: number, attemptsCount = 3): TopicClarityRow => ({
+      subjectId: "econ",
+      topicCode: "2.2",
+      clarityScore,
+      attemptsCount,
+      correctCount: 2,
+      conceptGaps: 0,
+      carelessCount: 0,
+      commandTermMisses: 0,
+      lastPracticedAt: 1_700_000_000_000,
+    });
+    assert.equal(getTopicColorTier(undefined), "unseen");
+    assert.equal(getTopicColorTier(baseRow(90, 0)), "unseen");
+    assert.equal(getTopicColorTier(baseRow(78)), "mastered");
+    assert.equal(getTopicColorTier(baseRow(62)), "reviewing");
+    assert.equal(getTopicColorTier(baseRow(45)), "needs_work");
+    assert.equal(getTopicStatus(baseRow(45), false).label, "Needs work");
   });
 });

@@ -120,3 +120,42 @@ CREATE TABLE IF NOT EXISTS ai_variants (
   created_at INTEGER NOT NULL,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS ai_mistake_reports (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  user_email TEXT NOT NULL,
+  question_id TEXT NOT NULL,
+  subject_id TEXT NOT NULL,
+  topic_code TEXT NOT NULL,
+  student_answer TEXT NOT NULL,
+  ai_review_json TEXT NOT NULL,
+  user_note TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'reviewed', 'resolved')),
+  created_at INTEGER NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_ai_reports_created ON ai_mistake_reports(created_at DESC);
+
+CREATE TABLE IF NOT EXISTS feature_requests (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL,
+  author_name TEXT NOT NULL,
+  title TEXT NOT NULL,
+  details TEXT NOT NULL DEFAULT '',
+  category TEXT NOT NULL DEFAULT 'other' CHECK (category IN ('drills', 'terminle', 'topics', 'ai', 'other')),
+  status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'planned', 'shipped')),
+  upvotes_count INTEGER NOT NULL DEFAULT 1,
+  created_at INTEGER NOT NULL,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS idx_feature_req_sort ON feature_requests(upvotes_count DESC, created_at DESC);
+
+CREATE TABLE IF NOT EXISTS feature_request_votes (
+  request_id TEXT NOT NULL,
+  user_id TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (request_id, user_id),
+  FOREIGN KEY (request_id) REFERENCES feature_requests(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);

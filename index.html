@@ -8,7 +8,12 @@
       (function () {
         try {
           var t = localStorage.getItem("doom-ed-theme");
-          if (t === "dark") document.documentElement.classList.add("dark");
+          var prefersDark =
+            window.matchMedia &&
+            window.matchMedia("(prefers-color-scheme: dark)").matches;
+          if (t === "dark" || (!t && prefersDark)) {
+            document.documentElement.classList.add("dark");
+          }
         } catch (e) {}
       })();
     </script>

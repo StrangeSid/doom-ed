@@ -1,4 +1,6 @@
+import { useMemo } from "react";
 import type {
+  ClarityTrendPoint,
   CsGamePlayRow,
   CsTerminlePuzzle,
   DrillSummaryResponse,
@@ -7,7 +9,7 @@ import type {
   UserSubject,
 } from "../types.ts";
 import type { DailyQueueResult } from "../lib/drillPlanner.ts";
-import { getSubjectName, getTopicTitle } from "../lib/format.ts";
+import { getSubjectName, getTopicColorTier, getTopicTitle } from "../lib/format.ts";
 import {
   DAILY_PUZZLE_COUNT,
   getDailyPuzzleIndices,
@@ -21,13 +23,69 @@ interface TodayViewProps {
   dailyQueue: DailyQueueResult;
   puzzles: CsTerminlePuzzle[];
   todayPlays: CsGamePlayRow[];
-  gameStreak: number;
   questionsLoading: boolean;
   onStartDailyDrill: () => void;
   onStartTopicDrill: (subjectId: string, topicCode: string) => void;
-  onOpenLearn: (subjectId: string, topicCode: string) => void;
   onOpenTerminle: () => void;
-  onOpenTopicsWithFilter: (filter: "due" | "weak") => void;
+  onOpenTopics: () => void;
+  onEditScope: () => void;
+}
+
+const DEFAULT_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+
+function buildSparklineGeometry(trend: ClarityTrendPoint[], fallbackAvg: number) {
+  const pointsSource =
+    trend.length === 7
+      ? trend
+      : DEFAULT_DAYS.map((label) => ({
+          day: label,
+          label,
+          score: null,
+          attempts: 0,
+        }));
+
+  // Carry forward or interpolate missing days smoothly around user baseline clarity
+  let lastKnown = fallbackAvg;
+  const values = pointsSource.map((pt) => {
+    if (typeof pt.score === "number") {
+      lastKnown = pt.score;
+      return pt.score;
+    }
+    return lastKnown;
+  });
+
+  const width = 280;
+  const height = 74;
+  const padX = 8;
+  const padY = 10;
+  const minVal = Math.max(0, Math.min(...values, 40) - 8);
+  const maxVal = Math.min(100, Math.max(...values, 80) + 8);
+  const span = Math.max(12, maxVal - minVal);
+
+  const coords = values.map((val, idx) => {
+    const x =
+      padX + (idx * (width - padX * 2)) / Math.max(1, values.length - 1);
+    const y =
+      height - padY - ((val - minVal) / span) * (height - padY * 2);
+    return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), val };
+  });
+
+  const linePoints = coords.map((c) => `${c.x},${c.y}`).join(" ");
+  const last = coords[coords.length - 1];
+  const first = coords[0];
+  const areaPath = `M ${first.x},${height} L ${coords
+    .map((c) => `${c.x},${c.y}`)
+    .join(" L ")} L ${last.x},${height} Z`;
+
+  return {
+    labels: pointsSource.map((p) => p.label),
+    coords,
+    linePoints,
+    areaPath,
+    startVal: Math.round(values[0]),
+    endVal: Math.round(values[values.length - 1]),
+    hasActivity: pointsSource.some((p) => p.attempts > 0),
+  };
 }
 
 export function TodayView({
@@ -37,306 +95,420 @@ export function TodayView({
   dailyQueue,
   puzzles,
   todayPlays,
-  gameStreak,
   questionsLoading,
   onStartDailyDrill,
   onStartTopicDrill,
-  onOpenLearn,
   onOpenTerminle,
-  onOpenTopicsWithFilter,
+  onOpenTopics,
+  onEditScope,
 }: TodayViewProps) {
-  const now = Date.now();
-  const dailyGoal =
-    userSubjects.length > 0
-      ? Math.max(...userSubjects.map((s) => s.dailyGoal || 8))
-      : 8;
+  const clarityMap = useMemo(
+    () =>
+      new Map(
+        summary.topicClarity.map((t) => [`${t.subjectId}::${t.topicCode}`, t]),
+      ),
+    [summary.topicClarity],
+  );
 
-  const dueStates = summary.questionStates.filter((s) => s.nextDueAt <= now);
-  const dueConceptGaps = dueStates.filter(
-    (s) => s.lastClassification === "concept_gap" || s.lastClassification === "no_clue",
-  ).length;
-  const dueCommandTerms = dueStates.filter(
-    (s) => s.lastClassification === "command_term",
-  ).length;
-  const dueCareless = dueStates.filter(
-    (s) => s.lastClassification === "careless",
-  ).length;
+  // Compute live Segmented Syllabus Scope across enrolled subjects
+  const scopeStats = useMemo(() => {
+    let totalInSyllabus = 0;
+    let inScopeCount = 0;
+    let mastered = 0;
+    let reviewing = 0;
+    let needsWork = 0;
+    let outOfScope = 0;
 
-  const weakestTopics: TopicClarityRow[] = [...summary.topicClarity]
-    .filter((t) => t.attemptsCount > 0 && t.clarityScore < 75)
-    .sort((a, b) => a.clarityScore - b.clarityScore)
-    .slice(0, 4);
+    if (manifest) {
+      for (const us of userSubjects) {
+        const subMeta = manifest.subjects.find((m) => m.id === us.subjectId);
+        if (!subMeta) continue;
+        const allowedTopics = subMeta.topics.filter(
+          (t) => us.level === "HL" || !t.hl,
+        );
+        const focusSet = new Set(us.focusTopics ?? []);
+        const hasFilter = focusSet.size > 0;
+
+        for (const topic of allowedTopics) {
+          totalInSyllabus += 1;
+          const active = !hasFilter || focusSet.has(topic.code);
+          if (!active) {
+            outOfScope += 1;
+            continue;
+          }
+          inScopeCount += 1;
+          const clarity = clarityMap.get(`${us.subjectId}::${topic.code}`);
+          const tier = getTopicColorTier(clarity);
+          if (tier === "mastered") mastered += 1;
+          else if (tier === "needs_work") needsWork += 1;
+          else reviewing += 1;
+        }
+      }
+    }
+
+    const total = Math.max(1, totalInSyllabus);
+    return {
+      totalInSyllabus,
+      inScopeCount,
+      mastered,
+      reviewing,
+      needsWork,
+      outOfScope,
+      pctMastered: (mastered / total) * 100,
+      pctReviewing: (reviewing / total) * 100,
+      pctNeeds: (needsWork / total) * 100,
+      pctOut: (outOfScope / total) * 100,
+    };
+  }, [manifest, userSubjects, clarityMap]);
+
+  // Top 3 Missed / Priority Topics
+  const spotlightTopics = useMemo(() => {
+    const missed: Array<{
+      subjectId: string;
+      topicCode: string;
+      clarityScore: number;
+      tagText: string;
+    }> = [];
+
+    const sortedClarity: TopicClarityRow[] = [...summary.topicClarity]
+      .filter((t) => t.attemptsCount > 0 && t.clarityScore < 75)
+      .sort((a, b) => a.clarityScore - b.clarityScore);
+
+    for (const row of sortedClarity) {
+      if (missed.length >= 3) break;
+      const gapCount = row.conceptGaps;
+      const cmdCount = row.commandTermMisses;
+      const tagText =
+        gapCount > 0
+          ? `${gapCount} concept ${gapCount === 1 ? "gap" : "gaps"}`
+          : cmdCount > 0
+            ? `${cmdCount} command ${cmdCount === 1 ? "miss" : "misses"}`
+            : `${row.carelessCount} careless`;
+      missed.push({
+        subjectId: row.subjectId,
+        topicCode: row.topicCode,
+        clarityScore: Math.round(row.clarityScore),
+        tagText,
+      });
+    }
+
+    // For brand-new accounts with no misses yet, seed up to 3 in-scope starter topics
+    if (missed.length === 0 && dailyQueue.items.length > 0) {
+      const seen = new Set<string>();
+      for (const item of dailyQueue.items) {
+        const key = `${item.question.subject}::${item.question.topic}`;
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const c = clarityMap.get(key);
+        missed.push({
+          subjectId: item.question.subject,
+          topicCode: item.question.topic,
+          clarityScore: c ? Math.round(c.clarityScore) : 50,
+          tagText: "Ready to drill",
+        });
+        if (missed.length >= 3) break;
+      }
+    }
+
+    return missed;
+  }, [summary.topicClarity, dailyQueue.items, clarityMap]);
+
+  const avgClarity = useMemo(() => {
+    const practiced = summary.topicClarity.filter((t) => t.attemptsCount > 0);
+    if (practiced.length === 0) return 55;
+    const sum = practiced.reduce((acc, t) => acc + t.clarityScore, 0);
+    return Math.round(sum / practiced.length);
+  }, [summary.topicClarity]);
+
+  const spark = useMemo(
+    () => buildSparklineGeometry(summary.clarityTrend ?? [], avgClarity),
+    [summary.clarityTrend, avgClarity],
+  );
 
   const hasCs = userSubjects.some((s) => s.subjectId === "cs");
   const utcToday = getUtcDateString();
-  const dailyPuzzles = hasCs
-    ? getDailyPuzzleIndices(puzzles.length, utcToday, DAILY_PUZZLE_COUNT).map(
-        (idx) => puzzles[idx],
-      )
-    : [];
+  const dailyPuzzles = useMemo(
+    () =>
+      hasCs && puzzles.length > 0
+        ? getDailyPuzzleIndices(puzzles.length, utcToday, DAILY_PUZZLE_COUNT).map(
+            (idx) => puzzles[idx],
+          )
+        : [],
+    [hasCs, puzzles, utcToday],
+  );
   const playsByPuzzleId = new Map(todayPlays.map((p) => [p.puzzleId, p]));
-  const completedDailyCount = dailyPuzzles.filter((p) =>
-    playsByPuzzleId.has(p.id),
-  ).length;
   const solvedDailyCount = dailyPuzzles.filter(
     (p) => playsByPuzzleId.get(p.id)?.solved,
   ).length;
+  const completedDailyCount = dailyPuzzles.filter((p) =>
+    playsByPuzzleId.has(p.id),
+  ).length;
 
-  const progressPct = Math.min(
-    100,
-    Math.round((summary.stats.attemptsToday / Math.max(1, dailyGoal)) * 100),
+  const hasMissedSection = summary.topicClarity.some(
+    (t) => t.attemptsCount > 0 && t.clarityScore < 75,
   );
 
-  const breakdownParts = [
-    dailyQueue.counts.dueRetests > 0
-      ? `${dailyQueue.counts.dueRetests} due retests`
-      : null,
-    dailyQueue.counts.weakTopic > 0
-      ? `${dailyQueue.counts.weakTopic} weak-topic`
-      : null,
-    dailyQueue.counts.fresh > 0 ? `${dailyQueue.counts.fresh} new` : null,
-  ].filter(Boolean);
-
   return (
-    <div className="stack-lg">
-      {/* Calm summary metrics */}
-      <div className="grid-4">
-        <div className="card card-sm stack-sm">
-          <span className="muted" style={{ fontSize: 12.5 }}>
-            Today&apos;s progress
-          </span>
-          <div className="stat-value">
-            {summary.stats.attemptsToday}{" "}
-            <span className="muted" style={{ fontSize: 15, fontWeight: 400 }}>
-              / {dailyGoal}
-            </span>
-          </div>
-          <div className="meter">
-            <div className="meter-fill" style={{ width: `${progressPct}%` }} />
-          </div>
-        </div>
-
-        <div className="card card-sm stack-sm">
-          <span className="muted" style={{ fontSize: 12.5 }}>
-            Due retests
-          </span>
-          <div className="stat-value">{summary.stats.dueCount}</div>
-          <span className="muted" style={{ fontSize: 12 }}>
-            Scheduled for review
-          </span>
-        </div>
-
-        <div className="card card-sm stack-sm">
-          <span className="muted" style={{ fontSize: 12.5 }}>
-            Weak topics
-          </span>
-          <div className="stat-value">{summary.stats.weakTopicsCount}</div>
-          <span className="muted" style={{ fontSize: 12 }}>
-            Clarity below 65%
-          </span>
-        </div>
-
-        <div className="card card-sm stack-sm">
-          <span className="muted" style={{ fontSize: 12.5 }}>
-            Study streak
-          </span>
-          <div className="stat-value">
-            {summary.stats.streakDays}{" "}
-            <span className="muted" style={{ fontSize: 14, fontWeight: 400 }}>
-              {summary.stats.streakDays === 1 ? "day" : "days"}
-            </span>
-          </div>
-          <span className="muted" style={{ fontSize: 12 }}>
-            Daily drill consistency
-          </span>
-        </div>
-      </div>
-
-      {/* Primary CTA */}
-      <div className="card row-between">
-        <div className="stack-sm">
-          <h2 className="section-title">Today&apos;s Drill Queue</h2>
-          <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>
+    <div className="home-measure">
+      {/* Flush-left Header Row (Draft 3) */}
+      <div className="home-header-row">
+        <div>
+          <h1 className="home-title">Today</h1>
+          <p className="home-sub">
             {questionsLoading
               ? "Loading syllabus question bank..."
-              : dailyQueue.counts.total === 0
-                ? "All caught up for now. Pick any topic in Topics to keep practicing."
-                : breakdownParts.join(" · ")}
+              : dailyQueue.counts.total > 0
+                ? `${dailyQueue.counts.total} ${
+                    dailyQueue.counts.total === 1 ? "drill" : "drills"
+                  } queued across your active scope`
+                : "Queue clear — drill any topic from Topics"}
           </p>
         </div>
+
         <button
           type="button"
           className="btn btn-primary"
           disabled={questionsLoading || dailyQueue.counts.total === 0}
           onClick={onStartDailyDrill}
         >
-          Start Today&apos;s Drill ({dailyQueue.counts.total})
+          Start Drill
         </button>
       </div>
 
-      <div className={hasCs ? "grid-2" : undefined}>
-        {/* Due Review Queue */}
-        <div className="card stack-md">
-          <div className="row-between">
-            <h3 className="section-title" style={{ fontSize: 15.5 }}>
-              Due Review Queue
-            </h3>
-            <button
-              type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={() => onOpenTopicsWithFilter("due")}
-            >
-              View in Topics →
-            </button>
-          </div>
-          <div className="stack-sm">
-            <div className="row-between">
-              <span style={{ fontSize: 14 }}>Concept gaps &amp; no-clue</span>
-              <span className="pill pill-danger mono">{dueConceptGaps}</span>
-            </div>
-            <div className="row-between">
-              <span style={{ fontSize: 14 }}>Command term misses</span>
-              <span className="pill pill-warn mono">{dueCommandTerms}</span>
-            </div>
-            <div className="row-between">
-              <span style={{ fontSize: 14 }}>Careless slips</span>
-              <span className="pill mono">{dueCareless}</span>
-            </div>
-          </div>
-        </div>
+      {/* Asymmetric Two-Column Body (Draft 3) */}
+      <div className="home-grid">
+        <div className="home-primary">
+          <div>
+            <span className="micro-label">
+              {hasMissedSection ? "Top missed topics" : "Priority focus topics"}
+            </span>
 
-        {/* CS Terminle Card (CS students only) */}
-        {hasCs && (
-          <div className="card stack-md">
-            <div className="row-between">
-              <div>
-                <h3 className="section-title" style={{ fontSize: 15.5 }}>
-                  IBDP CS Python Terminle
-                </h3>
-                <p className="muted" style={{ margin: "2px 0 0", fontSize: 12.5 }}>
-                  Trace {DAILY_PUZZLE_COUNT} daily Python snippets · 3 tries each
+            {spotlightTopics.length === 0 ? (
+              <div className="side-card" style={{ marginTop: 12 }}>
+                <p className="muted" style={{ margin: 0, fontSize: "0.9rem" }}>
+                  Configure your subjects in Subjects to queue topic drills.
                 </p>
               </div>
-              <span className="pill pill-accent mono">
-                Streak: {gameStreak}
-              </span>
-            </div>
-
-            {dailyPuzzles.length > 0 ? (
-              <div className="row-between" style={{ marginTop: "auto" }}>
-                <div className="stack-sm" style={{ gap: 4 }}>
-                  <div className="row" style={{ gap: 5 }}>
-                    {dailyPuzzles.map((p, i) => {
-                      const play = playsByPuzzleId.get(p.id);
-                      return (
-                        <span
-                          key={p.id}
-                          className={`terminle-pip ${
-                            play ? (play.solved ? "solved" : "failed") : ""
-                          }`}
-                          title={`Snippet ${i + 1}: ${p.title}`}
-                        >
-                          {i + 1}
-                        </span>
-                      );
-                    })}
-                  </div>
-                  <span className="muted mono" style={{ fontSize: 12 }}>
-                    {completedDailyCount === 0
-                      ? "Not played today"
-                      : completedDailyCount >= dailyPuzzles.length
-                        ? `Completed ${solvedDailyCount}/${dailyPuzzles.length} today`
-                        : `${completedDailyCount}/${dailyPuzzles.length} done (${solvedDailyCount} solved)`}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  className="btn btn-primary btn-sm"
-                  onClick={onOpenTerminle}
-                >
-                  {completedDailyCount >= dailyPuzzles.length
-                    ? "Review"
-                    : completedDailyCount > 0
-                      ? "Continue"
-                      : "Play Daily"}
-                </button>
-              </div>
             ) : (
-              <div className="row-between">
-                <span className="muted" style={{ fontSize: 13 }}>
-                  Daily Python code-tracing puzzles
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={onOpenTerminle}
-                >
-                  Open CS Terminle
-                </button>
+              <div className="spotlight-list">
+                {spotlightTopics.map((item) => {
+                  const subName = getSubjectName(manifest, item.subjectId);
+                  const topicName = getTopicTitle(
+                    manifest,
+                    item.subjectId,
+                    item.topicCode,
+                  );
+                  return (
+                    <div
+                      key={`${item.subjectId}::${item.topicCode}`}
+                      className="spotlight-card"
+                    >
+                      <div className="spotlight-main">
+                        <div className="spotlight-top">
+                          <span className="spotlight-title">
+                            {subName} {item.topicCode}
+                          </span>
+                          <span
+                            className={
+                              hasMissedSection
+                                ? "spotlight-tag"
+                                : "pill pill-accent"
+                            }
+                          >
+                            {item.tagText}
+                          </span>
+                        </div>
+                        {topicName !== item.topicCode && (
+                          <span className="spotlight-sub" title={topicName}>
+                            {topicName}
+                          </span>
+                        )}
+                        <div className="mini-bar-row">
+                          <span className="mini-track" aria-hidden="true">
+                            <span
+                              className="mini-fill"
+                              style={{ width: `${item.clarityScore}%` }}
+                            />
+                          </span>
+                          <span className="mini-pct">{item.clarityScore}%</span>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="btn btn-sm"
+                        onClick={() =>
+                          onStartTopicDrill(item.subjectId, item.topicCode)
+                        }
+                      >
+                        Drill
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
-        )}
-      </div>
 
-      {/* Weakest Topics */}
-      <div className="card stack-md">
-        <div className="row-between">
-          <h3 className="section-title" style={{ fontSize: 15.5 }}>
-            Weakest Topics Quick-Jump
-          </h3>
-          <button
-            type="button"
-            className="btn btn-ghost btn-sm"
-            onClick={() => onOpenTopicsWithFilter("weak")}
-          >
-            All weak topics →
-          </button>
+          {hasCs && (
+            <button
+              type="button"
+              className="terminle-quiet-row"
+              onClick={onOpenTerminle}
+            >
+              <div className="review-main">
+                <span className="review-code">
+                  Terminle
+                  {dailyPuzzles.length > 0
+                    ? ` (${solvedDailyCount}/${dailyPuzzles.length})`
+                    : ""}
+                </span>
+                <span className="review-desc">
+                  Daily Python stdout &amp; exception traces
+                  {completedDailyCount > 0 &&
+                  completedDailyCount < dailyPuzzles.length
+                    ? ` · ${completedDailyCount} completed today`
+                    : ""}
+                </span>
+              </div>
+              <span className="review-meta">Open &rarr;</span>
+            </button>
+          )}
         </div>
 
-        {weakestTopics.length === 0 ? (
-          <p className="muted" style={{ margin: 0, fontSize: 13.5 }}>
-            No weak topics flagged yet. Complete a drill session to track topic clarity.
-          </p>
-        ) : (
-          <div className="stack-sm">
-            {weakestTopics.map((t) => (
-              <div
-                key={`${t.subjectId}-${t.topicCode}`}
-                className="card card-sm row-between"
-              >
-                <div className="stack-sm" style={{ gap: 2, minWidth: 0 }}>
-                  <div className="row" style={{ gap: 6 }}>
-                    <span className="pill">{getSubjectName(manifest, t.subjectId)}</span>
-                    <span className="pill mono">{t.topicCode}</span>
-                    <span className="pill pill-danger mono">
-                      {Math.round(t.clarityScore)}% clarity
-                    </span>
-                  </div>
-                  <span style={{ fontSize: 13.5, fontWeight: 500 }}>
-                    {getTopicTitle(manifest, t.subjectId, t.topicCode)}
-                  </span>
-                </div>
-                <div className="row">
-                  <button
-                    type="button"
-                    className="btn btn-sm"
-                    onClick={() => onOpenLearn(t.subjectId, t.topicCode)}
-                  >
-                    Resources
-                  </button>
-                  <button
-                    type="button"
-                    className="btn btn-primary btn-sm"
-                    onClick={() => onStartTopicDrill(t.subjectId, t.topicCode)}
-                  >
-                    Drill
-                  </button>
-                </div>
-              </div>
-            ))}
+        <aside className="home-secondary" aria-label="Progress summary">
+          {/* 7-Day Clarity Trend */}
+          <div className="side-card">
+            <div className="clarity-head">
+              <span className="micro-label">7-Day Clarity</span>
+              <span className="clarity-stat">
+                {spark.hasActivity
+                  ? `${spark.startVal}% -> ${spark.endVal}%`
+                  : `${avgClarity}% avg`}
+              </span>
+            </div>
+
+            <svg
+              className="clarity-svg"
+              viewBox="0 0 280 74"
+              width="280"
+              height="74"
+              aria-hidden="true"
+            >
+              <defs>
+                <linearGradient id="clarityGrad" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.22" />
+                  <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
+                </linearGradient>
+              </defs>
+              <path d={spark.areaPath} fill="url(#clarityGrad)" />
+              <polyline
+                fill="none"
+                stroke="var(--accent)"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                points={spark.linePoints}
+              />
+              {spark.coords.map((c, idx) => (
+                <circle
+                  key={idx}
+                  cx={c.x}
+                  cy={c.y}
+                  r={idx === spark.coords.length - 1 ? 4 : 2.2}
+                  fill="var(--surface)"
+                  stroke="var(--accent)"
+                  strokeWidth="2"
+                />
+              ))}
+            </svg>
+
+            <div className="clarity-days" aria-hidden="true">
+              {spark.labels.map((lbl, idx) => (
+                <span key={`${lbl}-${idx}`}>{lbl}</span>
+              ))}
+            </div>
           </div>
-        )}
+
+          {/* Segmented Syllabus Scope Bar */}
+          <div className="side-card">
+            <div className="scope-bar-head">
+              <span className="micro-label">Syllabus Scope</span>
+              <span className="scope-bar-ratio">
+                {scopeStats.inScopeCount}/{scopeStats.totalInSyllabus} in scope
+              </span>
+            </div>
+
+            <div className="seg-track" aria-hidden="true">
+              <span
+                className="seg-fill seg-mastered"
+                style={{ width: `${scopeStats.pctMastered}%` }}
+              />
+              <span
+                className="seg-fill seg-reviewing"
+                style={{ width: `${scopeStats.pctReviewing}%` }}
+              />
+              <span
+                className="seg-fill seg-needs"
+                style={{ width: `${scopeStats.pctNeeds}%` }}
+              />
+              <span
+                className="seg-fill seg-out"
+                style={{ width: `${scopeStats.pctOut}%` }}
+              />
+            </div>
+
+            <div className="scope-legend">
+              <span className="legend-item">
+                <span
+                  className="legend-dot"
+                  style={{ background: "var(--good)" }}
+                />
+                Mastered {scopeStats.mastered}
+              </span>
+              <span className="legend-item">
+                <span
+                  className="legend-dot"
+                  style={{ background: "var(--accent)" }}
+                />
+                Reviewing {scopeStats.reviewing}
+              </span>
+              <span className="legend-item">
+                <span
+                  className="legend-dot"
+                  style={{ background: "var(--warn)" }}
+                />
+                Needs work {scopeStats.needsWork}
+              </span>
+              <span className="legend-item">
+                <span
+                  className="legend-dot"
+                  style={{ background: "var(--border-strong)" }}
+                />
+                Out {scopeStats.outOfScope}
+              </span>
+            </div>
+
+            <div className="scope-foot">
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ padding: "0 6px" }}
+                onClick={onOpenTopics}
+              >
+                Browse topics
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ padding: "0 6px", color: "var(--accent)" }}
+                onClick={onEditScope}
+              >
+                Edit scope
+              </button>
+            </div>
+          </div>
+        </aside>
       </div>
     </div>
   );

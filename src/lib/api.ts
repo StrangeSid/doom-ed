@@ -1,8 +1,11 @@
 import type {
+  AnswerReviewResponse,
   Classification,
   CsGamePlayRow,
   Difficulty,
   DrillSummaryResponse,
+  FeatureRequestCategory,
+  FeatureRequestRow,
   QuestionRecord,
   QuestionStateRow,
   TopicClarityRow,
@@ -169,6 +172,7 @@ export function getDrillSummary(): Promise<DrillSummaryResponse> {
 
 export function recordAttempt(input: {
   questionId: string;
+  sourceQuestionId?: string;
   subjectId: string;
   topicCode: string;
   difficulty: Difficulty;
@@ -242,5 +246,55 @@ export function explainMistake(input: {
   return requestJson("/api/llm/explain", {
     method: "POST",
     body: JSON.stringify(input),
+  });
+}
+
+export function reviewAnswer(input: {
+  question: QuestionRecord;
+  studentAnswer: string;
+}): Promise<AnswerReviewResponse> {
+  return requestJson("/api/llm/review", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function reportAiMistake(input: {
+  questionId: string;
+  subjectId: string;
+  topicCode: string;
+  studentAnswer: string;
+  aiReview: AnswerReviewResponse | null;
+  userNote?: string;
+}): Promise<{ ok: boolean; reportId: string; devEmail: string; emailed: boolean }> {
+  return requestJson("/api/reports/ai-mistake", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function getFeatureRequests(): Promise<{ requests: FeatureRequestRow[] }> {
+  return requestJson("/api/feature-requests");
+}
+
+export function createFeatureRequest(input: {
+  title: string;
+  details: string;
+  category: FeatureRequestCategory;
+}): Promise<{ request: FeatureRequestRow }> {
+  return requestJson("/api/feature-requests", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function toggleFeatureRequestVote(requestId: string): Promise<{
+  requestId: string;
+  upvotesCount: number;
+  userUpvoted: boolean;
+}> {
+  return requestJson("/api/feature-requests/vote", {
+    method: "POST",
+    body: JSON.stringify({ requestId }),
   });
 }

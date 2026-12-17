@@ -1,4 +1,4 @@
-import type { DrillSummaryResponse } from "../../../src/types.ts";
+import type { ClarityTrendPoint, DrillSummaryResponse } from "../../../src/types.ts";
 import {
   computeDateStreak,
   getUserSubjects,
@@ -9,6 +9,17 @@ import {
   type TopicClarityDbRow,
 } from "../../lib/db.ts";
 import { jsonResponse, type AppContext } from "../../lib/env.ts";
+import { DAY_MS } from "../../lib/scheduler.ts";
+
+const WEEKDAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+const CLASSIFICATION_SCORE: Record<string, number> = {
+  got_it: 95,
+  careless: 72,
+  command_term: 52,
+  concept_gap: 35,
+  no_clue: 18,
+};
 
 export const onRequestGet = async (context: AppContext): Promise<Response> => {
   const user = await requireUser(context);
@@ -22,7 +33,9 @@ export const onRequestGet = async (context: AppContext): Promise<Response> => {
     new Date(nowMs).getUTCDate()
   );
 
-  const [subjects, qStatesRes, clarityRes, attemptsTodayRow, attemptDaysRes] =
+  const sevenDaysAgo = todayUtcStart - 6 * DAY_MS;
+
+  const [subjects, qStatesRes, clarityRes, attemptsTodayRow, attemptDaysRes, recentAttemptsRes] =
     await Promise.all([
       getUserSubjects(env, user.id),
       env.DB.prepare(
@@ -61,7 +74,39 @@ export const onRequestGet = async (context: AppContext): Promise<Response> => {
       )
         .bind(user.id)
         .all<{ day: string }>(),
+      env.DB.prepare(
+        `SELECT strftime('%Y-%m-%d', created_at / 1000, 'unixepoch') AS day,
+                classification
+         FROM attempts
+         WHERE user_id = ? AND created_at >= ?`
+      )
+        .bind(user.id, sevenDaysAgo)
+        .all<{ day: string; classification: string }>(),
     ]);
+
+  const byDay = new Map<string, { sum: number; count: number }>();
+  for (const row of recentAttemptsRes.results) {
+    if (!row.day) continue;
+    const val = CLASSIFICATION_SCORE[row.classification] ?? 50;
+    const prev = byDay.get(row.day) ?? { sum: 0, count: 0 };
+    prev.sum += val;
+    prev.count += 1;
+    byDay.set(row.day, prev);
+  }
+
+  const clarityTrend: ClarityTrendPoint[] = [];
+  for (let offset = 6; offset >= 0; offset -= 1) {
+    const d = new Date(todayUtcStart - offset * DAY_MS);
+    const dayStr = d.toISOString().slice(0, 10);
+    const label = WEEKDAY_NAMES[d.getUTCDay()];
+    const agg = byDay.get(dayStr);
+    clarityTrend.push({
+      day: dayStr,
+      label,
+      score: agg ? Math.round(agg.sum / agg.count) : null,
+      attempts: agg?.count ?? 0,
+    });
+  }
 
   const questionStates = qStatesRes.results.map(mapQuestionStateRow);
   const topicClarity = clarityRes.results.map(mapTopicClarityRow);
@@ -79,6 +124,7 @@ export const onRequestGet = async (context: AppContext): Promise<Response> => {
     subjects,
     questionStates,
     topicClarity,
+    clarityTrend,
     stats: {
       attemptsToday: Number(attemptsTodayRow?.cnt ?? 0),
       dueCount,

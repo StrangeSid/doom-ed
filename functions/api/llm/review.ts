@@ -1,0 +1,52 @@
+import type { QuestionRecord } from "../../../src/types.ts";
+import { requireUser } from "../../lib/db.ts";
+import {
+  jsonError,
+  jsonResponse,
+  readJsonBody,
+  type AppContext,
+} from "../../lib/env.ts";
+import {
+  LlmNotConfiguredError,
+  LlmRequestError,
+  reviewStudentAnswer,
+} from "../../lib/llm.ts";
+
+interface ReviewBody {
+  question?: unknown;
+  studentAnswer?: unknown;
+}
+
+export const onRequestPost = async (context: AppContext): Promise<Response> => {
+  const user = await requireUser(context);
+  if (user instanceof Response) return user;
+
+  const body = await readJsonBody<ReviewBody>(context.request);
+  if (!body || !body.question || typeof body.question !== "object") {
+    return jsonError("question is required", 400);
+  }
+
+  const question = body.question as QuestionRecord;
+  if (!question.id || !question.stem) {
+    return jsonError("Invalid question payload", 400);
+  }
+
+  const studentAnswer =
+    typeof body.studentAnswer === "string" ? body.studentAnswer : "";
+
+  try {
+    const review = await reviewStudentAnswer(context.env, {
+      question,
+      studentAnswer,
+    });
+    return jsonResponse(review);
+  } catch (err) {
+    if (err instanceof LlmNotConfiguredError) {
+      return jsonError(err.message, 503);
+    }
+    if (err instanceof LlmRequestError) {
+      return jsonError(err.message, err.status);
+    }
+    return jsonError("Failed to review answer", 500);
+  }
+};

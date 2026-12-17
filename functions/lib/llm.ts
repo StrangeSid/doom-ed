@@ -1,4 +1,5 @@
 import type {
+  AnswerReviewResponse,
   Classification,
   QuestionPartTuple,
   QuestionRecord,
@@ -340,5 +341,95 @@ export async function explainMistake(
         ? checklist
         : question.parts.flatMap(([, , , lines]) => lines).slice(0, 4),
     commandTermTip,
+  };
+}
+
+const VALID_REVIEW_VERDICTS = new Set(["strong", "partial", "needs_work"]);
+const VALID_CLASSIFICATIONS = new Set<Classification>([
+  "got_it",
+  "careless",
+  "concept_gap",
+  "command_term",
+  "no_clue",
+]);
+
+/** Generate a short IB examiner AI review of a student's answer against the markscheme. */
+export async function reviewStudentAnswer(
+  env: Env,
+  input: {
+    question: QuestionRecord;
+    studentAnswer: string;
+  }
+): Promise<AnswerReviewResponse> {
+  const { question, studentAnswer } = input;
+  const maxMarks = Math.max(
+    1,
+    question.total || question.parts.reduce((acc, p) => acc + (p[2] || 0), 0) || 1
+  );
+
+  const systemPrompt = [
+    "You are an expert IB Diploma examiner reviewing a student's written answer against the official markscheme.",
+    "Give a concise, honest, 2-3 sentence review noting what earns marks and what key points/command terms are missing.",
+    "Return strictly valid JSON with keys:",
+    "summary (string, concise 2-3 sentences),",
+    "estimatedMarks (integer between 0 and maxMarks),",
+    "verdict ('strong' | 'partial' | 'needs_work'),",
+    "missedPoints (array of 0-3 short strings naming missed markscheme points),",
+    "suggestedClassification ('got_it' | 'careless' | 'command_term' | 'concept_gap' | 'no_clue').",
+  ].join(" ");
+
+  const userPrompt = JSON.stringify({
+    maxMarks,
+    studentAnswer: studentAnswer.trim() || "(Student left answer blank)",
+    question: {
+      subject: question.subject,
+      level: question.level,
+      topic: question.topic,
+      stem: question.stem,
+      parts: question.parts,
+    },
+  });
+
+  const raw = await callChatCompletion(env, [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: userPrompt },
+  ]);
+
+  const parsed = extractJsonObject(raw);
+  const summary =
+    typeof parsed.summary === "string" && parsed.summary.trim()
+      ? parsed.summary.trim()
+      : "Compare your key steps directly against the marking scheme points below.";
+
+  const rawMarks = Number(parsed.estimatedMarks);
+  const estimatedMarks = Number.isFinite(rawMarks)
+    ? Math.max(0, Math.min(maxMarks, Math.round(rawMarks)))
+    : studentAnswer.trim()
+      ? Math.round(maxMarks * 0.5)
+      : 0;
+
+  const verdict = VALID_REVIEW_VERDICTS.has(String(parsed.verdict))
+    ? (String(parsed.verdict) as AnswerReviewResponse["verdict"])
+    : estimatedMarks >= Math.ceil(maxMarks * 0.75)
+      ? "strong"
+      : estimatedMarks > 0
+        ? "partial"
+        : "needs_work";
+
+  const missedPoints = toStringArray(parsed.missedPoints).slice(0, 3);
+  const suggestedRaw = String(parsed.suggestedClassification ?? "");
+  const suggestedClassification = VALID_CLASSIFICATIONS.has(
+    suggestedRaw as Classification
+  )
+    ? (suggestedRaw as Classification)
+    : undefined;
+
+  return {
+    summary,
+    estimatedMarks,
+    maxMarks,
+    verdict,
+    missedPoints,
+    suggestedClassification,
   };
 }

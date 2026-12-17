@@ -152,16 +152,48 @@ export interface TopicClarityRow {
   lastPracticedAt: number;
 }
 
+export interface ClarityTrendPoint {
+  day: string;
+  label: string;
+  score: number | null;
+  attempts: number;
+}
+
 export interface DrillSummaryResponse {
   subjects: UserSubject[];
   questionStates: QuestionStateRow[];
   topicClarity: TopicClarityRow[];
+  clarityTrend?: ClarityTrendPoint[];
   stats: {
     attemptsToday: number;
     dueCount: number;
     streakDays: number;
     weakTopicsCount: number;
   };
+}
+
+export interface AnswerReviewResponse {
+  summary: string;
+  estimatedMarks: number;
+  maxMarks: number;
+  verdict: "strong" | "partial" | "needs_work";
+  missedPoints: string[];
+  suggestedClassification?: Classification;
+}
+
+export type FeatureRequestCategory = "drills" | "terminle" | "topics" | "ai" | "other";
+
+export interface FeatureRequestRow {
+  id: string;
+  authorName: string;
+  title: string;
+  details: string;
+  category: FeatureRequestCategory;
+  status: "open" | "planned" | "shipped";
+  upvotesCount: number;
+  userUpvoted: boolean;
+  isMine: boolean;
+  createdAt: number;
 }
 
 export interface CsTerminlePuzzle {

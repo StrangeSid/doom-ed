@@ -63,24 +63,36 @@ export function getDifficultyPillClass(diff: Difficulty): string {
   return "pill";
 }
 
+export type TopicColorTier = "mastered" | "reviewing" | "needs_work" | "unseen";
+
+export function getTopicColorTier(clarity: TopicClarityRow | undefined): TopicColorTier {
+  if (!clarity || clarity.attemptsCount === 0) return "unseen";
+  if (clarity.clarityScore >= 75) return "mastered";
+  if (clarity.clarityScore >= 55) return "reviewing";
+  return "needs_work";
+}
+
 export function getTopicStatus(
   clarity: TopicClarityRow | undefined,
   hasDue: boolean,
 ): {
-  label: "Due" | "Weak" | "Mastered" | "Learning" | "Unseen";
+  label: "Needs work" | "Mastered" | "Reviewing" | "Unseen";
+  tier: TopicColorTier;
   pillClass: string;
   score: number;
 } {
   const score = clarity ? Math.round(clarity.clarityScore) : 0;
-  if (hasDue) return { label: "Due", pillClass: "pill-warn", score };
-  if (!clarity || clarity.attemptsCount === 0) {
-    return { label: "Unseen", pillClass: "pill", score: 0 };
+  const tier = getTopicColorTier(clarity);
+  if (tier === "unseen") {
+    return { label: "Unseen", tier, pillClass: "pill", score: 0 };
   }
-  if (clarity.clarityScore < 60) return { label: "Weak", pillClass: "pill-danger", score };
-  if (clarity.clarityScore >= 80 && clarity.attemptsCount >= 3) {
-    return { label: "Mastered", pillClass: "pill-ok", score };
+  if (tier === "needs_work" || (hasDue && score < 65)) {
+    return { label: "Needs work", tier: "needs_work", pillClass: "pill-warn", score };
   }
-  return { label: "Learning", pillClass: "pill-accent", score };
+  if (tier === "mastered") {
+    return { label: "Mastered", tier, pillClass: "pill-ok", score };
+  }
+  return { label: "Reviewing", tier, pillClass: "pill-accent", score };
 }
 
 export function getSubjectName(manifest: Manifest | null, subjectId: string): string {
@@ -159,8 +171,20 @@ export function getUnitInfo(code: string): UnitInfo {
 }
 
 export interface CaseStudyBlock {
-  kind: "heading" | "paragraph" | "list_item";
+  kind: "heading" | "paragraph" | "list_item" | "table";
   text: string;
+  rows?: string[][];
+}
+
+const PIPE_SEP_RE = /^:?-{2,}:?$/;
+
+function parsePipeRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, "")
+    .replace(/\|$/, "")
+    .split(/(?<!\\)\|/)
+    .map((c) => c.replace(/\\\|/g, "|").trim());
 }
 
 const ABBREVIATIONS = new Set([
@@ -293,7 +317,27 @@ export function formatCaseStudyBlocks(stem: string): CaseStudyBlock[] {
 
   const blocks: CaseStudyBlock[] = [];
 
-  for (const line of rawLines) {
+  for (let i = 0; i < rawLines.length; i += 1) {
+    const line = rawLines[i];
+
+    // Upstream Markdown pipe table (consecutive lines matching | ... |)
+    if (/^\|.*\|$/.test(line) && i + 1 < rawLines.length && /^\|.*\|$/.test(rawLines[i + 1])) {
+      const tableLines: string[] = [line];
+      let j = i + 1;
+      while (j < rawLines.length && /^\|.*\|$/.test(rawLines[j])) {
+        tableLines.push(rawLines[j]);
+        j += 1;
+      }
+      const parsedRows = tableLines
+        .map(parsePipeRow)
+        .filter((cols) => !cols.every((c) => PIPE_SEP_RE.test(c)));
+      if (parsedRows.length > 0) {
+        blocks.push({ kind: "table", text: "", rows: parsedRows });
+        i = j - 1;
+        continue;
+      }
+    }
+
     if (/^\[Case\s+Study\]$/i.test(line)) {
       blocks.push({ kind: "heading", text: "Case Study" });
       continue;
@@ -318,8 +362,8 @@ export function formatCaseStudyBlocks(stem: string): CaseStudyBlock[] {
       continue;
     }
 
-    if (/^(?:\d+\.|[-•])\s+/.test(line)) {
-      blocks.push({ kind: "list_item", text: line });
+    if (/^(?:\d+[.)]|[-*•])\s+/.test(line)) {
+      blocks.push({ kind: "list_item", text: line.replace(/^[-*•]\s+/, "• ") });
       continue;
     }
 
