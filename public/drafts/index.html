@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>doom-ed — 5 Aesthetic Drafts</title>
+<title>doom-ed — 5 UI/UX Architecture Drafts</title>
 <script>
 (function () {
   try {
@@ -15,335 +15,396 @@
 </script>
 <style>
   :root {
-    --bg: #f6f5f1;
+    color-scheme: light;
+    --bg: #f6f6f8;
     --surface: #ffffff;
-    --surface-2: #efede6;
-    --ink: #18181b;
-    --ink-2: #52525b;
-    --muted: #71717a;
-    --line: #e4e2da;
-    --line-strong: #cfccc1;
-    --accent: #18181b;
+    --surface-2: #eeeef2;
+    --ink: #18181c;
+    --muted: #55555f;
+    --border: #dfdfe6;
+    --border-strong: #c4c4cf;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
     --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   }
   [data-theme="dark"] {
-    --bg: #111214;
-    --surface: #181a1d;
-    --surface-2: #202327;
-    --ink: #f4f4f5;
-    --ink-2: #a1a1aa;
-    --muted: #71717a;
-    --line: #272a2f;
-    --line-strong: #373b42;
-    --accent: #f4f4f5;
+    color-scheme: dark;
+    --bg: #111215;
+    --surface: #181a1f;
+    --surface-2: #21242b;
+    --ink: #f3f4f6;
+    --muted: #a1a1aa;
+    --border: #2a2d36;
+    --border-strong: #3c404d;
+    --accent: #60a5fa;
+    --accent-soft: rgba(96, 165, 250, 0.14);
   }
-  * { box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: clip; }
   body {
-    margin: 0;
     background: var(--bg);
     color: var(--ink);
     font-family: var(--sans);
-    font-size: 15px;
+    font-size: clamp(14px, 0.94rem + 0.1vw, 15.5px);
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
   a { color: inherit; text-decoration: none; }
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
 
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 36px 24px 80px; }
-  .top {
-    display: flex; align-items: flex-start; justify-content: space-between; gap: 16px;
-    padding-bottom: 24px; border-bottom: 1px solid var(--line);
+  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 72px; }
+  @media (max-width: 600px) { .wrap { padding: 18px 14px 56px; } }
+
+  .top-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 22px;
+    border-bottom: 1px solid var(--border);
   }
   .eyebrow {
-    font-family: var(--mono); font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
-    color: var(--muted); margin-bottom: 8px;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
   }
   h1 {
-    margin: 0; font-size: clamp(28px, 4vw, 40px); font-weight: 650; letter-spacing: -0.025em; line-height: 1.1;
+    margin: 0;
+    font-size: clamp(24px, 3.6vw, 38px);
+    font-weight: 750;
+    letter-spacing: -0.028em;
+    line-height: 1.12;
   }
-  .lede { margin: 10px 0 0; color: var(--ink-2); max-width: 62ch; font-size: 15.5px; }
+  .lede { margin: 8px 0 0; color: var(--muted); max-width: 62ch; }
   .theme-btn {
-    border: 1px solid var(--line-strong); background: var(--surface); border-radius: 999px;
-    padding: 7px 14px; font-size: 13px; font-weight: 550; white-space: nowrap;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 8px 14px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    border-radius: 99px;
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
   }
   .theme-btn:hover { border-color: var(--ink); }
 
-  .tips {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;
-    margin: 22px 0 30px; padding: 14px 16px;
-    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  .spec-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin: 20px 0 26px;
+    padding: 14px 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
   }
-  .tip { font-size: 13px; color: var(--ink-2); }
-  .tip b { color: var(--ink); display: block; font-size: 12px; font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 2px; }
-  kbd {
-    font-family: var(--mono); font-size: 11px; background: var(--surface-2);
-    border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px;
+  .spec-item { font-size: 13px; color: var(--muted); }
+  .spec-item strong {
+    display: block;
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin-bottom: 2px;
   }
 
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
-    gap: 20px;
+    grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
+    gap: 18px;
   }
+  @media (max-width: 380px) { .grid { grid-template-columns: 1fr; } }
+
   .card {
-    display: flex; flex-direction: column;
-    background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
-    overflow: hidden; transition: transform 0.16s ease, border-color 0.16s ease;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    overflow: hidden;
+    transition: transform 0.16s ease, border-color 0.16s ease;
   }
-  .card:hover { transform: translateY(-2px); border-color: var(--ink); }
+  .card:hover { transform: translateY(-2px); border-color: var(--accent); }
 
-  /* Mini visual preview thumbnails */
-  .thumb {
-    height: 176px; padding: 14px; border-bottom: 1px solid var(--line);
-    display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
-    position: relative;
+  /* Live UI Architecture Mini Previews */
+  .preview {
+    height: 174px;
+    padding: 14px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
   }
-  .thumb-1 { background: #faf7f2; color: #2b2118; font-family: var(--serif); }
-  .thumb-1 .t-head { border-bottom: 3px double #2b2118; padding-bottom: 5px; font-size: 12px; font-style: italic; display: flex; justify-content: space-between; }
-  .thumb-1 .t-title { font-size: 20px; line-height: 1.15; margin-top: 8px; }
-  .thumb-1 .t-title em { color: #9a3b1c; }
-  .thumb-1 .t-dots { display: flex; align-items: baseline; font-size: 11.5px; margin-top: 8px; }
-  .thumb-1 .t-dots span.l { flex: 1; border-bottom: 1px dotted #b8a48d; margin: 0 8px; }
-  .thumb-1 .t-dots span.r { font-family: var(--mono); font-size: 10px; color: #9a3b1c; }
+  /* Draft 1: Astryx Stone AppShell */
+  .p-1 { background: #f8f8fa; color: #25252a; display: grid; grid-template-columns: 74px 1fr; gap: 10px; padding: 12px; }
+  .p-1-sb { background: #ffffff; border: 1px solid #e2e2e8; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+  .p-1-nav { height: 8px; border-radius: 4px; background: #e2e2e8; }
+  .p-1-nav.on { background: #2563eb; }
+  .p-1-main { display: flex; flex-direction: column; gap: 8px; }
+  .p-1-top { height: 22px; background: #ffffff; border: 1px solid #e2e2e8; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; font-size: 10px; font-weight: 700; }
+  .p-1-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: 1; }
+  .p-1-card { background: #ffffff; border: 1px solid #e2e2e8; border-radius: 7px; padding: 7px; font-size: 10px; }
 
-  .thumb-2 { background: #f9fafb; color: #111827; font-family: var(--sans); }
-  .thumb-2 .t-bar { display: flex; gap: 6px; align-items: center; }
-  .thumb-2 .t-pill { font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 99px; background: #eff6ff; color: #2563eb; border: 1px solid #bfdbfe; }
-  .thumb-2 .t-kbd { font-family: var(--mono); font-size: 10px; background: #fff; border: 1px solid #d1d5db; border-radius: 4px; padding: 1px 5px; color: #4b5563; }
-  .thumb-2 .t-box { background: #fff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 10px; margin-top: 10px; }
-  .thumb-2 .t-line { height: 4px; background: #e5e7eb; border-radius: 99px; margin-top: 8px; overflow: hidden; }
-  .thumb-2 .t-line i { display: block; height: 100%; width: 72%; background: #2563eb; }
+  /* Draft 2: RevisionHub Finding Strip */
+  .p-2 { background: #fafafa; color: #18181b; }
+  .p-2-strip { background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 7px; padding: 6px; display: flex; gap: 5px; align-items: center; }
+  .p-2-chip { background: #ffffff; border: 1px solid #d1d5db; border-radius: 5px; padding: 2px 7px; font-size: 10px; font-weight: 600; }
+  .p-2-chip.teal { background: #0f766e; color: #ffffff; border-color: #0f766e; }
+  .p-2-tbl { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px; margin-top: 8px; flex: 1; display: flex; flex-direction: column; justify-content: space-around; font-size: 10.5px; }
+  .p-2-row { display: flex; justify-content: space-between; border-bottom: 1px solid #f3f4f6; padding-bottom: 4px; }
+  .p-2-row:last-child { border-bottom: 0; padding-bottom: 0; }
 
-  .thumb-3 { background: #f3f1e8; color: #14130d; font-family: var(--mono); font-size: 11.5px; }
-  .thumb-3 .t-nav { border: 1px solid #14130d; background: #fbfaf4; padding: 4px 7px; display: flex; justify-content: space-between; }
-  .thumb-3 .t-nav b { color: #0e6b33; }
-  .thumb-3 .t-ascii { margin-top: 10px; color: #0e6b33; font-weight: 600; }
-  .thumb-3 .t-fold { margin-top: 8px; border: 1px solid #14130d; background: #fbfaf4; padding: 6px 8px; }
+  /* Draft 3: RevisionDojo Mastery Hub */
+  .p-3 { background: #f6f8f4; color: #1c2118; }
+  .p-3-hero { background: #ffffff; border: 1px solid #dce3d5; border-radius: 10px; padding: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .p-3-ring { width: 44px; height: 44px; border-radius: 50%; border: 5px solid #dce3d5; border-top-color: #2e6f2b; border-right-color: #2e6f2b; display: grid; place-items: center; font-size: 10px; font-weight: 800; color: #2e6f2b; }
+  .p-3-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
+  .p-3-day { height: 20px; border-radius: 5px; background: #e7f4e4; border: 1px solid #2e6f2b; }
+  .p-3-day.off { background: #ffffff; border-color: #dce3d5; }
 
-  .thumb-4 { background: #f3f1eb; color: #1f242c; font-family: var(--sans); padding: 10px; }
-  .thumb-4 .t-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; height: 100%; }
-  .thumb-4 .t-pane { background: #fffdfa; border: 1px solid #dcd7cb; border-radius: 7px; padding: 9px; display: flex; flex-direction: column; justify-content: space-between; }
-  .thumb-4 .t-pane.dark { background: #1e242b; color: #eef0f3; border-color: #2f3842; }
-  .thumb-4 .t-tag { font-family: var(--mono); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.08em; color: #b45309; }
-  .thumb-4 .t-pane.dark .t-tag { color: #f59e0b; }
+  /* Draft 4: Split Studio */
+  .p-4 { background: #f3f1eb; color: #1e242b; }
+  .p-4-bar { background: #1e242b; color: #eef1f5; border-radius: 6px; padding: 5px 8px; font-size: 10px; font-weight: 700; display: flex; justify-content: space-between; }
+  .p-4-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; margin-top: 8px; }
+  .p-4-pane { background: #fffdfa; border: 1px solid #ddd8cc; border-radius: 7px; padding: 8px; font-size: 10px; }
 
-  .thumb-5 { background: #0d1117; color: #e6edf3; font-family: var(--mono); font-size: 11.5px; }
-  .thumb-5 .t-term { border: 1px solid #30363d; background: #161b22; border-radius: 7px; padding: 9px; }
-  .thumb-5 .t-tiles { display: flex; gap: 4px; margin-top: 9px; }
-  .thumb-5 .t-tile { width: 22px; height: 22px; border-radius: 3px; display: grid; place-items: center; font-weight: 700; font-size: 11px; }
-  .thumb-5 .g { background: #238636; color: #fff; }
-  .thumb-5 .y { background: #9e6a03; color: #fff; }
-  .thumb-5 .n { background: #21262d; color: #8b949e; border: 1px solid #30363d; }
+  /* Draft 5: Midnight Cockpit */
+  .p-5 { background: #0d1117; color: #e6edf3; font-family: var(--mono); }
+  .p-5-top { display: flex; justify-content: space-between; font-size: 10px; color: #7d8590; border-bottom: 1px solid #30363d; padding-bottom: 5px; }
+  .p-5-box { background: #161b22; border: 1px solid #30363d; border-radius: 7px; padding: 8px; margin-top: 8px; flex: 1; font-size: 10.5px; }
 
-  .body { padding: 16px 18px 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
-  .card-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
-  .num { font-family: var(--mono); font-size: 11px; color: var(--muted); }
-  .name { font-size: 18px; font-weight: 650; letter-spacing: -0.015em; margin: 0; }
-  .ref { font-size: 12px; color: var(--muted); font-family: var(--mono); }
-  .desc { margin: 0; font-size: 13.5px; color: var(--ink-2); flex: 1; }
-  .swatches { display: flex; align-items: center; gap: 6px; margin-top: 2px; }
-  .sw { width: 15px; height: 15px; border-radius: 4px; border: 1px solid rgba(128,128,128,0.35); }
-  .sw-label { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-left: 4px; }
-  .open-row {
-    display: flex; align-items: center; justify-content: space-between;
-    padding-top: 10px; border-top: 1px solid var(--line);
-    font-size: 13px; font-weight: 600;
+  .card-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  .arch-tag {
+    align-self: flex-start;
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--accent-soft);
+    color: var(--accent);
   }
-  .card:hover .open-row span.go { text-decoration: underline; text-underline-offset: 3px; }
+  .card-title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.015em; }
+  .card-desc { margin: 0; color: var(--muted); font-size: 13.5px; flex: 1; }
+  .card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--border);
+  }
+  .open-btn {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 9px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 13px;
+    font-weight: 650;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .open-btn:hover { opacity: 0.9; }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header class="top">
+  <header class="top-header">
     <div>
-      <div class="eyebrow">doom-ed · local aesthetic evaluation · offline standalone</div>
-      <h1>Five UI/UX Directions</h1>
-      <p class="lede">
-        Self-contained prototypes for <b>Today</b>, <b>Drill</b> (formatted IB case study + markscheme + 5-way classification),
-        <b>Topics</b> (syllabus tree + clarity meters), and <b>CS Terminle</b> (5 interactive Python trace snippets).
-      </p>
+      <div class="eyebrow">doom-ed · IBDP Study Platform Prototypes</div>
+      <h1>5 Aesthetic &amp; UX Architecture Drafts</h1>
+      <p class="lede">Compare five standalone, offline-ready web apps sharing full IBDP workflows: Home Briefing, Interactive Drill with switchable stimuli &amp; markscheme, Topics In-Scope tree, and CS Terminle.</p>
     </div>
-    <button class="theme-btn" id="hubThemeBtn" type="button">Theme</button>
+    <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle gallery theme">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
+      <span id="theme-label">Light</span>
+    </button>
   </header>
 
-  <section class="tips" aria-label="Evaluation tips">
-    <div class="tip">
-      <b>Keyboard inside drafts</b>
-      <kbd>R</kbd> reveals markscheme, <kbd>1</kbd>–<kbd>5</kbd> classifies your attempt (Got it → No clue), <kbd>D</kbd> toggles light/dark.
-    </div>
-    <div class="tip">
-      <b>Case-study formatting</b>
-      Drill includes multi-paragraph Economics &amp; BM extracts (<code>Text A:</code>, <code>##</code> headings, financial tables).
-    </div>
-    <div class="tip">
-      <b>CS Terminle preview</b>
-      All 5 drafts embed 5 switchable 2027 Python snippets with Wordle-style tiles and progressive trace hints.
-    </div>
-    <div class="tip">
-      <b>Zero external deps</b>
-      System font stacks only. Works over HTTP (<code>/drafts/</code>) or double-clicked via <code>file://</code>.
-    </div>
+  <section class="spec-bar" aria-label="Shared interactive capabilities">
+    <div class="spec-item"><strong>5 Enrolled HL Subjects</strong>Econ, Maths AA, BM, CS, Physics with live scope &amp; clarity sync</div>
+    <div class="spec-item"><strong>Drill &amp; Stimuli</strong>Econ P2 Text A, BM P1 Financials, Physics SVG vector diagram, R-key markscheme</div>
+    <div class="spec-item"><strong>CS Terminle Daily 5</strong>Syntax-highlighted Python, smart normalization, 3 tries &amp; hints</div>
+    <div class="spec-item"><strong>Web.dev Standards</strong>Semantic landmarks, fluid type, 44px touch targets, zero overflow</div>
   </section>
 
-  <main class="grid">
-    <a class="card" href="draft-1.html">
-      <div class="thumb thumb-1" aria-hidden="true">
-        <div class="t-head"><span>❦ The Study Broadsheet</span><span>TODAY · DRILL</span></div>
-        <div class="t-title">Warm paper &amp; <em>rust ink</em></div>
-        <div class="t-dots"><span>2.1 Demand &amp; Elasticity</span><span class="l"></span><span class="r">58% CLARITY</span></div>
-      </div>
-      <div class="body">
-        <div class="card-head">
-          <h2 class="name">1. Warm Broadsheet</h2>
-          <span class="ref">style-c · NYT / Readwise</span>
+  <main class="grid" aria-label="Draft comparison gallery">
+    <!-- Draft 1 -->
+    <article class="card">
+      <div class="preview p-1" aria-hidden="true">
+        <div class="p-1-sb">
+          <div class="p-1-nav on"></div>
+          <div class="p-1-nav"></div>
+          <div class="p-1-nav"></div>
+          <div class="p-1-nav" style="margin-top:auto"></div>
         </div>
-        <p class="desc">Editorial paper surface, Iowan/Georgia serif stems, double rules, dot-leader topic lists, and evening-paper dark mode. Built for calm long-form reading.</p>
-        <div class="swatches">
-          <span class="sw" style="background:#faf7f2"></span>
-          <span class="sw" style="background:#2b2118"></span>
-          <span class="sw" style="background:#9a3b1c"></span>
-          <span class="sw" style="background:#171009"></span>
-          <span class="sw-label">#faf7f2 · #9a3b1c</span>
-        </div>
-        <div class="open-row"><span>Serif reading-first</span><span class="go">Open Draft 1 →</span></div>
-      </div>
-    </a>
-
-    <a class="card" href="draft-2.html">
-      <div class="thumb thumb-2" aria-hidden="true">
-        <div class="t-bar">
-          <span class="t-pill">ECON · HL</span>
-          <span class="t-kbd">R</span>
-          <span class="t-kbd">1–5</span>
-        </div>
-        <div class="t-box">
-          <div style="font-size:12px;font-weight:600">Market Failure &amp; Subsidies</div>
-          <div style="font-size:11px;color:#6b7280;margin-top:2px">Clarity 62% · Due for retest</div>
-          <div class="t-line"><i></i></div>
-        </div>
-      </div>
-      <div class="body">
-        <div class="card-head">
-          <h2 class="name">2. Swiss Desk</h2>
-          <span class="ref">style-b · Linear / Notion</span>
-        </div>
-        <p class="desc">Crisp spatial grid, cobalt accents, restrained 4px clarity bars, and quiet keyboard shortcut pills. Fast scanning without visual noise.</p>
-        <div class="swatches">
-          <span class="sw" style="background:#f9fafb"></span>
-          <span class="sw" style="background:#ffffff"></span>
-          <span class="sw" style="background:#2563eb"></span>
-          <span class="sw" style="background:#111827"></span>
-          <span class="sw-label">#f9fafb · #2563eb</span>
-        </div>
-        <div class="open-row"><span>Spatial precision</span><span class="go">Open Draft 2 →</span></div>
-      </div>
-    </a>
-
-    <a class="card" href="draft-3.html">
-      <div class="thumb thumb-3" aria-hidden="true">
-        <div class="t-nav"><span>&gt; DOOM-ED</span><span><b>[ DRILL ]</b></span></div>
-        <div class="t-ascii">CLARITY [##############......] 70%</div>
-        <div class="t-fold">[-] UNIT 3: MACROECONOMICS &nbsp;&nbsp; 4/6</div>
-      </div>
-      <div class="body">
-        <div class="card-head">
-          <h2 class="name">3. Monolith Mono</h2>
-          <span class="ref">ib-workspace · style-a</span>
-        </div>
-        <p class="desc">Cream paper, forest ink, 0px square borders, ASCII progress bars, and native <code>&lt;details&gt;</code> folds. Unapologetically utilitarian exam tooling.</p>
-        <div class="swatches">
-          <span class="sw" style="background:#f3f1e8"></span>
-          <span class="sw" style="background:#14130d"></span>
-          <span class="sw" style="background:#0e6b33"></span>
-          <span class="sw" style="background:#8a3b2e"></span>
-          <span class="sw-label">#f3f1e8 · #0e6b33</span>
-        </div>
-        <div class="open-row"><span>0px square · ASCII</span><span class="go">Open Draft 3 →</span></div>
-      </div>
-    </a>
-
-    <a class="card" href="draft-4.html">
-      <div class="thumb thumb-4" aria-hidden="true">
-        <div class="t-split">
-          <div class="t-pane">
-            <span class="t-tag">Stimulus · Text A</span>
-            <div style="font-size:11px;line-height:1.35">Ghana's real GDP grew 6.0% led by services…</div>
-            <div style="font-size:10px;color:#6b7280">Table 1 · 3 paragraphs</div>
-          </div>
-          <div class="t-pane dark">
-            <span class="t-tag">Active Part (b)</span>
-            <div style="font-size:11px;line-height:1.35">Evaluate fiscal policy options… [10]</div>
-            <div style="font-size:10px;color:#9ca3af">Clarity sparkline ↗</div>
+        <div class="p-1-main">
+          <div class="p-1-top"><span>Astryx Stone</span><span style="color:#2563eb">SK</span></div>
+          <div class="p-1-cards">
+            <div class="p-1-card"><strong>Scope 14/18</strong><div style="color:#5c5c66;margin-top:3px">Clarity 74%</div></div>
+            <div class="p-1-card"><strong>Queue (5)</strong><div style="color:#2563eb;margin-top:3px">Econ 2.2</div></div>
           </div>
         </div>
       </div>
-      <div class="body">
-        <div class="card-head">
-          <h2 class="name">4. Focus Studio</h2>
-          <span class="ref">split-pane · slate / amber</span>
+      <div class="card-body">
+        <span class="arch-tag">Draft 1 · AppShell</span>
+        <h2 class="card-title">Astryx Stone · AppShell Workbench</h2>
+        <p class="card-desc">Left 236px collapsible AppShell sidebar + sticky 54px top bar with quick search, cobalt `#2563eb` accents, and crisp hairline stone cards.</p>
+        <div class="card-foot">
+          <span style="font-size:12px;color:var(--muted)">Light &amp; Dark · Mobile Drawer</span>
+          <a class="open-btn" href="./draft-1.html">
+            <span>Open Draft 1</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
         </div>
-        <p class="desc">Two-pane study desk: sticky readable case-study stimulus on the left, active question, working scratchpad, markscheme, and clarity sparkline on the right.</p>
-        <div class="swatches">
-          <span class="sw" style="background:#f3f1eb"></span>
-          <span class="sw" style="background:#1e242b"></span>
-          <span class="sw" style="background:#b45309"></span>
-          <span class="sw" style="background:#f59e0b"></span>
-          <span class="sw-label">slate · amber</span>
-        </div>
-        <div class="open-row"><span>Side-by-side desk</span><span class="go">Open Draft 4 →</span></div>
       </div>
-    </a>
+    </article>
 
-    <a class="card" href="draft-5.html">
-      <div class="thumb thumb-5" aria-hidden="true">
-        <div class="t-term">
-          <div style="color:#8b949e">$ terminle --topic B2.2 --snippet 1/5</div>
-          <div style="color:#58a6ff;margin-top:4px">print(nums[::-2]) &nbsp;<span style="color:#3fb950"># stdout?</span></div>
-          <div class="t-tiles">
-            <span class="t-tile g">[</span>
-            <span class="t-tile g">8</span>
-            <span class="t-tile y">,</span>
-            <span class="t-tile n">4</span>
-            <span class="t-tile g">]</span>
+    <!-- Draft 2 -->
+    <article class="card">
+      <div class="preview p-2" aria-hidden="true">
+        <div class="p-2-strip">
+          <span class="p-2-chip teal">Econ HL</span>
+          <span class="p-2-chip">Units (14/18)</span>
+          <span class="p-2-chip">Weak</span>
+          <span class="p-2-chip" style="margin-left:auto">Search</span>
+        </div>
+        <div class="p-2-tbl">
+          <div class="p-2-row"><span><strong>2.2</strong> Elasticities</span><span style="color:#b91c1c;font-weight:700">48%</span></div>
+          <div class="p-2-row"><span><strong>3.5</strong> Liquidity Ratios</span><span style="color:#b45309;font-weight:700">52%</span></div>
+          <div class="p-2-row"><span><strong>A1.3</strong> Work &amp; Energy</span><span style="color:#0f766e;font-weight:700">Drill</span></div>
+        </div>
+      </div>
+      <div class="card-body">
+        <span class="arch-tag">Draft 2 · Topical Finding Strip</span>
+        <h2 class="card-title">RevisionHub · Fast Topical Desk</h2>
+        <p class="card-desc">56px top navbar + RevisionHub Finding Strip with tri-state Units &amp; Subtopics popover, instant search, deep teal `#0f766e` accents, and dense tables.</p>
+        <div class="card-foot">
+          <span style="font-size:12px;color:var(--muted)">Tri-state Popover · Tables</span>
+          <a class="open-btn" href="./draft-2.html">
+            <span>Open Draft 2</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+    </article>
+
+    <!-- Draft 3 -->
+    <article class="card">
+      <div class="preview p-3" aria-hidden="true">
+        <div class="p-3-hero">
+          <div>
+            <div style="font-size:12px;font-weight:700">Mastery Briefing</div>
+            <div style="font-size:10px;color:#56614d">Jump back into 5 HL subjects</div>
           </div>
+          <div class="p-3-ring">74%</div>
+        </div>
+        <div class="p-3-week">
+          <div class="p-3-day"></div><div class="p-3-day"></div><div class="p-3-day"></div>
+          <div class="p-3-day"></div><div class="p-3-day"></div><div class="p-3-day"></div>
+          <div class="p-3-day off"></div>
         </div>
       </div>
-      <div class="body">
-        <div class="card-head">
-          <h2 class="name">5. Midnight Lab</h2>
-          <span class="ref">Terminle · Raycast · sidevv</span>
+      <div class="card-body">
+        <span class="arch-tag">Draft 3 · Mastery Hub</span>
+        <h2 class="card-title">RevisionDojo · Engaging Mastery Hub</h2>
+        <p class="card-desc">Matcha sage palette (`#f6f8f4`, `#2e6f2b`, `#b45309`), SVG readiness ring, 7-day consistency tracker, and 4-step guided drill stepper.</p>
+        <div class="card-foot">
+          <span style="font-size:12px;color:var(--muted)">Readiness Ring · Stepper</span>
+          <a class="open-btn" href="./draft-3.html">
+            <span>Open Draft 3</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
         </div>
-        <p class="desc">Dark-first obsidian surface with terminal mint and cyan accents, command-bar hints, and low-glare late-night contrast (with optional daylight mode).</p>
-        <div class="swatches">
-          <span class="sw" style="background:#0d1117"></span>
-          <span class="sw" style="background:#161b22"></span>
-          <span class="sw" style="background:#3fb950"></span>
-          <span class="sw" style="background:#58a6ff"></span>
-          <span class="sw-label">#0d1117 · #3fb950 · #58a6ff</span>
-        </div>
-        <div class="open-row"><span>Dark-first terminal</span><span class="go">Open Draft 5 →</span></div>
       </div>
-    </a>
+    </article>
+
+    <!-- Draft 4 -->
+    <article class="card">
+      <div class="preview p-4" aria-hidden="true">
+        <div class="p-4-bar"><span>Focus Studio</span><span style="color:#fbbf24">Amber</span></div>
+        <div class="p-4-split">
+          <div class="p-4-pane"><strong>Stimulus</strong><div style="color:#737b86;margin-top:4px">Case extract &amp; data</div></div>
+          <div class="p-4-pane"><strong>Response</strong><div style="color:#b45309;margin-top:4px">Markscheme split</div></div>
+        </div>
+      </div>
+      <div class="card-body">
+        <span class="arch-tag">Draft 4 · Split Studio</span>
+        <h2 class="card-title">Focus Studio · Warm Paper Split</h2>
+        <p class="card-desc">Slate studio header paired with warm stone paper surfaces, amber focus accents, and side-by-side stimulus/response panes.</p>
+        <div class="card-foot">
+          <span style="font-size:12px;color:var(--muted)">Slate + Warm Paper</span>
+          <a class="open-btn" href="./draft-4.html">
+            <span>Open Draft 4</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+    </article>
+
+    <!-- Draft 5 -->
+    <article class="card">
+      <div class="preview p-5" aria-hidden="true">
+        <div class="p-5-top"><span>MIDNIGHT LAB</span><span style="color:#3fb950">READY</span></div>
+        <div class="p-5-box">
+          <div style="color:#58a6ff">$ queue --subject=cs_hl</div>
+          <div style="color:#a5b1be;margin-top:4px">5 snippets · 3 tries · R reveal</div>
+          <div style="color:#3fb950;margin-top:6px">[OK] 74% syllabus scope</div>
+        </div>
+      </div>
+      <div class="card-body">
+        <span class="arch-tag">Draft 5 · Midnight Cockpit</span>
+        <h2 class="card-title">Midnight Lab · Dark Cockpit</h2>
+        <p class="card-desc">Dark-first monospace command bar aesthetic (`#0d1117`), cyan &amp; mint terminal telemetry, and keyboard-centric navigation.</p>
+        <div class="card-foot">
+          <span style="font-size:12px;color:var(--muted)">Dark-first · Monospace</span>
+          <a class="open-btn" href="./draft-5.html">
+            <span>Open Draft 5</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
+          </a>
+        </div>
+      </div>
+    </article>
   </main>
 </div>
+
 <script>
 (function () {
-  var btn = document.getElementById('hubThemeBtn');
-  function sync() {
-    var dark = document.documentElement.dataset.theme === 'dark';
-    btn.textContent = dark ? 'Light mode' : 'Dark mode';
+  'use strict';
+  var btn = document.getElementById('theme-toggle');
+  var lbl = document.getElementById('theme-label');
+  function syncLabel() {
+    lbl.textContent = document.documentElement.dataset.theme === 'dark' ? 'Dark' : 'Light';
   }
   btn.addEventListener('click', function () {
     var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem('doom-drafts-hub-theme', next); } catch (e) {}
-    sync();
+    syncLabel();
   });
-  sync();
+  syncLabel();
 })();
 </script>
 </body>

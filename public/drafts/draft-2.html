@@ -3,573 +3,1372 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Swiss Desk — doom-ed Draft 2</title>
+<title>RevisionHub · Fast Topical Desk — doom-ed Draft 2</title>
 <script>
 (function () {
   try {
     var saved = localStorage.getItem('doom-draft2-theme');
-    if (saved) document.documentElement.dataset.theme = saved;
+    var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme = saved || (dark ? 'dark' : 'light');
   } catch (e) {}
 })();
 </script>
 <style>
   :root {
     color-scheme: light;
-    --bg: #f9fafb;
+    --bg: #fafafa;
     --surface: #ffffff;
-    --surface-2: #f3f4f6;
-    --ink: #111827;
-    --ink-2: #4b5563;
-    --muted: #6b7280;
-    --line: #e5e7eb;
-    --line-strong: #d1d5db;
-    --accent: #2563eb;
-    --accent-soft: #eff6ff;
-    --good: #16a34a;
-    --good-soft: #f0fdf4;
-    --warn: #d97706;
-    --warn-soft: #fffbeb;
-    --bad: #dc2626;
-    --bad-soft: #fef2f2;
+    --filter-bg: #f3f4f6;
+    --border: #e5e7eb;
+    --border-strong: #d1d5db;
+    --ink: #18181b;
+    --muted: #52525b;
+    --accent: #0f766e;
+    --accent-soft: #f0fdfa;
+    --accent-border: #99f6e4;
+    --accent-ink: #ffffff;
+    --good: #15803d;
+    --good-soft: #dcfce7;
+    --warn: #b45309;
+    --warn-soft: #fef3c7;
+    --bad: #b91c1c;
+    --bad-soft: #fee2e2;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   }
   [data-theme="dark"] {
     color-scheme: dark;
-    --bg: #0f1115;
-    --surface: #161920;
-    --surface-2: #1e222b;
-    --ink: #f3f4f6;
-    --ink-2: #9ca3af;
-    --muted: #6b7280;
-    --line: #262b36;
-    --line-strong: #353b4a;
-    --accent: #60a5fa;
-    --accent-soft: #172554;
+    --bg: #131417;
+    --surface: #1b1d22;
+    --filter-bg: #22252c;
+    --border: #2a2d35;
+    --border-strong: #3a3f4b;
+    --ink: #f4f4f5;
+    --muted: #a1a1aa;
+    --accent: #2dd4bf;
+    --accent-soft: rgba(45, 212, 191, 0.13);
+    --accent-border: rgba(45, 212, 191, 0.35);
+    --accent-ink: #071917;
     --good: #4ade80;
-    --good-soft: #142c1d;
+    --good-soft: rgba(74, 222, 128, 0.14);
     --warn: #fbbf24;
-    --warn-soft: #2e2410;
+    --warn-soft: rgba(251, 191, 36, 0.14);
     --bad: #f87171;
-    --bad-soft: #311717;
+    --bad-soft: rgba(248, 113, 113, 0.14);
   }
-  * { box-sizing: border-box; }
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: clip; }
   body {
-    margin: 0; background: var(--bg); color: var(--ink);
-    font-family: var(--sans); font-size: 14.5px; line-height: 1.55;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: clamp(14px, 0.92rem + 0.1vw, 15px);
+    line-height: 1.55;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
   a { color: inherit; text-decoration: none; }
-  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  button, input, select, textarea { font: inherit; color: inherit; }
+  button { background: none; border: 0; cursor: pointer; }
   :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
-
-  header {
-    position: sticky; top: 0; z-index: 40;
-    background: color-mix(in srgb, var(--bg) 92%, transparent);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--line);
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
   }
-  .head-in {
-    max-width: 1080px; margin: 0 auto; padding: 10px 24px;
-    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+    }
+  }
+
+  /* 56px Top Navbar */
+  .navbar {
+    position: sticky; top: 0; z-index: 50;
+    min-height: 56px;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+  }
+  .nav-in {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 6px 20px;
+    min-height: 56px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
   }
   .back-link {
-    font-size: 12.5px; color: var(--muted); font-weight: 500;
-    padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line);
-    background: var(--surface);
+    min-height: 44px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--filter-bg);
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
   }
-  .back-link:hover { color: var(--ink); border-color: var(--line-strong); }
-  .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; letter-spacing: -0.015em; }
-  .brand-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
-  .tabs { display: flex; gap: 4px; margin-left: 8px; }
-  .tab {
-    font-size: 13.5px; font-weight: 500; color: var(--ink-2);
-    padding: 6px 12px; border-radius: 7px;
+  .back-link:hover { border-color: var(--accent); color: var(--accent); }
+  .brand {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-weight: 750; font-size: 15px; letter-spacing: -0.02em;
+    margin-right: 6px;
   }
-  .tab:hover { background: var(--surface-2); color: var(--ink); }
-  .tab[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
-  .spacer { flex: 1; }
-  .kbd {
-    font-family: var(--mono); font-size: 11px; color: var(--muted);
-    background: var(--surface-2); border: 1px solid var(--line-strong);
-    border-bottom-width: 2px; border-radius: 4px; padding: 0 5px;
+  .brand-mark {
+    width: 10px; height: 22px; border-radius: 3px; background: var(--accent);
   }
-  .pill-btn {
-    display: inline-flex; align-items: center; gap: 6px;
-    font-size: 12.5px; font-weight: 550; padding: 6px 12px; border-radius: 8px;
-    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
+  .nav-tabs { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .nav-tab {
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
   }
-  .pill-btn:hover { color: var(--ink); border-color: var(--muted); }
-  .pill-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  [data-theme="dark"] .pill-btn.primary { color: #0b1220; }
+  .nav-tab:hover { background: var(--filter-bg); color: var(--ink); }
+  .nav-tab[aria-current="page"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .nav-spacer { flex: 1; }
+  .theme-btn {
+    min-height: 44px; min-width: 44px; padding: 0 12px;
+    border-radius: 8px; border: 1px solid var(--border); background: var(--surface);
+    font-size: 12.5px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 7px;
+  }
+  .theme-btn:hover { border-color: var(--border-strong); background: var(--filter-bg); }
+  @media (max-width: 640px) {
+    .nav-in { padding: 6px 12px; gap: 6px; }
+    .brand span { display: none; }
+  }
 
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 26px 24px 80px; }
+  /* Finding Strip */
+  .finding-strip-wrap {
+    background: var(--filter-bg);
+    border-bottom: 1px solid var(--border);
+  }
+  .finding-strip {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 10px 20px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+  }
+  @media (max-width: 640px) { .finding-strip { padding: 10px 12px; } }
+  .fs-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+  .fs-field label {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .fs-control {
+    min-height: 44px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    font-size: 13px;
+  }
+  .fs-search { flex: 1; min-width: 180px; }
+  .popover-wrap { position: relative; }
+  .popover-btn {
+    min-height: 44px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    font-size: 13px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+  .popover-btn[aria-expanded="true"] { border-color: var(--accent); color: var(--accent); }
+  .popover-panel {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 60;
+    width: min(360px, calc(100vw - 24px));
+    max-height: 360px;
+    overflow-y: auto;
+    background: var(--surface);
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    box-shadow: 0 14px 34px rgba(0,0,0,0.16);
+    padding: 12px;
+  }
+  .pop-unit { margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+  .pop-unit:last-child { margin-bottom: 0; border-bottom: 0; }
+  .pop-sub { padding-left: 22px; display: flex; flex-direction: column; gap: 2px; margin-top: 2px; }
+  .chk-row {
+    display: flex; align-items: center; gap: 8px; min-height: 38px;
+    font-size: 13px; cursor: pointer;
+  }
+  @media (max-width: 840px) { .chk-row { min-height: 44px; } }
+  .chk-row input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--accent); cursor: pointer; }
+
+  .container { max-width: 1240px; margin: 0 auto; padding: 22px 20px 64px; }
+  @media (max-width: 640px) { .container { padding: 14px 12px 56px; } }
   .view { display: none; }
   .view.active { display: block; }
 
-  .label {
+  h1 { margin: 0; font-size: clamp(22px, 2.4vw, 29px); font-weight: 700; letter-spacing: -0.025em; line-height: 1.2; }
+  h2 { margin: 0; font-size: clamp(16px, 1.5vw, 18.5px); font-weight: 650; letter-spacing: -0.015em; }
+  .eyebrow {
     font-family: var(--mono); font-size: 11px; font-weight: 600;
-    letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted);
   }
-  h1 { font-size: 26px; font-weight: 650; letter-spacing: -0.025em; margin: 4px 0 6px; }
-  h2 { font-size: 18px; font-weight: 650; letter-spacing: -0.015em; margin: 0; }
-  .sub { color: var(--ink-2); margin: 0 0 20px; max-width: 62ch; }
+  .muted { color: var(--muted); }
+  .mono { font-family: var(--mono); }
 
-  .stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
-  @media (max-width: 760px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
   .card {
-    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 16px;
   }
-  .stat-card { padding: 14px 16px; }
-  .stat-val { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; margin-top: 4px; }
-  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+  .btn {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    font-size: 13.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .btn:hover { background: var(--filter-bg); }
+  .btn-primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+  .btn-primary:hover { filter: brightness(0.95); background: var(--accent); }
+  .btn-sm { min-height: 40px; padding: 6px 11px; font-size: 12.5px; }
+  @media (max-width: 840px) { .btn-sm { min-height: 44px; } }
 
-  .queue-card { overflow: hidden; }
-  .queue-head {
-    padding: 13px 16px; border-bottom: 1px solid var(--line);
-    display: flex; align-items: center; justify-content: space-between;
-  }
-  .q-row {
-    width: 100%; text-align: left; padding: 12px 16px; border-top: 1px solid var(--line);
-    display: grid; grid-template-columns: 58px 1fr auto auto; gap: 14px; align-items: center;
-  }
-  .q-row:first-child { border-top: 0; }
-  .q-row:hover { background: var(--surface-2); }
-  .code-tag {
-    font-family: var(--mono); font-size: 11.5px; font-weight: 600;
-    color: var(--accent); background: var(--accent-soft); padding: 2px 7px; border-radius: 5px;
-    text-align: center;
-  }
-  .bar-wrap { width: 84px; height: 4px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
-  .bar-wrap i { display: block; height: 100%; background: var(--accent); }
-  .bar-wrap.weak i { background: var(--warn); }
   .badge {
-    font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 99px;
-    background: var(--surface-2); color: var(--ink-2);
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 2px 8px; border-radius: 6px;
+    font-size: 11.5px; font-weight: 600;
+    border: 1px solid var(--border); background: var(--filter-bg); color: var(--muted);
+    white-space: nowrap;
   }
-  .badge.weak { background: var(--warn-soft); color: var(--warn); }
+  .badge-accent { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+  .badge-good { background: var(--good-soft); color: var(--good); border-color: transparent; }
+  .badge-warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
+  .badge-bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+
+  .bar-track { height: 6px; border-radius: 99px; background: var(--filter-bg); overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 99px; background: var(--accent); }
+
+  /* Home */
+  .hero-strip {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 16px; margin-bottom: 18px;
+    border-left: 4px solid var(--accent);
+  }
+  .subj-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px;
+    margin-bottom: 20px;
+  }
+  .subj-card { text-align: left; display: flex; flex-direction: column; gap: 8px; }
+  .subj-card:hover { border-color: var(--accent); }
+  .split-2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+  @media (max-width: 920px) { .split-2 { grid-template-columns: 1fr; } }
+
+  .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
+  table.hub-tbl { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .hub-tbl th, .hub-tbl td {
+    padding: 9px 12px; text-align: left; border-bottom: 1px solid var(--border);
+  }
+  .hub-tbl th {
+    background: var(--filter-bg); color: var(--muted); font-size: 11.5px;
+    font-family: var(--mono); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap;
+  }
+  .hub-tbl tr:last-child td { border-bottom: 0; }
+  .hub-tbl tbody tr:hover { background: var(--filter-bg); }
 
   /* Drill */
-  .seg { display: inline-flex; padding: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; }
-  .seg button { font-size: 12.5px; font-weight: 550; padding: 5px 12px; border-radius: 6px; color: var(--ink-2); }
-  .seg button.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+  .drill-layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; margin-top: 14px; }
+  @media (max-width: 960px) { .drill-layout { grid-template-columns: 1fr; } }
+  .q-switcher { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .q-tab {
+    min-height: 44px; padding: 6px 12px; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--surface);
+    font-size: 12.5px; font-weight: 600; color: var(--muted);
+  }
+  .q-tab[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
 
-  .drill-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
-  @media (max-width: 880px) { .drill-grid { grid-template-columns: 1fr; } }
-  .pane { padding: 18px 20px; }
-  .stimulus h3 { font-size: 15.5px; font-weight: 650; margin: 0 0 10px; color: var(--ink); }
-  .stimulus p { margin: 0 0 11px; color: var(--ink-2); font-size: 14.2px; }
-  .stimulus table { width: 100%; border-collapse: collapse; margin-top: 12px; font-family: var(--mono); font-size: 12px; }
-  .stimulus th, .stimulus td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
-  .stimulus th { color: var(--muted); font-weight: 600; }
+  .part-card {
+    padding: 12px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--filter-bg); margin-bottom: 10px;
+  }
+  textarea.ans {
+    width: 100%; min-height: 74px; margin-top: 6px; padding: 9px 11px;
+    border-radius: 7px; border: 1px solid var(--border-strong); background: var(--surface);
+    resize: vertical; font-size: 13.5px; line-height: 1.5;
+  }
+  .classify-bar {
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 10px;
+  }
+  @media (max-width: 640px) { .classify-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .cls-btn {
+    min-height: 44px; padding: 6px 8px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--surface);
+    font-size: 12px; font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .cls-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
 
-  textarea.work {
-    width: 100%; min-height: 112px; margin: 12px 0; padding: 11px 12px;
-    border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg);
-    color: var(--ink); font: inherit; font-size: 13.5px; resize: vertical;
+  .diagram-box {
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--filter-bg); padding: 12px; overflow-x: auto;
   }
-  textarea.work:focus { outline: none; border-color: var(--accent); }
-  .ms-panel {
-    display: none; margin: 12px 0; padding: 12px 14px; border-radius: 8px;
-    background: var(--good-soft); border: 1px solid color-mix(in srgb, var(--good) 28%, transparent);
-  }
-  .ms-panel.open { display: block; }
-  .ms-panel ul { margin: 6px 0 0 18px; padding: 0; font-size: 13.5px; color: var(--ink); }
-  .ms-panel li { margin-bottom: 5px; }
+  .diagram-box svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
 
-  .cls-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
-  @media (max-width: 640px) { .cls-grid { grid-template-columns: repeat(2, 1fr); } }
-  .cls {
-    border: 1px solid var(--line-strong); background: var(--surface); border-radius: 8px;
-    padding: 8px 6px; text-align: center; font-size: 12px; font-weight: 550;
-    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  .drawer-tabs { display: flex; gap: 6px; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 12px; }
+  .dtab-btn {
+    min-height: 44px; padding: 6px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; color: var(--muted);
   }
-  .cls:hover { border-color: var(--accent); color: var(--accent); }
-  .cls.picked { background: var(--accent); border-color: var(--accent); color: #fff; }
-  [data-theme="dark"] .cls.picked { color: #0b1220; }
-  .cls.picked .kbd { background: rgba(255,255,255,0.2); border-color: transparent; color: inherit; }
-  .cls-note { font-size: 12.5px; color: var(--accent); margin-top: 10px; min-height: 18px; font-weight: 500; }
-
-  /* Topics */
-  .topic-unit { margin-bottom: 14px; overflow: hidden; }
-  .topic-unit-head {
-    padding: 10px 16px; background: var(--surface-2); border-bottom: 1px solid var(--line);
-    display: flex; justify-content: space-between; align-items: center;
-  }
-  .topic-row {
-    width: 100%; text-align: left; padding: 10px 16px; border-top: 1px solid var(--line);
-    display: flex; align-items: center; gap: 12px;
-  }
-  .topic-row:first-child { border-top: 0; }
-  .topic-row:hover { background: var(--surface-2); }
+  .dtab-btn[aria-selected="true"] { background: var(--filter-bg); color: var(--ink); }
 
   /* Terminle */
-  .snip-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
-  .code-box {
-    background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px;
-    padding: 14px 16px; font-family: var(--mono); font-size: 13px; line-height: 1.6;
-    overflow-x: auto; white-space: pre;
+  .term-card { max-width: 760px; margin: 0 auto; }
+  .pips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+  .pip {
+    min-width: 44px; min-height: 44px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--surface);
+    font-family: var(--mono); font-weight: 700;
+    display: inline-flex; align-items: center; justify-content: center;
   }
-  .tiles { display: flex; flex-direction: column; gap: 6px; margin: 14px 0; }
-  .t-row { display: flex; gap: 5px; flex-wrap: wrap; }
-  .tile {
-    width: 32px; height: 34px; border-radius: 6px; display: grid; place-items: center;
-    font-family: var(--mono); font-size: 13.5px; font-weight: 700;
-    border: 1px solid var(--line-strong); background: var(--surface);
+  .pip.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .pip.solved { background: var(--good-soft); color: var(--good); border-color: transparent; }
+  .pip.failed { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
+  pre.py-code {
+    margin: 12px 0; padding: 14px; border-radius: 8px;
+    background: #111618; color: #e5e7eb; border: 1px solid #263134;
+    font-family: var(--mono); font-size: 13px; line-height: 1.6; overflow-x: auto;
   }
-  .tile.hit { background: var(--good); border-color: var(--good); color: #fff; }
-  .tile.near { background: var(--warn); border-color: var(--warn); color: #fff; }
-  .tile.miss { background: var(--surface-2); color: var(--muted); }
-  .guess-row { display: flex; gap: 8px; flex-wrap: wrap; }
-  .guess-row input {
-    font-family: var(--mono); font-size: 13.5px; padding: 7px 11px; min-width: 220px;
-    border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink);
+  .tok-kw { color: #5eead4; font-weight: 600; }
+  .tok-fn { color: #fcd34d; }
+  .tok-str { color: #86efac; }
+  .tok-num { color: #f9a8d4; }
+  .tok-blank {
+    display: inline-block; padding: 0 8px; border-radius: 4px;
+    background: rgba(45, 212, 191, 0.22); border: 1px dashed #2dd4bf; color: #fff; font-weight: 700;
   }
-  .hints { margin-top: 12px; font-size: 13px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+  .toast {
+    position: fixed; right: 18px; bottom: 18px; z-index: 80;
+    padding: 10px 14px; border-radius: 8px; background: var(--ink); color: var(--bg);
+    font-size: 13px; font-weight: 600; display: none;
+  }
+  .toast.show { display: block; }
+  kbd {
+    font-family: var(--mono); font-size: 11px; padding: 1px 5px;
+    border: 1px solid var(--border-strong); border-radius: 4px; background: var(--filter-bg);
+  }
 </style>
 </head>
 <body>
-<header>
-  <div class="head-in">
-    <a class="back-link" id="backLink" href="/drafts/index.html">← All 5 Drafts</a>
-    <div class="brand"><span class="brand-dot"></span><span>doom-ed</span></div>
-    <nav class="tabs" aria-label="Views">
-      <button class="tab" type="button" data-tab="today" aria-selected="true">Today</button>
-      <button class="tab" type="button" data-tab="drill" aria-selected="false">Drill</button>
-      <button class="tab" type="button" data-tab="topics" aria-selected="false">Topics</button>
-      <button class="tab" type="button" data-tab="terminle" aria-selected="false">CS Terminle</button>
+<header class="navbar">
+  <div class="nav-in">
+    <a class="back-link" href="./index.html">&larr; All 5 Drafts</a>
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"></div>
+      <span>RevisionHub</span>
+    </div>
+    <nav class="nav-tabs" aria-label="Main navigation">
+      <button type="button" class="nav-tab" data-view="home" aria-current="page">Home</button>
+      <button type="button" class="nav-tab" data-view="drill">Drill</button>
+      <button type="button" class="nav-tab" data-view="topics">Topics</button>
+      <button type="button" class="nav-tab" data-view="terminle">CS Terminle</button>
     </nav>
-    <div class="spacer"></div>
-    <button class="pill-btn" id="themeBtn" type="button">Dark <span class="kbd">D</span></button>
+    <div class="nav-spacer"></div>
+    <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle light or dark mode">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+      <span id="theme-label">Light</span>
+    </button>
   </div>
 </header>
 
-<main class="wrap">
-  <!-- TODAY -->
-  <section class="view active" id="view-today">
-    <div class="label">Daily Queue · Adaptive IB Practice</div>
-    <h1>Today’s Study Plan</h1>
-    <p class="sub">Prioritized by spaced retest due dates, sub-65% clarity topics, and today’s CS Python trace.</p>
+<!-- RevisionHub-style Finding Strip -->
+<section class="finding-strip-wrap" aria-label="Question and topic finder">
+  <div class="finding-strip">
+    <div class="fs-field">
+      <label for="fs-subject">Subject</label>
+      <select id="fs-subject" name="subject" class="fs-control"></select>
+    </div>
 
-    <div class="stat-grid">
-      <div class="card stat-card">
-        <div class="label">Overall Clarity</div>
-        <div class="stat-val">71%</div>
-        <div class="bar-wrap" style="width:100%;margin-top:8px"><i style="width:71%"></i></div>
+    <div class="fs-field popover-wrap">
+      <label for="units-pop-btn">Units &amp; Subtopics</label>
+      <button type="button" id="units-pop-btn" class="popover-btn" aria-expanded="false" aria-controls="units-popover">
+        <span id="units-pop-summary">Scope: 14 / 18</span>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+      </button>
+      <div id="units-popover" class="popover-panel" hidden></div>
+    </div>
+
+    <div class="fs-field">
+      <label for="fs-level">Level</label>
+      <select id="fs-level" name="level" class="fs-control">
+        <option value="all">All Levels</option>
+        <option value="HL">HL</option>
+        <option value="SL">SL</option>
+      </select>
+    </div>
+
+    <div class="fs-field">
+      <label for="fs-paper">Paper</label>
+      <select id="fs-paper" name="paper" class="fs-control">
+        <option value="all">All Papers</option>
+        <option value="Paper 1">Paper 1</option>
+        <option value="Paper 2">Paper 2</option>
+      </select>
+    </div>
+
+    <div class="fs-field">
+      <label for="fs-diff">Difficulty</label>
+      <select id="fs-diff" name="difficulty" class="fs-control">
+        <option value="all">All</option>
+        <option value="Easy">Easy</option>
+        <option value="Medium">Medium</option>
+        <option value="Hard">Hard</option>
+      </select>
+    </div>
+
+    <div class="fs-field">
+      <label for="fs-status">Status</label>
+      <select id="fs-status" name="status" class="fs-control">
+        <option value="all">All</option>
+        <option value="weak">Weak</option>
+        <option value="due">Due</option>
+        <option value="mastered">Mastered</option>
+      </select>
+    </div>
+
+    <div class="fs-field fs-search">
+      <label for="fs-search">Instant Search</label>
+      <input id="fs-search" name="instantSearch" class="fs-control" type="search" placeholder="Search 2.2, tariff, Kestrel, A1.3...">
+    </div>
+  </div>
+</section>
+
+<main class="container">
+  <!-- HOME -->
+  <section class="view active" id="view-home" aria-labelledby="home-h1">
+    <div class="card hero-strip">
+      <div>
+        <div class="eyebrow">Fast Topical Desk · IBDP May 2027</div>
+        <h1 id="home-h1">Find, filter, and drill past-paper gaps in seconds</h1>
+        <p class="muted" style="margin:6px 0 0">Every subject card, scope checkbox, and queue item stays synchronized with your Finding Strip filters above.</p>
       </div>
-      <div class="card stat-card">
-        <div class="label">Due Retests</div>
-        <div class="stat-val">2</div>
-        <div class="stat-sub">Econ P2 · BM P1</div>
-      </div>
-      <div class="card stat-card">
-        <div class="label">Weak Focus</div>
-        <div class="stat-val" style="color:var(--warn)">2.8</div>
-        <div class="stat-sub">48% Welfare loss</div>
-      </div>
-      <div class="card stat-card">
-        <div class="label">CS Terminle</div>
-        <div class="stat-val">B2.2</div>
-        <div class="stat-sub">5 snippets ready</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button type="button" class="btn btn-primary" id="home-start-drill">Start Today's Drill</button>
+        <button type="button" class="btn" id="home-open-topics">Open Topical Table</button>
       </div>
     </div>
 
-    <div class="card queue-card">
-      <div class="queue-head">
-        <h2>Priority Queue</h2>
-        <button class="pill-btn primary" type="button" data-jump="drill">Start Drill →</button>
+    <div class="subj-grid" id="home-subjects"></div>
+
+    <div class="split-2">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+          <h2>Today's Queue</h2>
+          <span class="badge badge-accent" id="home-q-count">5 matched</span>
+        </div>
+        <div class="table-wrap">
+          <table class="hub-tbl">
+            <thead>
+              <tr><th>Topic</th><th>Paper</th><th>Difficulty</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody id="home-queue-body"></tbody>
+          </table>
+        </div>
       </div>
-      <div>
-        <button class="q-row" type="button" data-jump="drill" data-case="econ">
-          <span class="code-tag">3.6</span>
-          <div><strong>Ghana Recovery &amp; Fiscal Constraints</strong><div class="label" style="margin-top:2px">Economics HL · Paper 2 · 15 marks</div></div>
-          <div class="bar-wrap weak"><i style="width:54%"></i></div>
-          <span class="badge weak">54% · Due</span>
-        </button>
-        <button class="q-row" type="button" data-jump="drill" data-case="bm">
-          <span class="code-tag">3.5</span>
-          <div><strong>Kestrel Electric Cycles Fleet Leasing</strong><div class="label" style="margin-top:2px">Business Management HL · Paper 1 · 10 marks</div></div>
-          <div class="bar-wrap"><i style="width:68%"></i></div>
-          <span class="badge">68% · Fresh</span>
-        </button>
-        <button class="q-row" type="button" data-jump="topics">
-          <span class="code-tag">2.8</span>
-          <div><strong>Market Failure &amp; Welfare Loss</strong><div class="label" style="margin-top:2px">Economics HL · Below 65% threshold</div></div>
-          <div class="bar-wrap weak"><i style="width:48%"></i></div>
-          <span class="badge weak">48% · Weak</span>
-        </button>
-        <button class="q-row" type="button" data-jump="terminle">
-          <span class="code-tag">B2.2</span>
-          <div><strong>Python List Slicing &amp; Aliasing</strong><div class="label" style="margin-top:2px">IBDP CS 2027 · Daily trace</div></div>
-          <div class="bar-wrap"><i style="width:0%"></i></div>
-          <span class="badge">Unsolved</span>
-        </button>
+
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <h2>Weakest Topics Repair</h2>
+            <span class="badge badge-warn">In Scope</span>
+          </div>
+          <div id="home-weak-list" style="display:flex;flex-direction:column;gap:8px"></div>
+        </div>
+
+        <div class="card" id="home-terminle-widget">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <div>
+              <div class="eyebrow">Computer Science HL Enrolled</div>
+              <h2>CS Terminle · Daily 5</h2>
+            </div>
+            <span class="badge badge-good" id="home-term-score">0 / 5</span>
+          </div>
+          <p class="muted" style="margin:6px 0 12px;font-size:13px">Test IBDP CS 2027 Python fluency across 5 daily code blanks (3 attempts each).</p>
+          <button type="button" class="btn btn-primary btn-sm" id="home-go-term">Launch CS Terminle</button>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- DRILL -->
-  <section class="view" id="view-drill">
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px">
-      <div class="seg">
-        <button class="active" type="button" data-case="econ">Econ HL · Paper 2</button>
-        <button type="button" data-case="bm">BM HL · Paper 1</button>
+  <section class="view" id="view-drill" aria-labelledby="drill-h1">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+      <div>
+        <div class="eyebrow" id="drill-eyebrow">IBDP Past Paper</div>
+        <h1 id="drill-h1">Topical Drill Desk</h1>
       </div>
-      <div class="label" id="drillMeta">May 2025 · TZ2 · Paper 2 · Q1</div>
+      <div style="display:flex;flex-wrap:wrap;gap:8px">
+        <button type="button" class="btn btn-sm" id="ai-shuffle-btn">AI Shuffle</button>
+        <button type="button" class="btn btn-sm btn-primary" id="reveal-ms-btn">Reveal Markscheme <kbd>R</kbd></button>
+      </div>
     </div>
 
-    <div class="drill-grid">
-      <div class="card pane stimulus" id="drillStimulus"></div>
-      <div class="card pane">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-          <span class="code-tag" id="partTag">Part (c) · Evaluate</span>
-          <span class="label" id="partMarks">[15 marks]</span>
+    <div class="q-switcher" id="drill-switcher" role="group" aria-label="Drill queue"></div>
+
+    <div class="drill-layout">
+      <div class="card">
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px" id="drill-badges"></div>
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px">
+          <h2 id="stim-title">Case Study / Stimulus</h2>
+          <div style="display:flex;flex-wrap:wrap;gap:6px" id="stim-tabs"></div>
         </div>
-        <p id="partPrompt" style="margin:0;font-weight:500"></p>
-        <textarea class="work" placeholder="Outline your structure, definitions, diagram shifts, and AO4 evaluation…"></textarea>
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
-          <button class="pill-btn primary" id="revealBtn" type="button">Reveal Markscheme <span class="kbd">R</span></button>
-          <span class="label">Classify with <span class="kbd">1</span>–<span class="kbd">5</span></span>
+        <div id="stim-body"></div>
+      </div>
+
+      <div class="card">
+        <div class="drawer-tabs" role="tablist" aria-label="Answer and resources">
+          <button type="button" class="dtab-btn" role="tab" aria-selected="true" data-dtab="answer">Response &amp; Markscheme</button>
+          <button type="button" class="dtab-btn" role="tab" aria-selected="false" data-dtab="resources">Resources Drawer</button>
         </div>
-        <div class="ms-panel" id="msPanel">
-          <div class="label" style="color:var(--good)">Official Markscheme</div>
-          <ul id="msList"></ul>
+
+        <div id="dtab-answer">
+          <div id="drill-parts"></div>
+          <div class="part-card">
+            <label for="working-pad" style="font-weight:600;font-size:13px">Working Pad</label>
+            <textarea id="working-pad" name="workingPad" class="ans" placeholder="Working steps, formulas, or essay plan..."></textarea>
+          </div>
+
+          <div id="ms-box" class="card" style="background:var(--accent-soft);border-color:var(--accent-border);margin-top:10px" hidden></div>
+
+          <div style="margin-top:12px">
+            <div class="eyebrow">5-Way Self-Classification (Live Counts)</div>
+            <div class="classify-bar" id="classify-bar"></div>
+          </div>
         </div>
-        <div class="cls-grid">
-          <button class="cls" type="button" data-cls="Got it"><span class="kbd">1</span><span>Got it</span></button>
-          <button class="cls" type="button" data-cls="Careless"><span class="kbd">2</span><span>Careless</span></button>
-          <button class="cls" type="button" data-cls="Concept gap"><span class="kbd">3</span><span>Concept gap</span></button>
-          <button class="cls" type="button" data-cls="Command term"><span class="kbd">4</span><span>Command term</span></button>
-          <button class="cls" type="button" data-cls="No clue"><span class="kbd">5</span><span>No clue</span></button>
-        </div>
-        <div class="cls-note" id="clsNote"></div>
+
+        <div id="dtab-resources" hidden></div>
       </div>
     </div>
   </section>
 
   <!-- TOPICS -->
-  <section class="view" id="view-topics">
-    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+  <section class="view" id="view-topics" aria-labelledby="topics-h1">
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px">
       <div>
-        <div class="label">Syllabus &amp; Clarity Meters</div>
-        <h1 style="margin-bottom:0">Topics</h1>
+        <div class="eyebrow">Unit &rarr; Subtopic Coverage</div>
+        <h1 id="topics-h1">Topical Syllabus Table</h1>
       </div>
-      <div class="seg" style="margin:0">
-        <button class="active" type="button" data-subj="econ">Economics HL</button>
-        <button type="button" data-subj="bm">Business Mgmt HL</button>
-      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px" id="topics-quick-status"></div>
     </div>
-    <div id="topicsBody"></div>
+    <div id="topics-table-wrap"></div>
   </section>
 
   <!-- CS TERMINLE -->
-  <section class="view" id="view-terminle">
-    <div class="label">IBDP Computer Science 2027 · Python Trace</div>
-    <h1>CS Terminle</h1>
-    <div class="snip-bar" id="snipBar"></div>
-    <div class="card pane">
-      <div class="label" id="snipMeta" style="margin-bottom:10px"></div>
-      <pre class="code-box" id="snipCode"></pre>
-      <div class="tiles" id="tileGrid"></div>
-      <form class="guess-row" id="guessForm">
-        <input type="text" id="guessInput" placeholder="Exact stdout or Exception" autocomplete="off">
-        <button class="pill-btn primary" type="submit">Check</button>
-        <button class="pill-btn" type="button" id="hintBtn">Trace Hint</button>
-      </form>
-      <div class="hints" id="hintBox"></div>
+  <section class="view" id="view-terminle" aria-labelledby="term-h1">
+    <div class="card term-card">
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px">
+        <div>
+          <div class="eyebrow">IBDP CS 2027 · Python</div>
+          <h1 id="term-h1">CS Terminle</h1>
+        </div>
+        <button type="button" class="btn btn-sm" id="term-share-btn">Copy Share Summary</button>
+      </div>
+      <div class="pips" id="term-pips"></div>
+      <div id="term-stage"></div>
     </div>
   </section>
 </main>
 
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
 <script>
 (function () {
-  var back = document.getElementById('backLink');
-  if (location.protocol === 'file:') back.href = 'index.html';
+  'use strict';
 
-  var themeBtn = document.getElementById('themeBtn');
-  function syncTheme() {
-    var dark = document.documentElement.dataset.theme === 'dark';
-    themeBtn.innerHTML = (dark ? 'Light' : 'Dark') + ' <span class="kbd">D</span>';
+  var SUBJECTS = [
+    { id: 'econ', name: 'Economics HL', short: 'Econ', level: 'HL', color: '#0f766e' },
+    { id: 'math', name: 'Maths AA HL', short: 'Maths AA', level: 'HL', color: '#0284c7' },
+    { id: 'bm', name: 'Business Management HL', short: 'BM', level: 'HL', color: '#0d9488' },
+    { id: 'cs', name: 'Computer Science HL', short: 'CS', level: 'HL', color: '#4f46e5', enrolled: true },
+    { id: 'phys', name: 'Physics HL', short: 'Physics', level: 'HL', color: '#b45309' }
+  ];
+
+  var UNITS = [
+    {
+      id: 'econ-2', subj: 'econ', code: '2', title: 'Microeconomics',
+      subtopics: [
+        { code: '2.1', name: 'Demand, Supply & Market Equilibrium', clarity: 85, status: 'mastered', inScope: true, level: 'SL', paper: 'Paper 2', diff: 'Easy', qid: 'q-econ' },
+        { code: '2.2', name: 'Price & Income Elasticities', clarity: 48, status: 'weak', inScope: true, level: 'HL', paper: 'Paper 2', diff: 'Medium', qid: 'q-econ' },
+        { code: '2.5', name: 'Market Failure & Indirect Taxes', clarity: 66, status: 'due', inScope: true, level: 'HL', paper: 'Paper 2', diff: 'Hard', qid: 'q-econ' }
+      ]
+    },
+    {
+      id: 'econ-3', subj: 'econ', code: '3', title: 'Macroeconomics & Trade',
+      subtopics: [
+        { code: '3.4', name: 'Inflation, Growth & AD/AS Policy', clarity: 72, status: 'due', inScope: true, level: 'HL', paper: 'Paper 2', diff: 'Medium', qid: 'q-econ' },
+        { code: '4.1', name: 'Tariffs & Quotas', clarity: 58, status: 'weak', inScope: false, level: 'SL', paper: 'Paper 2', diff: 'Medium', qid: 'q-econ' }
+      ]
+    },
+    {
+      id: 'bm-3', subj: 'bm', code: '3', title: 'Finance and Accounts',
+      subtopics: [
+        { code: '3.4', name: 'Final Accounts & Margins', clarity: 64, status: 'due', inScope: true, level: 'SL', paper: 'Paper 1', diff: 'Medium', qid: 'q-bm' },
+        { code: '3.5', name: 'Liquidity & Gearing Ratios', clarity: 52, status: 'weak', inScope: true, level: 'HL', paper: 'Paper 1', diff: 'Hard', qid: 'q-bm' },
+        { code: '3.8', name: 'Investment Appraisal (NPV)', clarity: 79, status: 'mastered', inScope: false, level: 'HL', paper: 'Paper 1', diff: 'Hard', qid: 'q-bm' }
+      ]
+    },
+    {
+      id: 'phys-a1', subj: 'phys', code: 'A1', title: 'Space, Time and Motion',
+      subtopics: [
+        { code: 'A1.2', name: 'Forces, Momentum & Ramps', clarity: 61, status: 'due', inScope: true, level: 'SL', paper: 'Paper 2', diff: 'Medium', qid: 'q-phys' },
+        { code: 'A1.3', name: 'Work, Energy & Friction', clarity: 44, status: 'weak', inScope: true, level: 'HL', paper: 'Paper 2', diff: 'Medium', qid: 'q-phys' },
+        { code: 'A1.4', name: 'Rigid Body Rotational Dynamics', clarity: 39, status: 'weak', inScope: false, level: 'HL', paper: 'Paper 2', diff: 'Hard', qid: 'q-phys' }
+      ]
+    },
+    {
+      id: 'math-5', subj: 'math', code: '5', title: 'Calculus',
+      subtopics: [
+        { code: '5.11', name: 'Integration by Parts', clarity: 78, status: 'due', inScope: true, level: 'HL', paper: 'Paper 1', diff: 'Hard', qid: 'q-math' },
+        { code: '5.16', name: 'Maclaurin & Differential Eqs', clarity: 88, status: 'mastered', inScope: true, level: 'HL', paper: 'Paper 1', diff: 'Hard', qid: 'q-math' },
+        { code: '5.18', name: 'Euler Numerical Approximation', clarity: 62, status: 'due', inScope: false, level: 'HL', paper: 'Paper 2', diff: 'Medium', qid: 'q-math' }
+      ]
+    },
+    {
+      id: 'cs-b2', subj: 'cs', code: 'B2', title: 'Programming & Data Structures',
+      subtopics: [
+        { code: 'B2.1', name: 'Recursion & Binary Trees', clarity: 54, status: 'weak', inScope: true, level: 'HL', paper: 'Paper 2', diff: 'Medium', qid: 'q-cs' },
+        { code: 'B2.2', name: 'Stacks, Queues & Linked Lists', clarity: 85, status: 'mastered', inScope: true, level: 'SL', paper: 'Paper 2', diff: 'Easy', qid: 'q-cs' },
+        { code: 'B2.3', name: 'Big-O Time Complexity', clarity: 70, status: 'due', inScope: true, level: 'HL', paper: 'Paper 2', diff: 'Medium', qid: 'q-cs' },
+        { code: 'A1.2', name: 'CPU Architecture & Pipelining', clarity: 91, status: 'mastered', inScope: true, level: 'SL', paper: 'Paper 1', diff: 'Easy', qid: 'q-cs' }
+      ]
+    }
+  ];
+
+  var STIMULI = {
+    econ: {
+      label: 'Econ P2 Text A',
+      title: 'Text A — Veridian Robusta Export Tariff',
+      kind: 'table',
+      paragraphs: [
+        'Veridian exports 78% of its washed robusta harvest to European roasters. Consecutive dry seasons tightened farmgate supply while specialty demand stayed price inelastic (PED = -0.35).',
+        'In January 2025, the Ministry of Trade enacted a 12% ad valorem export tariff on raw beans to spur domestic roasting. Smallholder co-ops warned buyers could switch to Brazilian arabica.',
+        'Input subsidies on drip-irrigation kits reduced marginal costs for mid-sized estates by 9%, partly buffering export FOB prices.'
+      ],
+      tableHeading: 'Table 1: Veridian Coffee Indicators (2022–2025)',
+      headers: ['Year', 'Price ($/kg)', 'Volume (kt)', 'Tariff', 'Producer Rev ($M)'],
+      rows: [['2022','2.40','145','0%','348.0'],['2023','2.75','138','0%','379.5'],['2024','3.20','126','0%','403.2'],['2025 (est.)','3.48','118','12%','361.4']]
+    },
+    bm: {
+      label: 'BM P1 Financial',
+      title: 'Case Study — Kestrel Mobility Ltd',
+      kind: 'table',
+      paragraphs: [
+        'Kestrel Mobility Ltd builds electric cargo bikes in Bristol. A new municipal logistics contract lifted revenue 28%, but trade payables stretched to 74 days.',
+        'Operations Director Maya Lin proposes a $420,000 automated welding cell funded via a 5-year bank loan at 8.5% fixed interest despite rising gearing.'
+      ],
+      tableHeading: 'Table 2: Kestrel Financial Extract ($000s)',
+      headers: ['Metric', 'FY 2024', 'FY 2025', 'Benchmark'],
+      rows: [['Sales Revenue','2,150','2,752','+12% YoY'],['Gross Profit Margin','38.0%','34.5%','37.0%'],['Current Ratio','1.42 : 1','1.08 : 1','1.50 : 1'],['Gearing Ratio','39.0%','46.5%','< 45.0%']]
+    },
+    phys: {
+      label: 'Physics SVG Diagram',
+      title: 'Diagram 1 — Block on 30° Rough Incline',
+      kind: 'svg',
+      caption: 'A 4.0 kg block accelerates up a rough 30° ramp (μk = 0.25) under parallel tension T = 34 N.'
+    }
+  };
+
+  var QUESTIONS = [
+    {
+      id: 'q-econ', subj: 'econ', topic: '2.2', level: 'HL', paper: 'Paper 2', diff: 'Medium', status: 'weak',
+      title: 'Elasticity & Export Tariff Incidence', provenance: 'May 2024 TZ2 · Paper 2', marks: 10, stim: 'econ',
+      parts: [
+        { q: '(a) Calculate PES between 2023 and 2024 using Table 1 and state its limitation.', m: 2 },
+        { q: '(b) Explain why producer revenue dropped in 2025 despite higher export prices.', m: 4 },
+        { q: '(c) Evaluate combining a 12% export tariff with drip-irrigation subsidies.', m: 4 }
+      ],
+      variant: 'Variant #2: Tariff mutated to 15%, PED = -0.45, 2025 est. volume 112kt ($354.0M).',
+      ms: [
+        '(a) %ΔP = +16.36%, %ΔQ = -8.70%. Drought caused an inward supply shift rather than movement along S.',
+        '(b) 12% export tax creates a price wedge ($3.48 × 0.88 = $3.06/kg net to growers), lowering revenue to $361.4M.',
+        '(c) Weigh fiscal revenue & domestic value-add against smallholder income loss and subsidy opportunity cost.'
+      ],
+      res: {
+        notes: 'PED = %ΔQd / %ΔP. Producer incidence rises when demand is more price-elastic than supply.',
+        textbook: 'Tragakes Economics (3rd ed.), Ch. 2.2 & 4.2.',
+        examiner: 'May 2024 TZ2: Distinguish exogenous supply shocks from movements along a supply schedule.'
+      }
+    },
+    {
+      id: 'q-bm', subj: 'bm', topic: '3.5', level: 'HL', paper: 'Paper 1', diff: 'Hard', status: 'weak',
+      title: 'Liquidity Strain & Loan Gearing', provenance: 'Nov 2024 · Paper 1', marks: 10, stim: 'bm',
+      parts: [
+        { q: '(a) Comment on Kestrel’s Current Ratio change from FY 2024 to FY 2025.', m: 2 },
+        { q: '(b) Explain two causes of the Gross Profit Margin decline.', m: 4 },
+        { q: '(c) Recommend whether Kestrel should fund the $420k cell via debt.', m: 4 }
+      ],
+      variant: 'Variant #2: Loan mutated to $350k at 7.2% interest; Current Ratio 1.15 : 1.',
+      ms: [
+        '(a) Fell from 1.42:1 to 1.08:1, below 1.50:1 benchmark, indicating overtrading and payables pressure (74 days).',
+        '(b) Component cost inflation + bulk municipal discounting narrowed unit gross margin.',
+        '(c) Gearing at 46.5% (>45% limit) plus weak liquidity makes bank debt risky; explore leasing or retained profit.'
+      ],
+      res: {
+        notes: 'Current Ratio = CA / CL. Gearing = Non-current Liabilities / Capital Employed × 100.',
+        textbook: 'Hoang Business Management (5th ed.), Unit 3.5.',
+        examiner: 'Nov 2024: Link 28% sales growth directly to working capital strain.'
+      }
+    },
+    {
+      id: 'q-phys', subj: 'phys', topic: 'A1.3', level: 'HL', paper: 'Paper 2', diff: 'Medium', status: 'weak',
+      title: 'Inclined Plane Dynamics & Work', provenance: 'Specimen 2025 · Paper 2', marks: 8, stim: 'phys',
+      parts: [
+        { q: '(a) Calculate the kinetic friction force fk on the 4.0 kg block.', m: 3 },
+        { q: '(b) Determine the net acceleration up the 30° incline.', m: 3 },
+        { q: '(c) Find the work done against friction over 2.5 m.', m: 2 }
+      ],
+      variant: 'Variant #2: θ = 25°, m = 5.0 kg, T = 40 N.',
+      ms: [
+        '(a) N = 4.0 × 9.81 × cos(30°) = 33.98 N; fk = 0.25 × 33.98 = 8.50 N.',
+        '(b) Fnet = 34 - 4.0(9.81)sin(30°) - 8.50 = 5.88 N; a = 1.47 m s⁻².',
+        '(c) Wf = 8.50 × 2.5 = 21.25 J.'
+      ],
+      res: {
+        notes: 'Parallel weight = mg sinθ; normal reaction N = mg cosθ on a simple ramp without vertical external forces.',
+        textbook: 'Tsokos Physics (7th ed.), A.1.2–A.1.3.',
+        examiner: 'Specimen: Keep calculator in degree mode for sin(30°) / cos(30°).'
+      }
+    },
+    {
+      id: 'q-math', subj: 'math', topic: '5.11', level: 'HL', paper: 'Paper 1', diff: 'Hard', status: 'due',
+      title: 'Integration by Parts & Definite Area', provenance: 'May 2024 TZ1 · Paper 1', marks: 7, stim: 'econ',
+      parts: [
+        { q: '(a) Evaluate ∫ x e^(2x) dx.', m: 4 },
+        { q: '(b) Deduce the exact value from x = 0 to x = 1.', m: 3 }
+      ],
+      variant: 'Variant #2: Integrand mutated to ∫ x e^(3x) dx.',
+      ms: [
+        '(a) (x/2)e^(2x) - (1/4)e^(2x) + C.',
+        '(b) (e² + 1)/4.'
+      ],
+      res: {
+        notes: 'Choose u via LIATE (u = x, dv = e^(2x) dx).',
+        textbook: 'Haese Maths AA HL, Ch. 20.',
+        examiner: 'TZ1: Watch sign subtraction at lower bound x = 0.'
+      }
+    },
+    {
+      id: 'q-cs', subj: 'cs', topic: 'B2.1', level: 'HL', paper: 'Paper 2', diff: 'Medium', status: 'weak',
+      title: 'Recursive BST Height & Big-O', provenance: 'CS 2027 Specimen · Paper 2', marks: 6, stim: 'phys',
+      parts: [
+        { q: '(a) Write base case and recursive step for edge height(node).', m: 3 },
+        { q: '(b) State worst-case search complexity and explain why.', m: 3 }
+      ],
+      variant: 'Variant #2: Count leaf nodes instead of edge height.',
+      ms: [
+        '(a) If node is None return -1; else return 1 + max(height(node.left), height(node.right)).',
+        '(b) O(N) when sorted insertions skew the BST into a linear chain.'
+      ],
+      res: {
+        notes: 'Edge height of single-node tree is 0, so empty tree returns -1.',
+        textbook: 'IB CS 2027 Guide, Topic B2.1.',
+        examiner: 'Specify whether height counts edges or nodes.'
+      }
+    }
+  ];
+
+  var SNIPPETS = [
+    { topic: 'B2.1 · Binary Search', prompt: 'Update low pointer when arr[mid] < target:', code: ['def binary_search(arr, target):', '    low, high = 0, len(arr) - 1', '    while low <= high:', '        mid = (low + high) // 2', '        if arr[mid] == target:', '            return mid', '        elif arr[mid] < target:', '            ____', '        else:', '            high = mid - 1'], ans: ['low = mid + 1'], hints: ['Discard left half including mid.', 'low = mid + 1'] },
+    { topic: 'B2.2 · Stack Guard', prompt: 'Guard against empty stack before pop():', code: ['def safe_pop(stack):', '    if ____:', '        return None', '    return stack.pop()'], ans: ['len(stack) == 0', 'not stack', 'stack == []'], hints: ['Check empty list.', 'not stack or len(stack) == 0'] },
+    { topic: 'B2.1 · Recursion', prompt: 'Return recursive factorial step:', code: ['def factorial(n):', '    if n <= 1:', '        return 1', '    ____'], ans: ['return n * factorial(n - 1)'], hints: ['Multiply n by factorial(n - 1).', 'return n * factorial(n - 1)'] },
+    { topic: 'B1.2 · Dict Count', prompt: 'Increment word counter using dict.get():', code: ['counts = {}', 'for w in tokens:', '    ____'], ans: ["counts[w] = counts.get(w, 0) + 1", 'counts[w] = counts.get(w, 0) + 1'], hints: ['Default get() to 0 then add 1.', 'counts[w] = counts.get(w, 0) + 1'] },
+    { topic: 'B2.3 · Matrix Trace', prompt: 'Add main diagonal grid[i][i] to total:', code: ['total = 0', 'for i in range(len(grid)):', '    ____'], ans: ['total += grid[i][i]', 'total = total + grid[i][i]'], hints: ['Row and column share index i.', 'total += grid[i][i]'] }
+  ];
+
+  var CLASSES = [
+    { id: 'got_it', label: 'Got it' },
+    { id: 'careless', label: 'Careless' },
+    { id: 'concept_gap', label: 'Concept gap' },
+    { id: 'command_term', label: 'Command term' },
+    { id: 'no_clue', label: 'No clue' }
+  ];
+
+  var state = {
+    view: 'home',
+    filters: { subject: 'all', level: 'all', paper: 'all', diff: 'all', status: 'all', search: '' },
+    activeQ: 'q-econ',
+    stimOverride: null,
+    variant: {},
+    revealed: {},
+    answers: {},
+    workingPad: '',
+    dtab: 'answer',
+    counts: { got_it: 0, careless: 0, concept_gap: 0, command_term: 0, no_clue: 0 },
+    qClass: {},
+    termIdx: 0,
+    termState: SNIPPETS.map(function () { return { tries: 3, guesses: [], solved: false, failed: false, hint: 0 }; })
+  };
+
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
   }
-  function toggleTheme() {
+
+  function toast(msg) {
+    var el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove('show'); }, 2200);
+  }
+
+  function scopeStats(subjId) {
+    var inc = 0, tot = 0, sum = 0;
+    UNITS.forEach(function (u) {
+      if (subjId && u.subj !== subjId) return;
+      u.subtopics.forEach(function (s) { tot++; sum += s.clarity; if (s.inScope) inc++; });
+    });
+    return { inScope: inc, total: tot, avg: tot ? Math.round(sum / tot) : 0 };
+  }
+
+  function matchesFilters(sub, unit) {
+    var f = state.filters;
+    var q = f.search.trim().toLowerCase();
+    if (f.subject !== 'all' && unit.subj !== f.subject) return false;
+    if (f.level !== 'all' && sub.level !== f.level) return false;
+    if (f.paper !== 'all' && sub.paper !== f.paper) return false;
+    if (f.diff !== 'all' && sub.diff !== f.diff) return false;
+    if (f.status !== 'all' && sub.status !== f.status) return false;
+    if (q && sub.code.toLowerCase().indexOf(q) < 0 && sub.name.toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  }
+
+  function matchesQuestion(q) {
+    var f = state.filters;
+    var s = f.search.trim().toLowerCase();
+    if (f.subject !== 'all' && q.subj !== f.subject) return false;
+    if (f.level !== 'all' && q.level !== f.level) return false;
+    if (f.paper !== 'all' && q.paper !== f.paper) return false;
+    if (f.diff !== 'all' && q.diff !== f.diff) return false;
+    if (f.status !== 'all' && q.status !== f.status) return false;
+    if (s && q.title.toLowerCase().indexOf(s) < 0 && q.topic.toLowerCase().indexOf(s) < 0) return false;
+    return true;
+  }
+
+  function setView(v) {
+    state.view = v;
+    document.querySelectorAll('.view').forEach(function (el) { el.classList.remove('active'); });
+    document.getElementById('view-' + v).classList.add('active');
+    document.querySelectorAll('.nav-tab').forEach(function (b) {
+      b.setAttribute('aria-current', b.dataset.view === v ? 'page' : 'false');
+    });
+    renderAll();
+  }
+
+  function renderPopover() {
+    var st = scopeStats(null);
+    document.getElementById('units-pop-summary').textContent = 'Scope: ' + st.inScope + ' / ' + st.total;
+    var pop = document.getElementById('units-popover');
+    var units = UNITS.filter(function (u) {
+      return state.filters.subject === 'all' || u.subj === state.filters.subject;
+    });
+
+    pop.innerHTML = units.map(function (u) {
+      var sObj = SUBJECTS.find(function (x) { return x.id === u.subj; });
+      var allOn = u.subtopics.every(function (s) { return s.inScope; });
+      var someOn = u.subtopics.some(function (s) { return s.inScope; });
+      var uid = 'pop-u-' + u.id;
+      return '<div class="pop-unit">' +
+        '<label class="chk-row" for="' + uid + '" style="font-weight:700">' +
+        '<input type="checkbox" id="' + uid + '" name="' + uid + '" data-pop-unit="' + u.id + '" data-indet="' + (!allOn && someOn) + '" ' + (allOn ? 'checked' : '') + '>' +
+        '<span>' + esc(sObj.short) + ' Unit ' + esc(u.code) + ' · ' + esc(u.title) + '</span></label>' +
+        '<div class="pop-sub">' +
+        u.subtopics.map(function (sub) {
+          var sid = 'pop-s-' + u.id + '-' + sub.code.replace(/\./g, '_');
+          return '<label class="chk-row" for="' + sid + '">' +
+            '<input type="checkbox" id="' + sid + '" name="' + sid + '" data-pop-uid="' + u.id + '" data-pop-sub="' + sub.code + '" ' + (sub.inScope ? 'checked' : '') + '>' +
+            '<span><span class="mono" style="color:var(--accent)">' + esc(sub.code) + '</span> ' + esc(sub.name) + '</span></label>';
+        }).join('') +
+        '</div></div>';
+    }).join('');
+
+    pop.querySelectorAll('[data-indet="true"]').forEach(function (c) { c.indeterminate = true; });
+    pop.querySelectorAll('[data-pop-unit]').forEach(function (c) {
+      c.addEventListener('change', function () {
+        var u = UNITS.find(function (x) { return x.id === c.dataset.popUnit; });
+        u.subtopics.forEach(function (s) { s.inScope = c.checked; });
+        renderAll();
+      });
+    });
+    pop.querySelectorAll('[data-pop-sub]').forEach(function (c) {
+      c.addEventListener('change', function () {
+        var u = UNITS.find(function (x) { return x.id === c.dataset.popUid; });
+        var sub = u.subtopics.find(function (s) { return s.code === c.dataset.popSub; });
+        sub.inScope = c.checked;
+        renderAll();
+      });
+    });
+  }
+
+  function renderHome() {
+    document.getElementById('home-subjects').innerHTML = SUBJECTS.map(function (s) {
+      var st = scopeStats(s.id);
+      return '<button type="button" class="card subj-card" data-home-subj="' + s.id + '">' +
+        '<div style="display:flex;justify-content:space-between;width:100%;align-items:center">' +
+        '<strong>' + esc(s.name) + '</strong>' +
+        '<span class="mono" style="font-weight:700;color:var(--accent)">' + st.avg + '%</span></div>' +
+        '<div class="bar-track" style="width:100%"><div class="bar-fill" style="width:' + st.avg + '%;background:' + s.color + '"></div></div>' +
+        '<div style="display:flex;justify-content:space-between;width:100%;font-size:12px;color:var(--muted)"><span>In scope: ' + st.inScope + '/' + st.total + '</span><span>Filter &rarr;</span></div>' +
+        '</button>';
+    }).join('');
+    document.getElementById('home-subjects').querySelectorAll('[data-home-subj]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.filters.subject = b.dataset.homeSubj;
+        document.getElementById('fs-subject').value = b.dataset.homeSubj;
+        setView('topics');
+      });
+    });
+
+    var matched = QUESTIONS.filter(matchesQuestion);
+    document.getElementById('home-q-count').textContent = matched.length + ' matched';
+    document.getElementById('home-queue-body').innerHTML = matched.map(function (q) {
+      var s = SUBJECTS.find(function (x) { return x.id === q.subj; });
+      var cls = state.qClass[q.id];
+      return '<tr>' +
+        '<td><strong>' + esc(s.short) + ' ' + esc(q.topic) + '</strong><div class="muted" style="font-size:12px">' + esc(q.title) + '</div></td>' +
+        '<td>' + esc(q.paper) + '</td>' +
+        '<td>' + esc(q.diff) + '</td>' +
+        '<td><span class="badge ' + (cls === 'got_it' ? 'badge-good' : q.status === 'weak' ? 'badge-bad' : 'badge-warn') + '">' + esc(cls ? cls.replace('_', ' ') : q.status) + '</span></td>' +
+        '<td><button type="button" class="btn btn-sm" data-open-q="' + q.id + '">Drill</button></td>' +
+        '</tr>';
+    }).join('') || '<tr><td colspan="5" class="muted">No queued questions match current Finding Strip filters.</td></tr>';
+
+    document.getElementById('home-queue-body').querySelectorAll('[data-open-q]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.activeQ = b.dataset.openQ;
+        state.stimOverride = null;
+        setView('drill');
+      });
+    });
+
+    var weaks = [];
+    UNITS.forEach(function (u) {
+      u.subtopics.forEach(function (sub) {
+        if (sub.inScope && sub.status === 'weak') weaks.push({ subj: u.subj, sub: sub });
+      });
+    });
+    document.getElementById('home-weak-list').innerHTML = weaks.slice(0, 3).map(function (w) {
+      var s = SUBJECTS.find(function (x) { return x.id === w.subj; });
+      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--filter-bg)">' +
+        '<div><div style="font-weight:600;font-size:13px">' + esc(s.short) + ' ' + esc(w.sub.code) + ' · ' + esc(w.sub.name) + '</div>' +
+        '<div class="muted" style="font-size:12px">Clarity ' + w.sub.clarity + '%</div></div>' +
+        '<button type="button" class="btn btn-sm" data-repair-q="' + w.sub.qid + '">Repair</button></div>';
+    }).join('');
+    document.getElementById('home-weak-list').querySelectorAll('[data-repair-q]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.activeQ = b.dataset.repairQ;
+        state.stimOverride = null;
+        setView('drill');
+      });
+    });
+
+    var csOn = SUBJECTS.some(function (s) { return s.id === 'cs' && s.enrolled; });
+    document.getElementById('home-terminle-widget').hidden = !csOn;
+    var solved = state.termState.filter(function (t) { return t.solved; }).length;
+    document.getElementById('home-term-score').textContent = solved + ' / 5';
+  }
+
+  function renderStimulus(key) {
+    var st = STIMULI[key];
+    document.getElementById('stim-title').textContent = st.title;
+    var box = document.getElementById('stim-body');
+    if (st.kind === 'table') {
+      var pHtml = st.paragraphs.map(function (p, i) {
+        return '<p style="margin:0 0 9px;font-size:13.5px"><strong class="mono" style="color:var(--accent);margin-right:6px">[' + (i + 1) + ']</strong>' + esc(p) + '</p>';
+      }).join('');
+      var th = st.headers.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('');
+      var tr = st.rows.map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('');
+      box.innerHTML = pHtml + '<div class="eyebrow" style="margin:10px 0 6px">' + esc(st.tableHeading) + '</div>' +
+        '<div class="table-wrap"><table class="hub-tbl"><thead><tr>' + th + '</tr></thead><tbody>' + tr + '</tbody></table></div>';
+    } else {
+      box.innerHTML = '<p style="margin:0 0 10px;font-size:13.5px">' + esc(st.caption) + '</p>' +
+        '<div class="diagram-box"><svg viewBox="0 0 420 220" width="420" height="220" role="img" aria-label="Inclined plane force vector diagram">' +
+        '<line x1="36" y1="185" x2="380" y2="185" stroke="currentColor" stroke-width="2" opacity="0.5"/>' +
+        '<polygon points="60,185 330,185 330,55" fill="var(--accent-soft)" stroke="currentColor" stroke-width="2"/>' +
+        '<text x="114" y="176" fill="currentColor" font-size="13" font-family="ui-monospace, monospace">θ=30°</text>' +
+        '<g transform="translate(205,115) rotate(-25.7)">' +
+        '<rect x="-26" y="-34" width="52" height="34" rx="4" fill="var(--surface)" stroke="currentColor" stroke-width="2"/>' +
+        '<text x="-11" y="-12" fill="currentColor" font-size="12" font-weight="700">4 kg</text>' +
+        '<line x1="0" y1="-17" x2="0" y2="-75" stroke="var(--good)" stroke-width="2.4"/>' +
+        '<text x="7" y="-70" fill="var(--good)" font-size="12" font-weight="700">N</text>' +
+        '<line x1="26" y1="-17" x2="90" y2="-17" stroke="var(--accent)" stroke-width="2.4"/>' +
+        '<text x="64" y="-25" fill="var(--accent)" font-size="12" font-weight="700">T = 34 N</text>' +
+        '<line x1="-26" y1="-10" x2="-74" y2="-10" stroke="var(--bad)" stroke-width="2.2"/>' +
+        '<text x="-82" y="-20" fill="var(--bad)" font-size="12" font-weight="700">fk</text>' +
+        '</g>' +
+        '<line x1="205" y1="100" x2="205" y2="176" stroke="var(--warn)" stroke-width="2.4"/>' +
+        '<text x="212" y="170" fill="var(--warn)" font-size="12" font-weight="700">mg</text>' +
+        '</svg></div>';
+    }
+  }
+
+  function renderDrill() {
+    var q = QUESTIONS.find(function (x) { return x.id === state.activeQ; }) || QUESTIONS[0];
+    var subj = SUBJECTS.find(function (x) { return x.id === q.subj; });
+
+    document.getElementById('drill-eyebrow').textContent = subj.name + ' · ' + q.provenance;
+    document.getElementById('drill-h1').textContent = q.title;
+
+    var sw = document.getElementById('drill-switcher');
+    sw.innerHTML = QUESTIONS.map(function (item) {
+      var s = SUBJECTS.find(function (x) { return x.id === item.subj; });
+      return '<button type="button" class="q-tab" data-qpick="' + item.id + '" aria-pressed="' + (item.id === q.id) + '">' +
+        esc(s.short) + ' ' + esc(item.topic) + (state.qClass[item.id] ? ' · Done' : '') + '</button>';
+    }).join('');
+    sw.querySelectorAll('[data-qpick]').forEach(function (b) {
+      b.addEventListener('click', function () { state.activeQ = b.dataset.qpick; state.stimOverride = null; renderDrill(); });
+    });
+
+    var isVar = !!state.variant[q.id];
+    document.getElementById('drill-badges').innerHTML =
+      '<span class="badge badge-accent">' + esc(subj.short) + ' ' + esc(q.topic) + '</span>' +
+      '<span class="badge">' + esc(q.level) + ' · ' + esc(q.paper) + '</span>' +
+      '<span class="badge">' + esc(q.diff) + '</span>' +
+      '<span class="badge">' + q.marks + ' marks</span>' +
+      (isVar ? '<span class="badge badge-warn">AI Shuffle Active</span>' : '');
+
+    var activeStim = state.stimOverride || q.stim;
+    document.getElementById('stim-tabs').innerHTML = ['econ', 'bm', 'phys'].map(function (k) {
+      return '<button type="button" class="btn btn-sm" data-st="' + k + '" style="' + (activeStim === k ? 'border-color:var(--accent);color:var(--accent)' : '') + '">' + esc(STIMULI[k].label) + '</button>';
+    }).join('');
+    document.getElementById('stim-tabs').querySelectorAll('[data-st]').forEach(function (b) {
+      b.addEventListener('click', function () { state.stimOverride = b.dataset.st; renderDrill(); });
+    });
+
+    renderStimulus(activeStim);
+    if (isVar) {
+      document.getElementById('stim-body').insertAdjacentHTML('afterbegin',
+        '<div class="badge badge-warn" style="margin-bottom:10px;white-space:normal">' + esc(q.variant) + '</div>');
+    }
+
+    var partsEl = document.getElementById('drill-parts');
+    partsEl.innerHTML = q.parts.map(function (p, i) {
+      var k = q.id + '-' + i;
+      var id = 'd2-ans-' + k;
+      return '<div class="part-card"><div style="display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:13px">' +
+        '<label for="' + id + '">' + esc(p.q) + '</label><span class="badge">' + p.m + 'm</span></div>' +
+        '<textarea id="' + id + '" name="' + id + '" class="ans" data-ak="' + k + '" placeholder="Write concise exam points...">' + esc(state.answers[k] || '') + '</textarea></div>';
+    }).join('');
+    partsEl.querySelectorAll('textarea').forEach(function (ta) {
+      ta.addEventListener('input', function () { state.answers[ta.dataset.ak] = ta.value; });
+    });
+
+    document.getElementById('working-pad').value = state.workingPad;
+
+    var rev = !!state.revealed[q.id];
+    var ms = document.getElementById('ms-box');
+    ms.hidden = !rev;
+    document.getElementById('reveal-ms-btn').innerHTML = (rev ? 'Hide Markscheme ' : 'Reveal Markscheme ') + '<kbd>R</kbd>';
+    if (rev) {
+      ms.innerHTML = '<div class="eyebrow" style="color:var(--accent);margin-bottom:6px">Markscheme Breakdown</div>' +
+        q.ms.map(function (line) { return '<p style="margin:0 0 7px;font-size:13px">' + esc(line) + '</p>'; }).join('');
+    }
+
+    var cb = document.getElementById('classify-bar');
+    cb.innerHTML = CLASSES.map(function (c) {
+      var on = state.qClass[q.id] === c.id;
+      return '<button type="button" class="cls-btn" data-cls="' + c.id + '" aria-pressed="' + on + '">' +
+        '<span>' + esc(c.label) + '</span><span class="mono" style="font-size:11px;color:var(--muted)">' + state.counts[c.id] + '</span></button>';
+    }).join('');
+    cb.querySelectorAll('[data-cls]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var next = b.dataset.cls;
+        var prev = state.qClass[q.id];
+        if (prev && state.counts[prev] > 0) state.counts[prev]--;
+        if (prev === next) delete state.qClass[q.id];
+        else { state.qClass[q.id] = next; state.counts[next]++; toast('Logged: ' + next.replace('_', ' ')); }
+        renderHome();
+        renderDrill();
+      });
+    });
+
+    document.getElementById('dtab-resources').innerHTML =
+      '<div class="part-card"><div class="eyebrow">Syllabus Notes</div><p style="margin:6px 0 0;font-size:13px">' + esc(q.res.notes) + '</p></div>' +
+      '<div class="part-card"><div class="eyebrow">Textbook References</div><p style="margin:6px 0 0;font-size:13px">' + esc(q.res.textbook) + '</p></div>' +
+      '<div class="part-card"><div class="eyebrow">Examiner Report</div><p style="margin:6px 0 0;font-size:13px">' + esc(q.res.examiner) + '</p></div>';
+  }
+
+  function renderTopics() {
+    document.getElementById('topics-quick-status').innerHTML = ['all', 'weak', 'due', 'mastered'].map(function (st) {
+      var active = state.filters.status === st;
+      return '<button type="button" class="btn btn-sm" data-qs="' + st + '" style="' + (active ? 'border-color:var(--accent);background:var(--accent-soft);color:var(--accent)' : '') + '">' +
+        st.charAt(0).toUpperCase() + st.slice(1) + '</button>';
+    }).join('');
+    document.getElementById('topics-quick-status').querySelectorAll('[data-qs]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.filters.status = b.dataset.qs;
+        document.getElementById('fs-status').value = b.dataset.qs;
+        renderAll();
+      });
+    });
+
+    var rowsHtml = '';
+    UNITS.forEach(function (u) {
+      var sObj = SUBJECTS.find(function (x) { return x.id === u.subj; });
+      var subs = u.subtopics.filter(function (sub) { return matchesFilters(sub, u); });
+      if (!subs.length) return;
+      var allIn = u.subtopics.every(function (s) { return s.inScope; });
+      var someIn = u.subtopics.some(function (s) { return s.inScope; });
+      var uid = 'tbl-u-' + u.id;
+
+      rowsHtml += '<tr style="background:var(--filter-bg)"><td colspan="6">' +
+        '<label class="chk-row" for="' + uid + '" style="font-weight:700">' +
+        '<input type="checkbox" id="' + uid + '" name="' + uid + '" data-tunit="' + u.id + '" data-indet="' + (!allIn && someIn) + '" ' + (allIn ? 'checked' : '') + '>' +
+        '<span>' + esc(sObj.name) + ' — Unit ' + esc(u.code) + ': ' + esc(u.title) + '</span></label></td></tr>';
+
+      subs.forEach(function (sub) {
+        var sid = 'tbl-s-' + u.id + '-' + sub.code.replace(/\./g, '_');
+        var bcls = sub.status === 'mastered' ? 'badge-good' : sub.status === 'weak' ? 'badge-bad' : 'badge-warn';
+        rowsHtml += '<tr>' +
+          '<td><label class="chk-row" for="' + sid + '"><input type="checkbox" id="' + sid + '" name="' + sid + '" data-tu="' + u.id + '" data-ts="' + sub.code + '" ' + (sub.inScope ? 'checked' : '') + '><span class="mono" style="color:var(--accent);font-weight:700">' + esc(sub.code) + '</span> ' + esc(sub.name) + '</label></td>' +
+          '<td>' + esc(sub.level) + ' · ' + esc(sub.paper) + '</td>' +
+          '<td>' + esc(sub.diff) + '</td>' +
+          '<td><div style="display:flex;align-items:center;gap:8px;min-width:120px"><div class="bar-track" style="flex:1"><div class="bar-fill" style="width:' + sub.clarity + '%"></div></div><span class="mono" style="font-size:12px">' + sub.clarity + '%</span></div></td>' +
+          '<td><span class="badge ' + bcls + '">' + esc(sub.status) + '</span></td>' +
+          '<td><button type="button" class="btn btn-sm" data-drill-q="' + sub.qid + '">Drill Topic</button></td>' +
+          '</tr>';
+      });
+    });
+
+    var wrap = document.getElementById('topics-table-wrap');
+    wrap.innerHTML = '<div class="table-wrap card" style="padding:0"><table class="hub-tbl"><thead><tr>' +
+      '<th>Subtopic &amp; In-Scope</th><th>Paper</th><th>Difficulty</th><th>Clarity</th><th>Status</th><th>Action</th>' +
+      '</tr></thead><tbody>' + (rowsHtml || '<tr><td colspan="6" class="muted">No topics match Finding Strip filters.</td></tr>') + '</tbody></table></div>';
+
+    wrap.querySelectorAll('[data-indet="true"]').forEach(function (c) { c.indeterminate = true; });
+    wrap.querySelectorAll('[data-tunit]').forEach(function (c) {
+      c.addEventListener('change', function () {
+        var u = UNITS.find(function (x) { return x.id === c.dataset.tunit; });
+        u.subtopics.forEach(function (s) { s.inScope = c.checked; });
+        renderAll();
+      });
+    });
+    wrap.querySelectorAll('[data-ts]').forEach(function (c) {
+      c.addEventListener('change', function () {
+        var u = UNITS.find(function (x) { return x.id === c.dataset.tu; });
+        var sub = u.subtopics.find(function (s) { return s.code === c.dataset.ts; });
+        sub.inScope = c.checked;
+        renderAll();
+      });
+    });
+    wrap.querySelectorAll('[data-drill-q]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.activeQ = b.dataset.drillQ;
+        state.stimOverride = null;
+        setView('drill');
+      });
+    });
+  }
+
+  function highlightPy(line) {
+    if (line.indexOf('____') >= 0) return esc(line).replace('____', '<span class="tok-blank">____</span>');
+    return esc(line)
+      .replace(/\b(def|if|elif|else|return|while|for|in|not)\b/g, '<span class="tok-kw">$1</span>')
+      .replace(/\b(len|range|None)\b/g, '<span class="tok-fn">$1</span>')
+      .replace(/\b(\d+)\b/g, '<span class="tok-num">$1</span>');
+  }
+
+  function normPy(s) {
+    return s.trim().replace(/"/g, "'").replace(/\s*([=+\-*/<>(),:\[\]])\s*/g, '$1').replace(/\s+/g, ' ');
+  }
+
+  function renderTerminle() {
+    var pips = document.getElementById('term-pips');
+    pips.innerHTML = SNIPPETS.map(function (sn, i) {
+      var ts = state.termState[i];
+      var cls = 'pip' + (i === state.termIdx ? ' active' : '') + (ts.solved ? ' solved' : ts.failed ? ' failed' : '');
+      return '<button type="button" class="' + cls + '" data-p="' + i + '">' + (i + 1) + '</button>';
+    }).join('');
+    pips.querySelectorAll('[data-p]').forEach(function (b) {
+      b.addEventListener('click', function () { state.termIdx = Number(b.dataset.p); renderTerminle(); });
+    });
+
+    var sn = SNIPPETS[state.termIdx];
+    var ts = state.termState[state.termIdx];
+    var code = sn.code.map(function (l, idx) {
+      var ln = '<span style="color:#6b7280;margin-right:12px">' + (idx + 1) + '</span>';
+      return ln + (ts.solved && l.indexOf('____') >= 0 ? esc(l.replace('____', sn.ans[0])) : highlightPy(l));
+    }).join('\n');
+
+    var guesses = ts.guesses.map(function (g, idx) {
+      return '<div style="padding:7px 10px;border-radius:7px;background:var(--bad-soft);color:var(--bad);font-family:var(--mono);font-size:12.5px;margin-top:6px">Try ' + (idx + 1) + ': ' + esc(g) + '</div>';
+    }).join('');
+
+    document.getElementById('term-stage').innerHTML =
+      '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center">' +
+      '<div><span class="badge badge-accent">' + esc(sn.topic) + '</span> <strong style="margin-left:6px">' + esc(sn.prompt) + '</strong></div>' +
+      '<span class="mono" style="font-size:12.5px">Tries left: ' + ts.tries + '/3</span></div>' +
+      '<pre class="py-code"><code>' + code + '</code></pre>' +
+      '<form id="term-form" style="display:flex;flex-wrap:wrap;gap:8px">' +
+      '<label class="sr-only" for="term-in">Missing Python line</label>' +
+      '<input id="term-in" name="termIn" class="fs-control" style="flex:1;min-width:200px;font-family:var(--mono)" type="text" autocomplete="off" placeholder="Enter Python statement..." ' + (ts.solved || ts.failed ? 'disabled' : '') + '>' +
+      '<button type="submit" class="btn btn-primary" ' + (ts.solved || ts.failed ? 'disabled' : '') + '>Check</button>' +
+      '<button type="button" class="btn" id="term-hint" ' + (ts.hint >= 2 ? 'disabled' : '') + '>Hint (' + ts.hint + '/2)</button>' +
+      '</form>' +
+      (ts.solved ? '<div class="badge badge-good" style="margin-top:10px">Solved!</div>' : '') +
+      (ts.failed ? '<div class="badge badge-bad" style="margin-top:10px">Answer: ' + esc(sn.ans[0]) + '</div>' : '') +
+      (ts.hint > 0 ? '<div class="part-card" style="margin-top:10px"><strong>Hint:</strong> ' + esc(sn.hints[ts.hint - 1]) + '</div>' : '') +
+      guesses;
+
+    document.getElementById('term-form').addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (ts.solved || ts.failed) return;
+      var val = document.getElementById('term-in').value;
+      if (!val.trim()) return;
+      if (sn.ans.some(function (a) { return normPy(a) === normPy(val); })) {
+        ts.solved = true;
+        toast('Snippet ' + (state.termIdx + 1) + ' solved!');
+      } else {
+        ts.guesses.push(val.trim());
+        ts.tries--;
+        if (ts.tries <= 0) ts.failed = true;
+        else if (ts.hint < 2) ts.hint++;
+      }
+      renderHome();
+      renderTerminle();
+    });
+    document.getElementById('term-hint').addEventListener('click', function () {
+      if (ts.hint < 2) { ts.hint++; renderTerminle(); }
+    });
+  }
+
+  function renderAll() {
+    renderPopover();
+    renderHome();
+    renderDrill();
+    renderTopics();
+    renderTerminle();
+  }
+
+  // Init subject select
+  var subjSel = document.getElementById('fs-subject');
+  subjSel.innerHTML = '<option value="all">All Subjects (5)</option>' +
+    SUBJECTS.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + '</option>'; }).join('');
+
+  subjSel.addEventListener('change', function (e) { state.filters.subject = e.target.value; renderAll(); });
+  document.getElementById('fs-level').addEventListener('change', function (e) { state.filters.level = e.target.value; renderAll(); });
+  document.getElementById('fs-paper').addEventListener('change', function (e) { state.filters.paper = e.target.value; renderAll(); });
+  document.getElementById('fs-diff').addEventListener('change', function (e) { state.filters.diff = e.target.value; renderAll(); });
+  document.getElementById('fs-status').addEventListener('change', function (e) { state.filters.status = e.target.value; renderAll(); });
+  document.getElementById('fs-search').addEventListener('input', function (e) { state.filters.search = e.target.value; renderAll(); });
+
+  var popBtn = document.getElementById('units-pop-btn');
+  var popPanel = document.getElementById('units-popover');
+  popBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var open = popPanel.hidden;
+    popPanel.hidden = !open;
+    popBtn.setAttribute('aria-expanded', String(open));
+  });
+  document.addEventListener('click', function (e) {
+    if (!popPanel.hidden && !popPanel.contains(e.target) && e.target !== popBtn) {
+      popPanel.hidden = true;
+      popBtn.setAttribute('aria-expanded', 'false');
+    }
+  });
+
+  document.querySelectorAll('.nav-tab').forEach(function (b) {
+    b.addEventListener('click', function () { setView(b.dataset.view); });
+  });
+  document.getElementById('home-start-drill').addEventListener('click', function () { setView('drill'); });
+  document.getElementById('home-open-topics').addEventListener('click', function () { setView('topics'); });
+  document.getElementById('home-go-term').addEventListener('click', function () { setView('terminle'); });
+
+  document.getElementById('theme-toggle').addEventListener('click', function () {
     var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem('doom-draft2-theme', next); } catch (e) {}
-    syncTheme();
-  }
-  themeBtn.addEventListener('click', toggleTheme);
-  syncTheme();
-
-  var tabs = document.querySelectorAll('.tab[data-tab]');
-  var views = document.querySelectorAll('.view');
-  function setTab(t) {
-    tabs.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === t)); });
-    views.forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + t); });
-  }
-  tabs.forEach(function (b) { b.addEventListener('click', function () { setTab(b.dataset.tab); }); });
-  document.querySelectorAll('[data-jump]').forEach(function (el) {
-    el.addEventListener('click', function () {
-      if (el.dataset.case) loadCase(el.dataset.case);
-      setTab(el.dataset.jump);
-    });
+    document.getElementById('theme-label').textContent = next === 'dark' ? 'Dark' : 'Light';
   });
+  document.getElementById('theme-label').textContent = document.documentElement.dataset.theme === 'dark' ? 'Dark' : 'Light';
 
-  var CASES = {
-    econ: {
-      meta: 'May 2025 · TZ2 · Paper 2 · Q1 · 3.6 Fiscal Policy',
-      html: '<h3>Text A: Recovery and financing in Ghana</h3>' +
-        '<p><b>1.</b> Ghana, in West Africa, has an economic recovery centred on gold exports and urban services, which employ relatively few rural workers. Transport bottlenecks raise the cost of reaching markets.</p>' +
-        '<p><b>2.</b> Real GDP grew by 6.0% in 2025 as cocoa output recovered and CPI inflation eased, though high debt-servicing costs still crowd out capital spending.</p>' +
-        '<p><b>3.</b> The Ministry of Finance tightened discretionary current expenditure while proposing targeted subsidies for rural feeder roads and irrigation.</p>' +
-        '<table><thead><tr><th>Indicator</th><th>2023</th><th>2024</th><th>2025</th></tr></thead>' +
-        '<tbody><tr><td>Real GDP growth (%)</td><td>2.9</td><td>4.4</td><td>6.0</td></tr>' +
-        '<tr><td>CPI inflation (%)</td><td>23.2</td><td>18.4</td><td>11.5</td></tr>' +
-        '<tr><td>Fiscal balance (% GDP)</td><td>-4.8</td><td>-4.1</td><td>-3.2</td></tr>' +
-        '<tr><td>Public debt (% GDP)</td><td>84.9</td><td>78.2</td><td>73.0</td></tr></tbody></table>',
-      tag: 'Part (c) · Evaluate', marks: '[15 marks]',
-      prompt: 'Using information from Text A and your knowledge of economics, evaluate the view that supply-side infrastructure subsidies are preferable to contractionary fiscal policy for achieving sustainable economic development in Ghana.',
-      ms: [
-        'Distinguish economic growth (GDP 6.0%) from broader development (rural employment, market access).',
-        'Contractionary fiscal policy cools CPI (23.2% → 11.5%) and trims debt/GDP (84.9% → 73.0%).',
-        'Targeted rural subsidies shift LRAS right, lowering transport costs and crowding in private agriculture.',
-        'AO4 synthesis: short-run fiscal discipline paired with ring-fenced capital investment avoids debt spiral.'
-      ]
-    },
-    bm: {
-      meta: 'May 2024 · TZ0 · Paper 1 · Q2 · 3.5 Ratio Analysis',
-      html: '<h3>## Kestrel Electric Cycles — Urban Fleet Leasing</h3>' +
-        '<p><b>01.</b> Kestrel Electric Cycles (KEC) produces cargo e-bikes in Bristol and expanded into B2B courier leasing across Amsterdam and Lyon.</p>' +
-        '<p><b>02.</b> Revenue rose 38% over two years, yet working capital tightened due to 60-day corporate receivables against upfront battery invoices.</p>' +
-        '<table><thead><tr><th>Extract ($m)</th><th>2022</th><th>2023</th><th>2024</th></tr></thead>' +
-        '<tbody><tr><td>Sales revenue</td><td>14.2</td><td>17.0</td><td>19.6</td></tr>' +
-        '<tr><td>Gross margin (%)</td><td>41.0</td><td>37.5</td><td>34.8</td></tr>' +
-        '<tr><td>Current ratio</td><td>1.8 : 1</td><td>1.3 : 1</td><td>0.95 : 1</td></tr>' +
-        '<tr><td>Gearing (%)</td><td>28.0</td><td>41.5</td><td>54.2</td></tr></tbody></table>',
-      tag: 'Part (b) · Recommend', marks: '[10 marks]',
-      prompt: 'Using the financial extract, recommend whether KEC should finance fleet expansion via a bank loan or a sale-and-leaseback of its Bristol warehouse.',
-      ms: [
-        'Diagnose liquidity strain (current ratio 0.95 < 1) and high leverage (gearing 54.2%).',
-        'Bank loan keeps asset ownership but pushes gearing higher and adds fixed interest charges.',
-        'Sale-and-leaseback raises immediate liquidity without adding debt, at the cost of long-term rent.',
-        'Recommend sale-and-leaseback to stabilize current ratio above 1.2 without breaching debt covenants.'
-      ]
-    }
-  };
-  function loadCase(key) {
-    var c = CASES[key];
-    document.querySelectorAll('.seg button[data-case]').forEach(function (b) { b.classList.toggle('active', b.dataset.case === key); });
-    document.getElementById('drillMeta').textContent = c.meta;
-    document.getElementById('drillStimulus').innerHTML = c.html;
-    document.getElementById('partTag').textContent = c.tag;
-    document.getElementById('partMarks').textContent = c.marks;
-    document.getElementById('partPrompt').textContent = c.prompt;
-    document.getElementById('msList').innerHTML = c.ms.map(function (m) { return '<li>' + m + '</li>'; }).join('');
-    document.getElementById('msPanel').classList.remove('open');
-    document.getElementById('clsNote').textContent = '';
-    document.querySelectorAll('.cls').forEach(function (b) { b.classList.remove('picked'); });
-  }
-  document.querySelectorAll('.seg button[data-case]').forEach(function (b) {
-    b.addEventListener('click', function () { loadCase(b.dataset.case); });
+  document.getElementById('reveal-ms-btn').addEventListener('click', function () {
+    state.revealed[state.activeQ] = !state.revealed[state.activeQ];
+    renderDrill();
   });
-  loadCase('econ');
+  document.getElementById('ai-shuffle-btn').addEventListener('click', function () {
+    state.variant[state.activeQ] = !state.variant[state.activeQ];
+    toast(state.variant[state.activeQ] ? 'AI Shuffle mutated variant enabled' : 'Original question restored');
+    renderDrill();
+  });
+  document.getElementById('working-pad').addEventListener('input', function (e) { state.workingPad = e.target.value; });
 
-  function toggleReveal() { document.getElementById('msPanel').classList.toggle('open'); }
-  document.getElementById('revealBtn').addEventListener('click', toggleReveal);
-
-  function pickCls(name) {
-    document.querySelectorAll('.cls').forEach(function (b) { b.classList.toggle('picked', b.dataset.cls === name); });
-    document.getElementById('clsNote').textContent = 'Classified as "' + name + '" · Clarity & retest queue updated.';
-  }
-  document.querySelectorAll('.cls').forEach(function (b) { b.addEventListener('click', function () { pickCls(b.dataset.cls); }); });
-
-  var TOPICS = {
-    econ: [
-      { unit: 'Unit 2 · Microeconomics', rows: [['2.1', 'Demand & determinants', 84, false], ['2.5', 'Elasticities', 76, false], ['2.8', 'Welfare loss', 48, true], ['2.11', 'Market power', 61, true]] },
-      { unit: 'Unit 3 · Macroeconomics', rows: [['3.2', 'AD / AS gaps', 79, false], ['3.6', 'Fiscal policy', 54, false]] },
-      { unit: 'Unit 4 · Global Economy', rows: [['4.2', 'Trade protection', 88, false], ['4.5', 'Exchange rates', 63, false]] }
-    ],
-    bm: [
-      { unit: 'Unit 1 · Organization', rows: [['1.3', 'Objectives & ethics', 82, false], ['1.6', 'Multinationals', 71, false]] },
-      { unit: 'Unit 3 · Finance', rows: [['3.4', 'Final accounts', 59, true], ['3.5', 'Ratio analysis', 68, false], ['3.7', 'Cash flow', 74, false]] },
-      { unit: 'Unit 5 · Operations', rows: [['5.4', 'Lean production', 85, false]] }
-    ]
-  };
-  function renderTopics(subj) {
-    document.querySelectorAll('.seg button[data-subj]').forEach(function (b) { b.classList.toggle('active', b.dataset.subj === subj); });
-    var html = TOPICS[subj].map(function (u) {
-      var rows = u.rows.map(function (r) {
-        var weak = r[2] < 65;
-        return '<button class="topic-row" type="button" data-go-drill="1">' +
-          '<span class="code-tag">' + r[0] + '</span>' +
-          '<span style="flex:1;font-weight:550">' + r[1] + (r[3] ? ' <span class="badge">HL</span>' : '') + '</span>' +
-          '<div class="bar-wrap ' + (weak ? 'weak' : '') + '"><i style="width:' + r[2] + '%"></i></div>' +
-          '<span class="badge ' + (weak ? 'weak' : '') + '">' + r[2] + '%</span>' +
-          '</button>';
-      }).join('');
-      return '<div class="card topic-unit"><div class="topic-unit-head"><span class="label">' + u.unit + '</span></div>' + rows + '</div>';
-    }).join('');
-    var body = document.getElementById('topicsBody');
-    body.innerHTML = html;
-    body.querySelectorAll('[data-go-drill]').forEach(function (b) { b.addEventListener('click', function () { setTab('drill'); }); });
-  }
-  document.querySelectorAll('.seg button[data-subj]').forEach(function (b) { b.addEventListener('click', function () { renderTopics(b.dataset.subj); }); });
-  renderTopics('econ');
-
-  var SNIPS = [
-    { code: 'B2.2 · List slicing', src: 'nums = [2, 4, 6, 8]\nview = nums[1:]\nview[0] = 9\nprint(nums[1] + view[-1])', ans: '12', seed: ['14'], hints: ['Slice creates shallow copy [4, 6, 8].', 'nums[1] remains 4; view[-1] is 8.', '4 + 8 = 12.'] },
-    { code: 'B2.4 · Recursion trace', src: 'def odd_prod(n):\n    return 1 if n <= 1 else n * odd_prod(n - 2)\nprint(odd_prod(5))', ans: '15', seed: ['12'], hints: ['5 * odd_prod(3)', '3 * odd_prod(1) → 1', '5 * 3 * 1 = 15.'] },
-    { code: 'B2.3 · Dict .get()', src: 'counts = {"a": 1}\ncounts["b"] = counts.get("c", 3)\nprint(len(counts), counts["b"])', ans: '2 3', seed: ['3 3'], hints: ['.get() does not mutate dict.', 'Keys: "a" and "b".', 'Format: 2 3'] },
-    { code: 'B3.1 · Class attr', src: 'class Node:\n    tag = "X"\na, b = Node(), Node()\na.tag = "Y"\nprint(b.tag, a.tag)', ans: 'X Y', seed: ['Y Y'], hints: ['a.tag shadows Node.tag on instance a.', 'b.tag still reads Node.tag.', 'Output: X Y'] },
-    { code: 'B2.5 · Exceptions', src: 'items = [10, 20]\ntry:\n    print(items[2])\nexcept IndexError:\n    print("IndexError")', ans: 'IndexError', seed: ['ValueError'], hints: ['Index 2 out of bounds for length 2.', 'Except clause catches IndexError.', 'Prints exact exception name.'] }
-  ];
-  var activeSnip = 0, hintLvl = 0, guesses = SNIPS[0].seed.slice();
-  function score(g, t) {
-    var out = [], used = {};
-    for (var i = 0; i < t.length; i++) if (g[i] === t[i]) { out[i] = 'hit'; used[i] = true; }
-    for (var j = 0; j < t.length; j++) {
-      if (out[j]) continue;
-      var found = -1;
-      for (var k = 0; k < t.length; k++) if (!used[k] && t[k] === (g[j] || ' ')) { found = k; break; }
-      if (found >= 0) { out[j] = 'near'; used[found] = true; } else out[j] = 'miss';
-    }
-    return out;
-  }
-  function renderTerminle() {
-    document.getElementById('snipBar').innerHTML = SNIPS.map(function (s, i) {
-      return '<button class="pill-btn ' + (i === activeSnip ? 'primary' : '') + '" type="button" data-s="' + i + '">#' + (i + 1) + ' ' + s.code.split(' ')[0] + '</button>';
-    }).join('');
-    document.querySelectorAll('#snipBar button').forEach(function (b) {
-      b.addEventListener('click', function () {
-        activeSnip = Number(b.dataset.s); hintLvl = 0; guesses = SNIPS[activeSnip].seed.slice(); renderTerminle();
+  document.querySelectorAll('[data-dtab]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      state.dtab = b.dataset.dtab;
+      document.querySelectorAll('[data-dtab]').forEach(function (x) {
+        x.setAttribute('aria-selected', String(x.dataset.dtab === state.dtab));
       });
+      document.getElementById('dtab-answer').hidden = state.dtab !== 'answer';
+      document.getElementById('dtab-resources').hidden = state.dtab !== 'resources';
     });
-    var s = SNIPS[activeSnip];
-    document.getElementById('snipMeta').textContent = s.code + ' · ' + s.ans.length + ' characters';
-    document.getElementById('snipCode').textContent = s.src;
-    document.getElementById('tileGrid').innerHTML = guesses.map(function (g) {
-      var sc = score(g, s.ans), c = '';
-      for (var i = 0; i < s.ans.length; i++) c += '<span class="tile ' + sc[i] + '">' + (g[i] === ' ' ? '␣' : (g[i] || '')) + '</span>';
-      return '<div class="t-row">' + c + '</div>';
-    }).join('');
-    document.getElementById('hintBox').innerHTML = hintLvl ? s.hints.slice(0, hintLvl).map(function (h, i) { return '<div><b>Hint ' + (i + 1) + ':</b> ' + h + '</div>'; }).join('') : '<span class="label">Use Trace Hint for step-by-step state.</span>';
-  }
-  renderTerminle();
-  document.getElementById('guessForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var inp = document.getElementById('guessInput');
-    if (!inp.value.trim()) return;
-    guesses.push(inp.value.trim()); inp.value = ''; renderTerminle();
   });
-  document.getElementById('hintBtn').addEventListener('click', function () { if (hintLvl < 3) hintLvl++; renderTerminle(); });
+
+  document.getElementById('term-share-btn').addEventListener('click', function () {
+    var solved = state.termState.filter(function (t) { return t.solved; }).length;
+    var summary = 'RevisionHub CS Terminle ' + solved + '/5 | ' + state.termState.map(function (t, i) {
+      return (i + 1) + ':' + (t.solved ? '[OK]' : t.failed ? '[X]' : '[.]');
+    }).join(' ');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(summary).catch(function () {});
+    toast('Copied: ' + summary);
+  });
 
   document.addEventListener('keydown', function (e) {
-    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-    if (e.key === 'd' || e.key === 'D') toggleTheme();
-    if (e.key === 'r' || e.key === 'R') toggleReveal();
-    var m = { '1': 'Got it', '2': 'Careless', '3': 'Concept gap', '4': 'Command term', '5': 'No clue' };
-    if (m[e.key]) pickCls(m[e.key]);
+    var tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    if ((e.key === 'r' || e.key === 'R') && state.view === 'drill') {
+      e.preventDefault();
+      state.revealed[state.activeQ] = !state.revealed[state.activeQ];
+      renderDrill();
+    }
   });
+
+  renderAll();
 })();
 </script>
 </body>
