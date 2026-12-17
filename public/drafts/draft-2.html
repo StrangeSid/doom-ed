@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Vercel Geist / Linear · Crisp Minimal App — doom-ed</title>
+<title>7-Day Clarity Graph · Draft 3 Centerpiece Look — doom-ed</title>
 <script>
 (function () {
   try {
@@ -16,1565 +16,2235 @@
 <style>
   :root {
     color-scheme: light;
-    --bg: #ffffff;
+    --bg: #f8faf8;
     --surface: #ffffff;
-    --hover: #fafafa;
-    --border: #eaeaea;
-    --border-strong: #d4d4d4;
-    --ink: #171717;
-    --muted: #666666;
-    --accent: #0070f3;
-    --accent-soft: rgba(0, 112, 243, 0.08);
-    --btn-primary-bg: #171717;
-    --btn-primary-ink: #ffffff;
-    --btn-primary-hover: #333333;
-    --good: #0070f3;
-    --good-soft: rgba(0, 112, 243, 0.09);
+    --surface-hover: #eff4f1;
+    --border: #e2e8e4;
+    --border-strong: #c7d3cc;
+    --ink: #18201c;
+    --ink-2: #334039;
+    --muted: #5a6860;
+    --accent: #0f766e;
+    --accent-hover: #0d5e58;
+    --accent-soft: #e6f4f2;
+    --accent-ink: #ffffff;
+    --good: #0f766e;
+    --good-soft: #e6f4f2;
     --warn: #b45309;
-    --warn-soft: #fffbeb;
-    --bad: #e00;
-    --bad-soft: rgba(238, 0, 0, 0.08);
-    --code-bg: #fafafa;
-    --tok-kw: #0070f3;
-    --tok-str: #0d9488;
-    --tok-num: #7c3aed;
-    --tok-fn: #171717;
-    --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    --warn-soft: #fef3c7;
+    --danger: #b91c1c;
+    --danger-soft: #fee2e2;
+    --info: #0369a1;
+    --code-bg: #f4f7f5;
+    --tok-kw: #0f766e;
+    --tok-str: #15803d;
+    --tok-num: #b45309;
+    --tok-bi: #0369a1;
+    --tok-cmt: #5a6860;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --shadow-card: 0 4px 20px rgba(24, 32, 28, 0.05);
+    --shadow-drawer: -12px 0 32px rgba(24, 32, 28, 0.14);
+    --radius: 10px;
   }
 
   [data-theme="dark"] {
     color-scheme: dark;
-    --bg: #0a0a0a;
-    --surface: #111111;
-    --hover: #141414;
-    --border: #262626;
-    --border-strong: #3a3a3a;
-    --ink: #ededed;
-    --muted: #888888;
-    --accent: #3291ff;
-    --accent-soft: rgba(50, 145, 255, 0.12);
-    --btn-primary-bg: #ffffff;
-    --btn-primary-ink: #0a0a0a;
-    --btn-primary-hover: #e5e5e5;
-    --good: #3291ff;
-    --good-soft: rgba(50, 145, 255, 0.12);
-    --warn: #f5a623;
-    --warn-soft: rgba(245, 166, 35, 0.12);
-    --bad: #ff4d4d;
-    --bad-soft: rgba(255, 77, 77, 0.12);
-    --code-bg: #111111;
-    --tok-kw: #3291ff;
-    --tok-str: #50e3c2;
-    --tok-num: #f5a623;
-    --tok-fn: #ededed;
+    --bg: #101513;
+    --surface: #171e1a;
+    --surface-hover: #1f2924;
+    --border: #27322c;
+    --border-strong: #37473f;
+    --ink: #eef3f0;
+    --ink-2: #cedad3;
+    --muted: #98a89f;
+    --accent: #2dd4bf;
+    --accent-hover: #5eead4;
+    --accent-soft: rgba(45, 212, 191, 0.12);
+    --accent-ink: #081512;
+    --good: #2dd4bf;
+    --good-soft: rgba(45, 212, 191, 0.14);
+    --warn: #fbbf24;
+    --warn-soft: rgba(251, 191, 36, 0.14);
+    --danger: #f87171;
+    --danger-soft: rgba(248, 113, 113, 0.14);
+    --info: #7dd3fc;
+    --code-bg: #121915;
+    --tok-kw: #2dd4bf;
+    --tok-str: #4ade80;
+    --tok-num: #fbbf24;
+    --tok-bi: #7dd3fc;
+    --tok-cmt: #98a89f;
+    --shadow-card: 0 8px 28px rgba(0, 0, 0, 0.35);
+    --shadow-drawer: -12px 0 36px rgba(0, 0, 0, 0.55);
   }
 
   *, *::before, *::after { box-sizing: border-box; }
-  html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: clip; }
+  html { -webkit-text-size-adjust: 100%; }
+
   body {
+    margin: 0;
     background: var(--bg);
     color: var(--ink);
     font-family: var(--sans);
-    font-size: clamp(14px, 0.9rem + 0.1vw, 15px);
-    line-height: 1.55;
+    font-size: clamp(0.9375rem, 0.9rem + 0.15vw, 1rem);
+    line-height: 1.6;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
+    overflow-x: clip;
   }
 
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .skip-link {
+    position: absolute;
+    left: -9999px;
+    top: 8px;
+    z-index: 1000;
+    background: var(--accent);
+    color: var(--accent-ink);
+    padding: 10px 16px;
+    border-radius: var(--radius);
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .skip-link:focus { left: 12px; }
+
   a { color: inherit; text-decoration: none; }
-  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
-  input, select, textarea { font: inherit; color: inherit; }
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
 
   :focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
-    border-radius: 6px;
   }
 
-  .sr-only {
-    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
-    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  .ico {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after {
-      animation-duration: 0.001ms !important;
-      animation-iteration-count: 1 !important;
-      transition-duration: 0.001ms !important;
-    }
-  }
-
-  .ico { width: 15px; height: 15px; flex-shrink: 0; display: inline-block; }
-
-  /* Slim 52px Navbar */
-  .navbar {
+  /* Clean Topbar */
+  .topbar {
     position: sticky;
     top: 0;
-    z-index: 30;
-    background: color-mix(in srgb, var(--bg) 90%, transparent);
-    backdrop-filter: blur(12px);
+    z-index: 40;
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(10px);
     border-bottom: 1px solid var(--border);
   }
-  .navbar-inner {
-    max-width: 1040px;
-    min-height: 52px;
+
+  .topbar-inner {
+    max-width: 1080px;
     margin: 0 auto;
-    padding: 4px 20px;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    flex-wrap: wrap;
-  }
-  .back-link {
-    min-height: 44px;
-    padding: 0 8px;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 13px;
-    color: var(--muted);
-    border-radius: 6px;
-    white-space: nowrap;
-  }
-  .back-link:hover { color: var(--ink); background: var(--hover); }
-  .slash { color: var(--border-strong); user-select: none; font-weight: 300; }
-  .brand {
-    font-size: 13.5px;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    white-space: nowrap;
-  }
-
-  .nav-tabs {
-    display: flex;
-    align-items: center;
-    gap: 2px;
-    margin-left: 8px;
-  }
-  .nav-btn {
-    min-height: 44px;
-    padding: 0 11px;
-    font-size: 13.5px;
-    font-weight: 500;
-    color: var(--muted);
-    border-radius: 6px;
-    display: inline-flex;
-    align-items: center;
-    white-space: nowrap;
-    transition: color 0.12s ease, background-color 0.12s ease;
-  }
-  .nav-btn:hover { color: var(--ink); background: var(--hover); }
-  .nav-btn[aria-current="page"] { color: var(--ink); font-weight: 600; }
-
-  .nav-right {
-    margin-left: auto;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .cmd-btn {
-    min-height: 44px;
-    padding: 0 10px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--surface);
-    font-size: 12.5px;
-    color: var(--muted);
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    white-space: nowrap;
-  }
-  .cmd-btn:hover { border-color: var(--border-strong); color: var(--ink); }
-  .cmd-kbd {
-    font-family: var(--mono);
-    font-size: 11px;
-    padding: 1px 5px;
-    border-radius: 4px;
-    border: 1px solid var(--border);
-    color: var(--muted);
-  }
-  .icon-btn {
-    min-height: 44px;
-    min-width: 44px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--surface);
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    color: var(--muted);
-  }
-  .icon-btn:hover { border-color: var(--border-strong); color: var(--ink); }
-
-  @media (max-width: 680px) {
-    .navbar-inner { padding: 4px 12px; gap: 6px; }
-    .nav-tabs { order: 3; width: 100%; margin-left: 0; border-top: 1px solid var(--border); padding-top: 4px; }
-    .nav-btn { flex: 1; justify-content: center; padding: 0 6px; font-size: 13px; }
-  }
-
-  /* Main Container */
-  .main-wrap { padding: 44px 20px 80px; }
-  @media (max-width: 600px) { .main-wrap { padding: 28px 14px 64px; } }
-  .view { display: none; }
-  .view.active { display: block; }
-  .container-820 { max-width: 820px; margin: 0 auto; }
-
-  h1 {
-    margin: 0;
-    font-size: clamp(22px, 2.5vw, 26px);
-    font-weight: 600;
-    letter-spacing: -0.025em;
-    line-height: 1.25;
-  }
-  h2 {
-    margin: 0;
-    font-size: clamp(16px, 1.6vw, 18px);
-    font-weight: 600;
-    letter-spacing: -0.015em;
-  }
-  .muted-sub {
-    margin: 4px 0 0;
-    color: var(--muted);
-    font-weight: 400;
-    font-size: 14px;
-  }
-
-  .btn-primary {
-    min-height: 44px;
-    padding: 0 18px;
-    border-radius: 6px;
-    background: var(--btn-primary-bg);
-    color: var(--btn-primary-ink);
-    font-size: 13.5px;
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    white-space: nowrap;
-    transition: background-color 0.12s ease;
-  }
-  .btn-primary:hover { background: var(--btn-primary-hover); }
-  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
-
-  .btn-geist {
-    min-height: 44px;
-    padding: 0 14px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    font-size: 13.5px;
-    font-weight: 500;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 7px;
-    white-space: nowrap;
-  }
-  .btn-geist:hover { border-color: var(--border-strong); background: var(--hover); }
-  .btn-geist[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
-  .btn-geist:disabled { opacity: 0.45; cursor: not-allowed; }
-
-  .tag {
-    display: inline-flex;
-    align-items: center;
-    padding: 2px 8px;
-    border-radius: 5px;
-    font-size: 12px;
-    font-weight: 500;
-    border: 1px solid var(--border);
-    color: var(--muted);
-    white-space: nowrap;
-  }
-  .tag.accent { border-color: transparent; background: var(--accent-soft); color: var(--accent); }
-  .tag.warn { border-color: transparent; background: var(--warn-soft); color: var(--warn); }
-  .tag.bad { border-color: transparent; background: var(--bad-soft); color: var(--bad); }
-
-  /* HOME: Action Strip + Borderless Linear List + Quiet Disclosure */
-  .action-strip {
+    padding: 0 20px;
+    min-height: 54px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 16px;
     flex-wrap: wrap;
-    padding-bottom: 28px;
-    border-bottom: 1px solid var(--border);
   }
 
-  .linear-list {
-    list-style: none;
-    margin: 32px 0 0;
-    padding: 0;
-    border-top: 1px solid var(--border);
+  .topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
   }
-  .linear-row {
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 0.875rem;
+    color: var(--muted);
+    border-radius: 8px;
+    white-space: nowrap;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+  .back-link:hover {
+    color: var(--ink);
+    background: var(--surface-hover);
+  }
+
+  .brand-sep { color: var(--border-strong); user-select: none; }
+
+  .brand-name {
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .main-nav {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .nav-tab {
+    min-height: 44px;
+    padding: 0 13px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.875rem;
+    font-weight: 500;
+    border-radius: 8px;
+    white-space: nowrap;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+  .nav-tab:hover {
+    color: var(--ink);
+    background: var(--surface-hover);
+  }
+  .nav-tab[aria-selected="true"] {
+    color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+
+  .theme-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 10px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    border-radius: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    white-space: nowrap;
+    transition: color 0.15s ease, border-color 0.15s ease;
+  }
+  .theme-btn:hover {
+    color: var(--ink);
+    border-color: var(--border-strong);
+  }
+
+  /* Page Shell */
+  .page-shell {
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 20px 72px;
+  }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  h1, h2, h3 {
+    margin: 0;
+    font-weight: 700;
+    letter-spacing: -0.024em;
+    line-height: 1.2;
+  }
+
+  .micro-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .btn {
+    min-height: 44px;
+    padding: 0 18px;
+    border-radius: var(--radius);
+    border: 1px solid transparent;
+    background: transparent;
+    font-size: 0.9rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .btn-sm {
+    min-height: 44px;
+    padding: 0 12px;
+    font-size: 0.8125rem;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+  .btn-quiet {
+    color: var(--muted);
+    padding: 0 10px;
+    font-weight: 500;
+  }
+  .btn-quiet:hover {
+    color: var(--ink);
+    background: var(--surface-hover);
+  }
+  .btn-outline {
+    border-color: var(--border-strong);
+    color: var(--ink-2);
+    background: transparent;
+  }
+  .btn-outline:hover {
+    background: var(--surface-hover);
+    border-color: var(--ink-2);
+  }
+
+  /* HOME: 740px Centered Today's Mix Centerpiece + Inline 7-Day Clarity Graph */
+  .home-measure {
+    max-width: 740px;
+    margin: 0 auto;
+    padding-top: clamp(32px, 5vw, 56px);
+  }
+
+  .centerpiece-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: clamp(22px, 4vw, 32px);
+    box-shadow: var(--shadow-card);
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(220px, 0.85fr);
+    gap: 28px;
+    align-items: center;
+  }
+
+  .mix-eyebrow {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+
+  .mix-title {
+    font-size: clamp(1.35rem, 1.15rem + 0.9vw, 1.75rem);
+    color: var(--ink);
+  }
+
+  .mix-sub {
+    margin: 8px 0 0;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+
+  .mix-dots {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 18px 0 22px;
+  }
+
+  .mix-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 2px solid var(--border-strong);
+    background: transparent;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .mix-dot.done {
+    background: var(--accent);
+    border-color: var(--accent);
+  }
+
+  .mix-dots-label {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-left: 4px;
+  }
+
+  .clarity-panel {
+    padding: 14px 16px;
+    border-radius: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+  }
+
+  .clarity-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .clarity-stat {
+    font-family: var(--mono);
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .clarity-svg {
     width: 100%;
-    min-height: 54px;
-    padding: 12px 10px;
+    height: auto;
+    display: block;
+    overflow: visible;
+  }
+
+  .clarity-days {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 4px;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+  }
+
+  .subject-chips {
+    margin-top: 18px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .subj-chip {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 99px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 0.85rem;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: border-color 0.14s ease, background-color 0.14s ease, color 0.14s ease;
+  }
+  .subj-chip:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+
+  .subj-chip-pct {
+    font-family: var(--mono);
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+
+  .terminle-quiet-row {
+    margin-top: 16px;
+    width: 100%;
+    min-height: 52px;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: var(--surface);
+    text-align: left;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    border-bottom: 1px solid var(--border);
-    text-align: left;
-    transition: background-color 0.1s ease;
+    transition: background-color 0.14s ease, border-color 0.14s ease;
   }
-  .linear-row:hover { background: var(--hover); }
-  .linear-name {
-    font-size: 14.5px;
-    font-weight: 500;
+  .terminle-quiet-row:hover {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+  }
+
+  .review-main {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .review-code {
+    font-weight: 600;
+    font-size: 0.94rem;
     color: var(--ink);
   }
-  .linear-right {
-    display: flex;
-    align-items: center;
-    gap: 16px;
-    font-size: 13px;
+
+  .review-desc {
+    font-size: 0.84rem;
     color: var(--muted);
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
-  .row-drill-cue {
-    color: var(--accent);
-    font-weight: 500;
-    opacity: 0;
-    transition: opacity 0.12s ease;
-  }
-  .linear-row:hover .row-drill-cue,
-  .linear-row:focus-visible .row-drill-cue { opacity: 1; }
-  @media (hover: none) { .row-drill-cue { opacity: 1; } }
 
-  .retest-details {
-    margin-top: 32px;
-  }
-  .retest-details summary {
-    min-height: 44px;
-    padding: 8px 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    cursor: pointer;
-    list-style: none;
-    font-size: 13.5px;
+  .review-meta {
+    font-family: var(--mono);
+    font-size: 0.78rem;
     color: var(--muted);
-    border-radius: 6px;
-  }
-  .retest-details summary::-webkit-details-marker { display: none; }
-  .retest-details summary:hover { background: var(--hover); color: var(--ink); }
-  .retest-list {
-    margin-top: 4px;
-    border-top: 1px solid var(--border);
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
-  /* DRILL */
-  .drill-header-bar {
+  /* DRILL VIEW (Draft 4 Split-Pane Architecture) */
+  .drill-wrap { padding-top: 28px; }
+
+  .drill-toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
     flex-wrap: wrap;
-    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 28px;
   }
-  .q-seg {
+
+  .seg-row {
     display: flex;
+    align-items: center;
     gap: 4px;
     flex-wrap: wrap;
   }
-  .q-seg-btn {
+
+  .seg-btn {
     min-height: 44px;
-    padding: 0 11px;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 500;
+    padding: 0 12px;
+    border: 0;
+    background: transparent;
     color: var(--muted);
-    border: 1px solid transparent;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-  .q-seg-btn:hover { background: var(--hover); color: var(--ink); }
-  .q-seg-btn[aria-pressed="true"] {
-    border-color: var(--border-strong);
-    background: var(--surface);
-    color: var(--ink);
-  }
-
-  .geist-panel {
-    border: 1px solid var(--border);
     border-radius: 8px;
-    background: var(--surface);
-    padding: 24px;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
   }
-  @media (max-width: 600px) { .geist-panel { padding: 16px; } }
+  .seg-btn:hover {
+    color: var(--ink);
+    background: var(--surface-hover);
+  }
+  .seg-btn[aria-selected="true"] {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
 
-  .stim-box {
-    margin-top: 20px;
-    padding: 16px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    background: var(--hover);
-    font-size: 14px;
+  .drill-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 40px;
+    align-items: start;
   }
-  .table-wrap { overflow-x: auto; max-width: 100%; margin-top: 10px; }
-  .data-tbl {
+  .drill-layout.stimulus-collapsed {
+    grid-template-columns: minmax(0, 680px);
+    justify-content: center;
+  }
+
+  .reading-pane {
+    max-width: 65ch;
+    min-width: 0;
+  }
+  .reading-pane[hidden] { display: none; }
+
+  .case-title {
+    font-size: clamp(1.25rem, 1.08rem + 0.65vw, 1.6rem);
+    margin: 8px 0 16px;
+  }
+
+  .stimulus-prose {
+    color: var(--ink-2);
+    font-size: 0.95rem;
+    line-height: 1.72;
+  }
+  .stimulus-prose p { margin: 0 0 14px; }
+
+  .table-scroll {
+    overflow-x: auto;
+    max-width: 100%;
+    margin: 18px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .data-table {
     width: 100%;
     border-collapse: collapse;
-    font-size: 12.5px;
-    background: var(--surface);
-    border: 1px solid var(--border);
+    font-size: 0.85rem;
   }
-  .data-tbl th, .data-tbl td {
-    padding: 8px 10px;
+  .data-table th, .data-table td {
+    padding: 9px 10px;
     border-bottom: 1px solid var(--border);
     text-align: left;
     white-space: nowrap;
   }
-  .data-tbl th { color: var(--muted); font-weight: 500; }
+  .data-table tr:last-child td { border-bottom: 0; }
+  .data-table th {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .data-table td.num, .data-table th.num {
+    text-align: right;
+    font-family: var(--mono);
+  }
 
   .diagram-box {
-    margin-top: 10px;
-    padding: 12px;
+    margin: 16px 0;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
     background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    display: flex;
-    justify-content: center;
   }
-  .diagram-box svg { max-width: 100%; height: auto; }
-
-  .parts-stack { margin-top: 24px; display: flex; flex-direction: column; gap: 18px; }
-  .ans-input {
+  .diagram-box svg {
     width: 100%;
-    min-height: 76px;
-    padding: 10px 12px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: var(--bg);
-    resize: vertical;
-    font-size: 13.5px;
+    height: auto;
+    max-width: 100%;
+    display: block;
   }
-  .ans-input:focus { border-color: var(--ink); outline: none; }
 
-  .progressive-box {
-    margin-top: 24px;
+  .work-pane {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .meta-line {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .shuffle-box {
+    padding: 14px 16px;
+    border-left: 2px solid var(--accent);
+    background: var(--surface-hover);
+    border-radius: 0 var(--radius) var(--radius) 0;
+  }
+  .shuffle-box[hidden] { display: none; }
+
+  .part-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .part-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    font-size: 0.875rem;
+    font-weight: 600;
+  }
+  .part-marks {
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .part-prompt {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--ink-2);
+  }
+
+  .answer-input {
+    width: 100%;
+    min-height: 82px;
+    padding: 10px 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    resize: vertical;
+    line-height: 1.55;
+    transition: border-color 0.15s ease;
+  }
+  .answer-input:focus { border-color: var(--accent); }
+
+  .drill-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .reveal-area[hidden] { display: none; }
+  .reveal-area {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
     padding-top: 20px;
     border-top: 1px solid var(--border);
   }
-  .cls-strip {
+
+  .ms-box {
+    padding-left: 16px;
+    border-left: 2px solid var(--good);
+  }
+  .ms-box ul {
+    margin: 8px 0 0;
+    padding-left: 18px;
     display: flex;
-    flex-wrap: wrap;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--ink-2);
+    font-size: 0.9rem;
+  }
+
+  .cls-grid {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: 8px;
     margin-top: 10px;
   }
-  .cls-btn {
-    min-height: 44px;
-    padding: 0 13px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    font-size: 13px;
-    font-weight: 500;
-  }
-  .cls-btn:hover { background: var(--hover); border-color: var(--border-strong); }
-  .cls-btn[aria-pressed="true"] {
-    background: var(--btn-primary-bg);
-    color: var(--btn-primary-ink);
-    border-color: var(--btn-primary-bg);
-  }
 
-  .res-details {
-    margin-top: 20px;
-    border-top: 1px solid var(--border);
-    padding-top: 12px;
-  }
-  .res-details summary {
-    min-height: 44px;
+  .cls-btn {
+    min-height: 48px;
+    padding: 8px 6px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius);
+    background: transparent;
     display: flex;
+    flex-direction: column;
     align-items: center;
-    justify-content: space-between;
-    cursor: pointer;
-    font-size: 13.5px;
+    justify-content: center;
+    gap: 2px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    transition: background-color 0.15s ease, border-color 0.15s ease;
+  }
+  .cls-btn:hover {
+    background: var(--surface-hover);
+    border-color: var(--ink-2);
+  }
+  .cls-btn[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .cls-int {
+    font-family: var(--mono);
+    font-size: 0.72rem;
     font-weight: 500;
     color: var(--muted);
   }
 
-  /* TOPICS */
-  .topics-bar {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 14px;
-    flex-wrap: wrap;
-    margin-bottom: 24px;
+  /* TOPICS VIEW */
+  .topics-measure {
+    max-width: 720px;
+    margin: 0 auto;
+    padding-top: 32px;
   }
-  .filter-row {
+
+  .topics-header {
     display: flex;
-    gap: 8px;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
     flex-wrap: wrap;
     margin-bottom: 20px;
   }
-  .field {
-    min-height: 44px;
-    padding: 8px 12px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    font-size: 13.5px;
-    min-width: 0;
-  }
-  .field:focus { border-color: var(--ink); outline: none; }
 
-  .unit-block {
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    margin-bottom: 16px;
-    overflow: hidden;
-  }
-  .unit-head {
-    padding: 8px 14px;
-    background: var(--hover);
-    border-bottom: 1px solid var(--border);
+  .topics-controls {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 16px 0 28px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
   }
-  .chk-row {
+
+  .text-input {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-strong);
+    background: var(--surface);
+    color: var(--ink);
+    min-width: 200px;
+  }
+
+  .unit-group { margin-bottom: 32px; }
+
+  .unit-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 4px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .check-label {
     display: inline-flex;
     align-items: center;
-    gap: 10px;
+    gap: 12px;
     min-height: 44px;
     cursor: pointer;
-    font-size: 14px;
+    font-weight: 500;
   }
-  .chk-row input[type="checkbox"] {
-    width: 17px;
-    height: 17px;
+
+  .scope-cb {
+    width: 18px;
+    height: 18px;
     accent-color: var(--accent);
     cursor: pointer;
     flex-shrink: 0;
   }
-  .sub-row {
-    padding: 6px 14px;
-    border-bottom: 1px solid var(--border);
+
+  .topic-row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
+    gap: 12px;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    transition: background-color 0.15s ease;
   }
-  .sub-row:last-child { border-bottom: 0; }
-  .sub-row:hover { background: var(--hover); }
+  .topic-row:hover { background: var(--surface-hover); }
+  .topic-row.out-scope { opacity: 0.55; }
 
-  /* TERMINLE */
-  .pips { display: flex; gap: 6px; flex-wrap: wrap; margin: 16px 0; }
-  .pip {
-    min-width: 44px;
-    min-height: 44px;
-    border-radius: 6px;
-    border: 1px solid var(--border);
+  .topic-code {
     font-family: var(--mono);
-    font-size: 13px;
-    font-weight: 500;
+    font-size: 0.8rem;
+    color: var(--muted);
+    min-width: 38px;
+  }
+
+  .topic-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+  }
+
+  .topic-clarity {
+    font-family: var(--mono);
+    font-size: 0.8rem;
     color: var(--muted);
   }
-  .pip[aria-current="true"] { border-color: var(--ink); color: var(--ink); font-weight: 600; }
-  .pip.solved { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-  .pip.failed { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
 
-  .code-pre {
-    margin: 14px 0;
+  /* CS TERMINLE VIEW */
+  .terminle-measure {
+    max-width: 800px;
+    margin: 0 auto;
+    padding-top: 32px;
+  }
+
+  .pips-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 20px 0 24px;
+  }
+
+  .pip-btn {
+    min-height: 44px;
+    min-width: 72px;
+    padding: 0 12px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    font-family: var(--mono);
+    font-size: 0.82rem;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .pip-btn:hover { background: var(--surface-hover); }
+  .pip-btn[aria-current="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .pip-btn.solved { border-color: var(--good); color: var(--good); }
+  .pip-btn.failed { border-color: var(--danger); color: var(--danger); }
+
+  .terminle-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 32px;
+    align-items: start;
+  }
+
+  .code-block {
+    margin: 12px 0 0;
     padding: 16px;
+    border-radius: var(--radius);
     border: 1px solid var(--border);
-    border-radius: 6px;
     background: var(--code-bg);
     font-family: var(--mono);
-    font-size: 13px;
+    font-size: 0.85rem;
     line-height: 1.65;
     overflow-x: auto;
     max-width: 100%;
   }
-  .tok-kw { color: var(--tok-kw); font-weight: 600; }
+  .code-line { display: flex; gap: 14px; }
+  .ln { color: var(--muted); user-select: none; min-width: 18px; text-align: right; }
+  .tok-kw { color: var(--tok-kw); font-weight: 700; }
   .tok-str { color: var(--tok-str); }
   .tok-num { color: var(--tok-num); }
-  .tok-fn { color: var(--tok-fn); font-weight: 600; }
-  .tok-blank { background: var(--accent-soft); color: var(--accent); padding: 0 5px; border-radius: 4px; font-weight: 700; }
+  .tok-bi { color: var(--tok-bi); }
+  .tok-cmt { color: var(--tok-cmt); font-style: italic; }
 
-  .try-dots { display: inline-flex; gap: 5px; align-items: center; }
-  .try-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink); }
-  .try-dot.used { background: var(--border-strong); }
-
-  /* Command Palette Modal */
-  .cmd-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0, 0, 0, 0.45);
-    z-index: 60;
+  .tries-list {
     display: flex;
-    align-items: flex-start;
-    justify-content: center;
-    padding: 80px 16px 20px;
+    flex-direction: column;
+    gap: 8px;
+    margin: 12px 0 16px;
   }
-  .cmd-backdrop[hidden] { display: none; }
-  .cmd-dialog {
-    width: min(520px, 100%);
-    background: var(--surface);
-    border: 1px solid var(--border-strong);
-    border-radius: 10px;
-    overflow: hidden;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
-  }
-  .cmd-input {
-    width: 100%;
-    min-height: 48px;
-    padding: 12px 16px;
-    border: 0;
-    border-bottom: 1px solid var(--border);
-    background: transparent;
-    font-size: 14px;
-  }
-  .cmd-input:focus { outline: none; }
-  .cmd-list { max-height: 300px; overflow-y: auto; padding: 6px; }
-  .cmd-item {
-    width: 100%;
+  .try-slot {
     min-height: 44px;
     padding: 8px 12px;
-    border-radius: 6px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 0.84rem;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 13.5px;
-    text-align: left;
+    gap: 8px;
   }
-  .cmd-item:hover { background: var(--hover); }
+  .try-slot.hit { border-color: var(--good); background: var(--good-soft); color: var(--good); }
+  .try-slot.miss { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
 
-  .toast {
-    position: fixed;
-    bottom: 20px;
-    right: 20px;
-    z-index: 80;
-    background: var(--btn-primary-bg);
-    color: var(--btn-primary-ink);
-    padding: 10px 15px;
-    border-radius: 6px;
-    font-size: 13px;
-    font-weight: 500;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.14s ease;
+  .guess-form {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
   }
-  .toast.show { opacity: 1; }
+  .guess-form .text-input {
+    flex: 1;
+    min-width: 170px;
+    font-family: var(--mono);
+  }
+
+  .share-box {
+    margin-top: 18px;
+    padding: 12px 14px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    color: var(--muted);
+    white-space: pre-wrap;
+  }
+
+  /* Slide-over Resources Drawer */
+  .drawer-backdrop[hidden] { display: none; }
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    background: rgba(16, 21, 19, 0.48);
+    display: flex;
+    justify-content: flex-end;
+  }
+  .drawer-panel {
+    width: min(400px, 100vw);
+    height: 100%;
+    background: var(--bg);
+    border-left: 1px solid var(--border);
+    box-shadow: var(--shadow-drawer);
+    padding: 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .res-item {
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+  }
+  .res-item h3 { font-size: 0.92rem; margin-bottom: 6px; }
+  .res-item p { margin: 0; font-size: 0.875rem; color: var(--muted); }
+
+  @media (max-width: 860px) {
+    .drill-layout, .terminle-split {
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+  }
+
+  @media (max-width: 680px) {
+    .topbar-inner { padding: 4px 12px; gap: 6px; }
+    .main-nav {
+      order: 3;
+      flex-basis: 100%;
+      overflow-x: auto;
+      border-top: 1px solid var(--border);
+      padding-top: 2px;
+    }
+    .nav-tab { flex: 1; padding: 0 8px; font-size: 0.82rem; white-space: nowrap; }
+    .centerpiece-card {
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+    .cls-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .cls-grid .cls-btn:last-child { grid-column: span 2; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 </style>
 </head>
 <body>
-<header class="navbar">
-  <div class="navbar-inner">
-    <a class="back-link" href="./index.html">
-      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-      <span>All 5 Drafts</span>
-    </a>
-    <span class="slash" aria-hidden="true">/</span>
-    <span class="brand">doom-ed</span>
+<a class="skip-link" href="#mainContent">Skip to content</a>
 
-    <nav class="nav-tabs" aria-label="Primary navigation">
-      <button type="button" class="nav-btn" data-view="home" aria-current="page">Today</button>
-      <button type="button" class="nav-btn" data-view="drill" aria-current="false">Drill</button>
-      <button type="button" class="nav-btn" data-view="topics" aria-current="false">Topics</button>
-      <button type="button" class="nav-btn" data-view="terminle" aria-current="false">Terminle</button>
+<header class="topbar">
+  <div class="topbar-inner">
+    <div class="topbar-left">
+      <a class="back-link" id="backLink" href="./index.html" aria-label="Back to All 5 Drafts">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5"/><path d="m12 19-7-7 7-7"/></svg>
+        <span>All 5 Drafts</span>
+      </a>
+      <span class="brand-sep" aria-hidden="true">&middot;</span>
+      <span class="brand-name">doom-ed</span>
+    </div>
+
+    <nav class="main-nav" aria-label="Primary views">
+      <button class="nav-tab" type="button" data-view="home" aria-selected="true">Today</button>
+      <button class="nav-tab" type="button" data-view="drill" aria-selected="false">Drill</button>
+      <button class="nav-tab" type="button" data-view="topics" aria-selected="false">Topics</button>
+      <button class="nav-tab" type="button" data-view="terminle" aria-selected="false">Terminle</button>
     </nav>
 
-    <div class="nav-right">
-      <button type="button" class="cmd-btn" id="open-cmd-btn" aria-label="Open quick jump palette">
-        <span>Quick Jump</span>
-        <kbd class="cmd-kbd">⌘K</kbd>
-      </button>
-      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle light or dark theme">
-        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
-      </button>
-    </div>
+    <button class="theme-btn" id="themeToggle" type="button" aria-pressed="false" aria-label="Toggle color theme">
+      <svg class="ico" id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+      <span id="themeLabel">Dark</span>
+    </button>
   </div>
 </header>
 
-<main class="main-wrap">
-  <!-- HOME: Geist / Linear Minimal -->
-  <section class="view active" id="view-home" aria-labelledby="home-heading">
-    <div class="container-820">
-      <div class="action-strip">
+<main class="page-shell" id="mainContent" tabindex="-1">
+
+  <!-- VIEW 1: HOME (740px Centered Today's Mix + Inline 7-Day Clarity Sparkline) -->
+  <section class="view active" id="view-home" aria-labelledby="homeHeading">
+    <div class="home-measure">
+      <article class="centerpiece-card">
         <div>
-          <h1 id="home-heading">Today</h1>
-          <p class="muted-sub" id="home-summary-line">5 questions queued · 14/18 topics in scope</p>
-        </div>
-        <button type="button" class="btn-primary" id="begin-session-btn">Begin Session</button>
-      </div>
+          <div class="mix-eyebrow" id="mixEyebrow">Today's Mix &middot; 5 questions</div>
+          <h1 class="mix-title" id="homeHeading">Econ 2.2 &middot; Elasticity &amp; Tariff Incidence</h1>
+          <p class="mix-sub" id="mixSub">Up next in your school scope (14/18 topics active)</p>
 
-      <ul class="linear-list" id="home-subject-list" aria-label="Enrolled subjects"></ul>
+          <div class="mix-dots" id="mixDots" aria-label="Daily mix progress"></div>
 
-      <details class="retest-details" id="home-retests">
-        <summary>
-          <span id="retests-summary-label">View 3 due retests</span>
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-        </summary>
-        <div class="retest-list" id="home-retest-list"></div>
-      </details>
-    </div>
-  </section>
-
-  <!-- DRILL -->
-  <section class="view" id="view-drill" aria-labelledby="drill-heading">
-    <div class="container-820">
-      <div class="drill-header-bar">
-        <div class="q-seg" id="drill-switcher" role="group" aria-label="Queued questions"></div>
-        <button type="button" class="btn-geist" id="drill-shuffle-btn" aria-pressed="false">AI Shuffle</button>
-      </div>
-
-      <article class="geist-panel">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;font-size:12.5px;color:var(--muted)" id="drill-meta"></div>
-        <h1 id="drill-heading">Question</h1>
-
-        <div class="stim-box" id="drill-stimulus"></div>
-
-        <div class="parts-stack" id="drill-parts"></div>
-
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:22px">
-          <button type="button" class="btn-primary" id="reveal-btn">Reveal Markscheme (R)</button>
-          <button type="button" class="btn-geist" id="next-q-btn">Next</button>
+          <button class="btn btn-primary" type="button" id="startMixBtn">
+            <span id="startMixLabel">Start Today's Drill</span>
+            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
         </div>
 
-        <div class="progressive-box" id="drill-reveal-area" hidden>
-          <h2 style="font-size:14.5px">Official Markscheme</h2>
-          <ol style="margin:10px 0 0;padding-left:18px;display:flex;flex-direction:column;gap:8px;font-size:13.5px" id="drill-ms-list"></ol>
-
-          <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
-            <div style="font-size:13px;color:var(--muted)">Classify confidence</div>
-            <div class="cls-strip" id="drill-classify-row"></div>
+        <div class="clarity-panel" aria-labelledby="clarityGraphLabel">
+          <div class="clarity-head">
+            <span class="micro-label" id="clarityGraphLabel">7-Day Clarity</span>
+            <span class="clarity-stat" id="clarityDeltaLabel">58% &rarr; 71%</span>
+          </div>
+          <svg class="clarity-svg" id="claritySparkSvg" viewBox="0 0 240 86" role="img" aria-label="7-day clarity trend from 58% on Monday to 71% on Sunday"></svg>
+          <div class="clarity-days" aria-hidden="true">
+            <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
           </div>
         </div>
-
-        <details class="res-details">
-          <summary>
-            <span>Resources &amp; Examiner Notes</span>
-            <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
-          </summary>
-          <div id="drill-resources-body" style="padding-top:8px;font-size:13.5px;color:var(--muted);display:flex;flex-direction:column;gap:8px"></div>
-        </details>
       </article>
+
+      <div class="subject-chips" id="subjectChips" role="list" aria-label="Jump to subject drill"></div>
+
+      <div id="terminleQuietWrap"></div>
     </div>
   </section>
 
-  <!-- TOPICS -->
-  <section class="view" id="view-topics" aria-labelledby="topics-heading">
-    <div class="container-820">
-      <div class="topics-bar">
-        <div>
-          <h1 id="topics-heading">Topics</h1>
-          <p class="muted-sub" id="topics-scope-sub">14/18 subtopics in scope</p>
+  <!-- VIEW 2: DRILL (Draft 4 Split-Pane Reader + Progressive Reveal) -->
+  <section class="view" id="view-drill" aria-labelledby="drillHeading">
+    <div class="drill-wrap">
+      <div class="drill-toolbar">
+        <div class="seg-row" id="drillSwitcher" role="tablist" aria-label="Select drill question"></div>
+        <div class="seg-row">
+          <button class="btn btn-quiet btn-sm" type="button" id="toggleStimulusBtn" aria-expanded="true">Hide stimulus</button>
+          <button class="btn btn-quiet btn-sm" type="button" id="shuffleToggleBtn" aria-expanded="false">AI Shuffle</button>
+          <button class="btn btn-quiet btn-sm" type="button" id="resourcesToggleBtn" aria-expanded="false" aria-controls="resourcesDrawer">Resources</button>
         </div>
       </div>
 
-      <div class="filter-row">
-        <label class="sr-only" for="topics-subj-select">Filter by subject</label>
-        <select id="topics-subj-select" name="topicsSubj" class="field"></select>
-        <label class="sr-only" for="topics-search">Search topics</label>
-        <input id="topics-search" name="topicsSearch" type="search" class="field" style="flex:1;min-width:180px" placeholder="Search code or topic...">
-      </div>
+      <div class="drill-layout" id="drillLayout">
+        <article class="reading-pane" id="readingPane" aria-labelledby="drillHeading">
+          <div class="micro-label" id="drillCaseType">Stimulus</div>
+          <h1 class="case-title" id="drillHeading">Case Study</h1>
+          <div class="stimulus-prose" id="drillStimulus"></div>
+        </article>
 
-      <div id="topics-tree"></div>
-    </div>
-  </section>
+        <section class="work-pane" aria-label="Recall and markscheme workspace">
+          <div class="meta-line" id="drillMetaLine"></div>
 
-  <!-- CS TERMINLE -->
-  <section class="view" id="view-terminle" aria-labelledby="terminle-heading">
-    <div class="container-820">
-      <div class="geist-panel">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
-          <div>
-            <h1 id="terminle-heading">CS Terminle</h1>
-            <p class="muted-sub">5 IBDP Python snippets · 3 tries each</p>
+          <div class="shuffle-box" id="shuffleBox" hidden aria-live="polite">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+              <span class="micro-label">Isomorphic Variant</span>
+              <button class="btn btn-quiet btn-sm" type="button" id="regenShuffleBtn">Another variant</button>
+            </div>
+            <p id="shuffleText" style="margin:8px 0 10px;font-size:0.875rem"></p>
+            <button class="btn btn-outline btn-sm" type="button" id="applyShuffleBtn">Insert into stimulus</button>
           </div>
-          <button type="button" class="btn-geist" id="term-share-btn">Copy Summary</button>
+
+          <div id="partsContainer" style="display:flex;flex-direction:column;gap:18px"></div>
+
+          <div class="part-block">
+            <label for="workingPad" style="font-size:0.85rem;font-weight:600">Scratchpad</label>
+            <textarea class="answer-input" id="workingPad" name="workingPad" placeholder="Rough formulas, ratios, or diagram notes..."></textarea>
+          </div>
+
+          <div class="drill-actions">
+            <button class="btn btn-primary" type="button" id="revealBtn">Reveal Markscheme</button>
+            <button class="btn btn-quiet" type="button" id="nextDrillBtn">Next question</button>
+          </div>
+
+          <div class="reveal-area" id="revealArea" hidden aria-live="polite">
+            <div class="ms-box">
+              <div class="micro-label" style="color:var(--good)">Markscheme Criteria</div>
+              <ul id="msList"></ul>
+            </div>
+
+            <div>
+              <div class="micro-label">How did that go? (1&ndash;5)</div>
+              <div class="cls-grid" id="clsButtons"></div>
+              <div id="clsFeedback" style="margin-top:8px;font-size:0.85rem;color:var(--accent);min-height:20px"></div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </section>
+
+  <!-- VIEW 3: TOPICS (Clean Unit -> Subtopic Checkboxes) -->
+  <section class="view" id="view-topics" aria-labelledby="topicsHeading">
+    <div class="topics-measure">
+      <div class="topics-header">
+        <div>
+          <div class="micro-label">Syllabus Scope</div>
+          <h1 id="topicsHeading" style="font-size:clamp(1.4rem,1.2rem+0.7vw,1.8rem);margin-top:4px">Topics</h1>
+        </div>
+        <span class="review-meta" id="topicsScopeBadge">14 / 18 in scope</span>
+      </div>
+
+      <div class="seg-row" id="topicsSubjTabs" role="tablist" aria-label="Filter by subject"></div>
+
+      <div class="topics-controls">
+        <div class="seg-row" id="topicsFilterBtns" role="group" aria-label="Status filter"></div>
+        <div>
+          <label for="topicSearchInput" class="sr-only">Search topic code or name</label>
+          <input class="text-input" id="topicSearchInput" name="topicSearch" type="search" placeholder="Filter code or topic...">
+        </div>
+      </div>
+
+      <div id="topicsTree"></div>
+    </div>
+  </section>
+
+  <!-- VIEW 4: CS TERMINLE (Daily 5 Python Traces) -->
+  <section class="view" id="view-terminle" aria-labelledby="terminleHeading">
+    <div class="terminle-measure">
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap">
+        <div>
+          <div class="micro-label">IBDP CS 2027 &middot; Daily 5</div>
+          <h1 id="terminleHeading" style="font-size:clamp(1.4rem,1.2rem+0.7vw,1.8rem);margin-top:4px">CS Terminle</h1>
+        </div>
+        <button class="btn btn-outline btn-sm" type="button" id="copyShareBtn">
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          <span id="copyShareLabel">Copy summary</span>
+        </button>
+      </div>
+
+      <div class="pips-row" id="terminlePips" role="tablist" aria-label="Python snippets 1 to 5"></div>
+
+      <div class="terminle-split">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <span class="micro-label" id="termMeta">Snippet 1 of 5</span>
+            <span class="review-meta" id="termTopicPill">B2.2</span>
+          </div>
+          <pre class="code-block" id="termCode" aria-label="Python code trace"></pre>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap">
+            <button class="btn btn-quiet btn-sm" type="button" id="termHintBtn">Reveal Hint (0/3)</button>
+            <span style="font-size:0.78rem;color:var(--muted)">Quotes &amp; spacing normalized</span>
+          </div>
+          <div id="termHintsBox" style="margin-top:8px;font-size:0.85rem;color:var(--ink-2)"></div>
         </div>
 
-        <div class="pips" id="term-pips" role="group" aria-label="Snippet selector"></div>
-        <div id="term-body"></div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <span class="micro-label">Trace Attempts</span>
+            <span class="review-meta" id="termTryBadge">3 left</span>
+          </div>
+          <div class="tries-list" id="termTriesList"></div>
+
+          <form class="guess-form" id="termGuessForm">
+            <label for="termGuessInput" class="sr-only">Predicted stdout or Python Exception</label>
+            <input class="text-input" id="termGuessInput" name="terminleGuess" type="text" placeholder="Exact stdout or Exception" autocomplete="off">
+            <button class="btn btn-primary" type="submit" id="termSubmitBtn">Check</button>
+          </form>
+          <div id="termOutcome" style="margin-top:10px;font-size:0.875rem;font-weight:600" aria-live="polite"></div>
+
+          <div class="share-box" id="termSharePreview"></div>
+        </div>
       </div>
     </div>
   </section>
 </main>
 
-<!-- Command Palette -->
-<div class="cmd-backdrop" id="cmd-backdrop" hidden>
-  <div class="cmd-dialog" role="dialog" aria-modal="true" aria-labelledby="cmd-label">
-    <label id="cmd-label" for="cmd-input" class="sr-only">Quick jump search</label>
-    <input id="cmd-input" name="cmdInput" class="cmd-input" type="text" placeholder="Jump to view, subject, or question..." autocomplete="off">
-    <div class="cmd-list" id="cmd-list"></div>
-  </div>
+<!-- Slide-over IB Resources Drawer -->
+<div class="drawer-backdrop" id="resourcesBackdrop" hidden>
+  <aside class="drawer-panel" id="resourcesDrawer" role="dialog" aria-modal="true" aria-labelledby="resourcesTitle">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+      <div>
+        <div class="micro-label">Reference Sheet</div>
+        <h2 id="resourcesTitle" style="margin-top:2px">Resources</h2>
+      </div>
+      <button class="btn btn-quiet btn-sm" type="button" id="closeResourcesBtn" aria-label="Close resources drawer">Close</button>
+    </div>
+    <div id="resourcesContent"></div>
+  </aside>
 </div>
-
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function () {
-  'use strict';
+  var backLink = document.getElementById('backLink');
+  if (location.protocol === 'file:') backLink.setAttribute('href', './index.html');
 
-  var SUBJECTS = [
-    { id: 'econ', name: 'Economics HL', short: 'Econ', defaultQ: 'q-econ' },
-    { id: 'math', name: 'Maths AA HL', short: 'Maths AA', defaultQ: 'q-math' },
-    { id: 'bm', name: 'Business Management HL', short: 'BM', defaultQ: 'q-bm' },
-    { id: 'cs', name: 'Computer Science HL', short: 'CS', defaultQ: 'q-cs' },
-    { id: 'phys', name: 'Physics HL', short: 'Physics', defaultQ: 'q-phys' }
-  ];
-
-  var TOPIC_UNITS = [
-    {
-      id: 'econ-u2', subj: 'econ', code: '2', title: 'Microeconomics',
-      subtopics: [
-        { code: '2.1', name: 'Demand, Supply & Competitive Markets', clarity: 86, status: 'mastered', inScope: true, qid: 'q-econ' },
-        { code: '2.2', name: 'Elasticities (PED, PES, YED)', clarity: 48, status: 'weak', inScope: true, qid: 'q-econ' },
-        { code: '2.5', name: 'Market Failure & Indirect Taxes', clarity: 66, status: 'due', inScope: true, qid: 'q-econ' }
-      ]
-    },
-    {
-      id: 'econ-u3', subj: 'econ', code: '3', title: 'Macroeconomics & Trade',
-      subtopics: [
-        { code: '3.4', name: 'Macroeconomic Objectives & AD/AS', clarity: 72, status: 'due', inScope: true, qid: 'q-econ' },
-        { code: '4.1', name: 'Tariffs, Quotas & Protectionism', clarity: 58, status: 'weak', inScope: false, qid: 'q-econ' }
-      ]
-    },
-    {
-      id: 'bm-u3', subj: 'bm', code: '3', title: 'Finance and Accounts',
-      subtopics: [
-        { code: '3.4', name: 'Final Accounts & Ratio Analysis', clarity: 64, status: 'due', inScope: true, qid: 'q-bm' },
-        { code: '3.5', name: 'Liquidity & Gearing Ratios', clarity: 52, status: 'weak', inScope: true, qid: 'q-bm' },
-        { code: '3.8', name: 'Investment Appraisal (NPV / ARR)', clarity: 79, status: 'mastered', inScope: false, qid: 'q-bm' }
-      ]
-    },
-    {
-      id: 'phys-a1', subj: 'phys', code: 'A1', title: 'Space, Time and Motion',
-      subtopics: [
-        { code: 'A1.2', name: 'Forces, Momentum & Inclined Planes', clarity: 61, status: 'due', inScope: true, qid: 'q-phys' },
-        { code: 'A1.3', name: 'Work, Energy & Power', clarity: 44, status: 'weak', inScope: true, qid: 'q-phys' },
-        { code: 'A1.4', name: 'Rigid Body Mechanics (HL)', clarity: 39, status: 'weak', inScope: false, qid: 'q-phys' }
-      ]
-    },
-    {
-      id: 'math-u5', subj: 'math', code: '5', title: 'Calculus (HL)',
-      subtopics: [
-        { code: '5.11', name: 'Integration by Parts & Substitution', clarity: 78, status: 'due', inScope: true, qid: 'q-math' },
-        { code: '5.16', name: 'Differential Equations & Maclaurin', clarity: 88, status: 'mastered', inScope: true, qid: 'q-math' },
-        { code: '5.18', name: 'Euler Method & Separable ODEs', clarity: 62, status: 'due', inScope: false, qid: 'q-math' }
-      ]
-    },
-    {
-      id: 'cs-b2', subj: 'cs', code: 'B2', title: 'Programming & Abstract Data Types',
-      subtopics: [
-        { code: 'B2.1', name: 'Recursion & Tree Traversals', clarity: 54, status: 'weak', inScope: true, qid: 'q-cs' },
-        { code: 'B2.2', name: 'Stacks, Queues & Linked Lists', clarity: 85, status: 'mastered', inScope: true, qid: 'q-cs' },
-        { code: 'B2.3', name: 'Algorithmic Complexity (Big-O)', clarity: 70, status: 'due', inScope: true, qid: 'q-cs' },
-        { code: 'A1.2', name: 'CPU Fetch-Decode-Execute & Cache', clarity: 91, status: 'mastered', inScope: true, qid: 'q-cs' }
-      ]
-    }
-  ];
-
-  var STIMULI = {
-    econ: {
-      title: 'Text A — Veridian Robusta Coffee Export Tariff',
-      kind: 'text_table',
-      paragraphs: [
-        'Veridian exports 78% of its washed robusta coffee harvest to European roasters. Following consecutive dry seasons in 2023 and 2024, farmgate supply tightened while global specialty demand remained price inelastic (estimated PED = -0.35).',
-        'In January 2025, the Ministry of Trade introduced a 12% ad valorem export tariff on raw green beans to encourage domestic roasting capacity.'
-      ],
-      headers: ['Year', 'Export Price ($/kg)', 'Volume (k tonnes)', 'Tariff (%)', 'Producer Rev ($M)'],
-      rows: [
-        ['2022', '2.40', '145', '0%', '348.0'],
-        ['2023', '2.75', '138', '0%', '379.5'],
-        ['2024', '3.20', '126', '0%', '403.2'],
-        ['2025 (est.)', '3.48', '118', '12%', '361.4']
-      ]
-    },
-    bm: {
-      title: 'Case Study — Kestrel Mobility Ltd',
-      kind: 'text_table',
-      paragraphs: [
-        'Kestrel Mobility Ltd manufactures urban electric cargo bikes in Bristol. Revenue expanded 28% year-on-year, yet trade payables stretched to 74 days.',
-        'Operations Director Maya Lin proposes automating frame welding with a $420,000 robotic cell financed via a 5-year bank loan at 8.5% fixed interest.'
-      ],
-      headers: ['Metric', 'FY 2024', 'FY 2025', 'Benchmark'],
-      rows: [
-        ['Sales Revenue ($000s)', '2,150', '2,752', '+12% YoY'],
-        ['Gross Profit Margin', '38.0%', '34.5%', '37.0%'],
-        ['Current Ratio', '1.42 : 1', '1.08 : 1', '1.50 : 1'],
-        ['Gearing Ratio', '39.0%', '46.5%', '< 45.0%']
-      ]
-    },
-    phys: {
-      title: 'Diagram 1 — Block on Rough Inclined Plane (θ = 30°)',
-      kind: 'svg_diagram',
-      caption: 'A block of mass m = 4.0 kg rests on a rough ramp inclined at θ = 30°. Kinetic friction μk = 0.25. A light cord pulls parallel up the ramp with tension T = 34 N.'
-    },
-    math: {
-      title: 'Paper 1 Non-Calculator Prompt',
-      kind: 'text_only',
-      paragraphs: [
-        'Evaluate the integral of x·e^(2x) without a graphing calculator. Apply integration by parts using LIATE ordering.'
-      ]
-    },
-    cs: {
-      title: 'Paper 2 Trace — Binary Search Tree Height',
-      kind: 'text_only',
-      paragraphs: [
-        'A binary search tree stores integer keys in nodes with `left`, `right`, and `val`. Edge height of a single-node tree is 0; an empty subtree returns -1.'
-      ]
-    }
-  };
-
-  var QUESTIONS = [
-    {
-      id: 'q-econ', subj: 'econ', topic: '2.2', title: 'Elasticity & Tariff Incidence',
-      provenance: 'May 2024 TZ2 · Paper 2', marks: 10, stimKey: 'econ',
-      parts: [
-        { label: '(a) Calculate PES between 2023 and 2024 using Table 1, and state what it indicates.', marks: 2 },
-        { label: '(b) Explain why producer revenue fell in 2025 despite higher export prices.', marks: 4 },
-        { label: '(c) Evaluate the 12% export tariff combined with drip-irrigation subsidies.', marks: 4 }
-      ],
-      variant: 'Variant: Export tariff swapped to 15%, PED to -0.45, est. 2025 volume 112k tonnes.',
-      markscheme: [
-        '(a) %ΔP = +16.36%; %ΔQ = -8.70%. Drought shifted supply inward rather than moving along S [2].',
-        '(b) The 12% tariff wedges between buyer price and farmgate price ($3.48 × 0.88 = $3.06/kg), reducing producer revenue to $361.4M [4].',
-        '(c) Weigh fiscal revenue and domestic processing against smallholder income loss and subsidy cost [4].'
-      ],
-      resources: {
-        notes: 'PED = %ΔQd / %ΔP. Ad valorem tax rotates supply upward vertically by t%.',
-        textbook: 'Tragakes Economics (3rd ed.), Ch. 2.2 & Ch. 4.2.',
-        examiner: 'Distinguish supply shifts from movements along a curve in part (a).'
-      }
-    },
-    {
-      id: 'q-bm', subj: 'bm', topic: '3.5', title: 'Liquidity Squeeze & Loan Gearing',
-      provenance: 'Nov 2024 · Paper 1', marks: 10, stimKey: 'bm',
-      parts: [
-        { label: '(a) Comment on Kestrel Mobility’s Current Ratio trend from FY 2024 to FY 2025.', marks: 2 },
-        { label: '(b) Explain two reasons Gross Profit Margin declined despite 28% revenue growth.', marks: 4 },
-        { label: '(c) Recommend whether Kestrel should finance the $420,000 cell via the bank loan.', marks: 4 }
-      ],
-      variant: 'Variant: Loan amount changed to $350,000 at 7.2%; FY 2025 Current Ratio 1.15 : 1.',
-      markscheme: [
-        '(a) Fell from 1.42:1 to 1.08:1, below the 1.50:1 benchmark, indicating overtrading strain [2].',
-        '(b) Higher component COGS or bulk municipal discounting; overtime and expedited freight [4].',
-        '(c) Gearing is 46.5% (>45%). Additional debt raises default risk with tight liquidity; consider leasing [4].'
-      ],
-      resources: {
-        notes: 'Current Ratio = Current Assets / Current Liabilities. Gearing = Non-current Liabilities / Capital Employed × 100.',
-        textbook: 'Hoang Business Management (5th ed.), Unit 3.5.',
-        examiner: 'Link 28% revenue growth + 74-day payables explicitly to overtrading.'
-      }
-    },
-    {
-      id: 'q-phys', subj: 'phys', topic: 'A1.3', title: 'Inclined Plane Dynamics & Work-Energy',
-      provenance: 'Specimen 2025 · Paper 2', marks: 8, stimKey: 'phys',
-      parts: [
-        { label: '(a) Calculate kinetic friction acting on the 4.0 kg block (g = 9.81 m s⁻²).', marks: 3 },
-        { label: '(b) Determine net acceleration up the ramp.', marks: 3 },
-        { label: '(c) State work done against friction over 2.5 m.', marks: 2 }
-      ],
-      variant: 'Variant: θ = 25°, m = 5.0 kg, T = 40 N.',
-      markscheme: [
-        '(a) N = mg cos(30°) = 33.98 N. fk = 0.25 × 33.98 = 8.50 N [3].',
-        '(b) mg sin(30°) = 19.62 N. Fnet = 34 - 19.62 - 8.50 = 5.88 N; a = 1.47 m s⁻² [3].',
-        '(c) Wf = 8.50 × 2.5 = 21.25 J (21 J to 2 s.f.) [2].'
-      ],
-      resources: {
-        notes: 'Resolve weight parallel (mg sinθ) and perpendicular (mg cosθ) to the incline.',
-        textbook: 'Tsokos Physics (7th ed.), Topic A1.2 & A1.3.',
-        examiner: 'Check calculator degree mode before evaluating trig components.'
-      }
-    },
-    {
-      id: 'q-math', subj: 'math', topic: '5.11', title: 'Integration by Parts & Area Bounded',
-      provenance: 'May 2024 TZ1 · Paper 1', marks: 7, stimKey: 'math',
-      parts: [
-        { label: '(a) Find ∫ x·e^(2x) dx using integration by parts.', marks: 4 },
-        { label: '(b) Evaluate the exact definite integral from x = 0 to x = 1.', marks: 3 }
-      ],
-      variant: 'Variant: ∫ x·e^(3x) dx from x = 0 to x = 1.',
-      markscheme: [
-        '(a) u = x, dv = e^(2x) dx => (x/2)e^(2x) - (1/4)e^(2x) + C [4].',
-        '(b) [(1/4)e²] - [-1/4] = (e² + 1)/4 [3].'
-      ],
-      resources: {
-        notes: 'LIATE priority: Logs, Inverse trig, Algebraic, Trig, Exponential.',
-        textbook: 'Haese Mathematics AA HL, Ch. 20.',
-        examiner: 'Watch sign errors when subtracting the lower limit x = 0.'
-      }
-    },
-    {
-      id: 'q-cs', subj: 'cs', topic: 'B2.1', title: 'Recursive BST Height & Complexity',
-      provenance: 'CS 2027 Specimen · Paper 2', marks: 6, stimKey: 'cs',
-      parts: [
-        { label: '(a) Trace base case and recursive step for height(node) returning edge height.', marks: 3 },
-        { label: '(b) State worst-case search complexity for an unbalanced BST of N nodes.', marks: 3 }
-      ],
-      variant: 'Variant: Count leaf nodes instead of edge height.',
-      markscheme: [
-        '(a) Base: if node is None return -1. Step: return 1 + max(height(node.left), height(node.right)) [3].',
-        '(b) O(N) due to degenerate chain depth N from sorted insertions [3].'
-      ],
-      resources: {
-        notes: 'Edge-height base case is -1; node-count height base case is 0.',
-        textbook: 'IB CS 2027 Guide, Topic B2.1.',
-        examiner: 'State both Big-O bound and structural cause (skewed tree).'
-      }
-    }
-  ];
-
-  var SNIPPETS = [
-    {
-      id: 1, topic: 'B2.1 · Binary Search',
-      prompt: 'Complete the midpoint update when target > arr[mid]:',
-      code: [
-        'def binary_search(arr, target):',
-        '    low, high = 0, len(arr) - 1',
-        '    while low <= high:',
-        '        mid = (low + high) // 2',
-        '        if arr[mid] == target:',
-        '            return mid',
-        '        elif arr[mid] < target:',
-        '            ____',
-        '        else:',
-        '            high = mid - 1',
-        '    return -1'
-      ],
-      answers: ['low = mid + 1'],
-      hints: ['Discard left half including mid.', 'low = mid + 1']
-    },
-    {
-      id: 2, topic: 'B2.2 · Stack Pop Guard',
-      prompt: 'Return None safely if the stack is empty:',
-      code: [
-        'def safe_pop(stack):',
-        '    if ____:',
-        '        return None',
-        '    return stack.pop()'
-      ],
-      answers: ['len(stack) == 0', 'not stack', 'stack == []'],
-      hints: ['Check whether the list has zero elements.', 'not stack or len(stack) == 0']
-    },
-    {
-      id: 3, topic: 'B2.1 · Recursive Factorial',
-      prompt: 'Write the recursive return expression for n!:',
-      code: [
-        'def factorial(n):',
-        '    if n <= 1:',
-        '        return 1',
-        '    ____'
-      ],
-      answers: ['return n * factorial(n - 1)'],
-      hints: ['Multiply n by factorial(n - 1).', 'return n * factorial(n - 1)']
-    },
-    {
-      id: 4, topic: 'B1.2 · Dictionary Frequency',
-      prompt: 'Increment frequency count with default 0:',
-      code: [
-        'counts = {}',
-        'for word in tokens:',
-        '    ____'
-      ],
-      answers: ['counts[word] = counts.get(word, 0) + 1'],
-      hints: ['Use counts.get(word, 0) + 1.', 'counts[word] = counts.get(word, 0) + 1']
-    },
-    {
-      id: 5, topic: 'B2.3 · 2D Matrix Diagonal',
-      prompt: 'Accumulate main diagonal elements grid[i][i]:',
-      code: [
-        'total = 0',
-        'for i in range(len(grid)):',
-        '    ____',
-        'print("Done")'
-      ],
-      answers: ['total += grid[i][i]', 'total = total + grid[i][i]'],
-      hints: ['Row and column index are both i.', 'total += grid[i][i]']
-    }
-  ];
-
-  var CLASSIFICATIONS = [
-    { id: 'got_it', label: 'Got it' },
-    { id: 'careless', label: 'Careless' },
-    { id: 'concept_gap', label: 'Concept gap' },
-    { id: 'command_term', label: 'Command term' },
-    { id: 'no_clue', label: 'No clue' }
-  ];
-
-  var state = {
-    view: 'home',
-    activeQ: 'q-econ',
-    variantActive: {},
-    revealed: {},
-    answers: {},
-    qClass: {},
-    topicSubj: 'all',
-    search: '',
-    termIdx: 0,
-    termState: SNIPPETS.map(function () { return { tries: 3, guesses: [], solved: false, failed: false, hintLevel: 0 }; })
-  };
-
-  function esc(str) {
-    return String(str).replace(/[&<>"']/g, function (c) {
-      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
-    });
+  // Theme Toggle
+  var themeBtn = document.getElementById('themeToggle');
+  var themeLabel = document.getElementById('themeLabel');
+  var themeIcon = document.getElementById('themeIcon');
+  function syncTheme() {
+    var dark = document.documentElement.dataset.theme === 'dark';
+    themeBtn.setAttribute('aria-pressed', String(dark));
+    themeLabel.textContent = dark ? 'Light' : 'Dark';
+    themeIcon.innerHTML = dark
+      ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>'
+      : '<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>';
   }
-
-  function showToast(msg) {
-    var el = document.getElementById('toast');
-    el.textContent = msg;
-    el.classList.add('show');
-    clearTimeout(showToast._t);
-    showToast._t = setTimeout(function () { el.classList.remove('show'); }, 2200);
-  }
-
-  function getScopeStats(subjId) {
-    var inScope = 0, total = 0, claritySum = 0;
-    TOPIC_UNITS.forEach(function (u) {
-      if (subjId && u.subj !== subjId) return;
-      u.subtopics.forEach(function (s) {
-        total++;
-        claritySum += s.clarity;
-        if (s.inScope) inScope++;
-      });
-    });
-    return { inScope: inScope, total: total, avgClarity: total ? Math.round(claritySum / total) : 0 };
-  }
-
-  function setView(v) {
-    state.view = v;
-    document.querySelectorAll('.view').forEach(function (el) { el.classList.remove('active'); });
-    document.getElementById('view-' + v).classList.add('active');
-    document.querySelectorAll('.nav-btn').forEach(function (b) {
-      b.setAttribute('aria-current', b.dataset.view === v ? 'page' : 'false');
-    });
-    renderAll();
-  }
-
-  function renderHome() {
-    var overall = getScopeStats(null);
-    var remaining = QUESTIONS.filter(function (q) { return !state.qClass[q.id]; }).length;
-    document.getElementById('home-summary-line').textContent =
-      remaining + ' question' + (remaining === 1 ? '' : 's') + ' queued · ' + overall.inScope + '/' + overall.total + ' topics in scope';
-
-    var list = document.getElementById('home-subject-list');
-    list.innerHTML = SUBJECTS.map(function (s) {
-      var st = getScopeStats(s.id);
-      return '<li><button type="button" class="linear-row" data-subj-drill="' + s.defaultQ + '">' +
-        '<span class="linear-name">' + esc(s.name) + '</span>' +
-        '<span class="linear-right"><span>' + st.inScope + '/' + st.total + ' scope · ' + st.avgClarity + '%</span>' +
-        '<span class="row-drill-cue">Drill →</span></span></button></li>';
-    }).join('');
-    list.querySelectorAll('[data-subj-drill]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        state.activeQ = b.dataset.subjDrill;
-        setView('drill');
-      });
-    });
-
-    var retests = [];
-    TOPIC_UNITS.forEach(function (u) {
-      u.subtopics.forEach(function (sub) {
-        if (sub.status === 'weak' && sub.inScope) retests.push({ subj: u.subj, sub: sub });
-      });
-    });
-    var topRetests = retests.slice(0, 3);
-    document.getElementById('retests-summary-label').textContent = 'View ' + topRetests.length + ' due retests';
-    var rl = document.getElementById('home-retest-list');
-    rl.innerHTML = topRetests.map(function (r) {
-      var s = SUBJECTS.find(function (x) { return x.id === r.subj; });
-      return '<button type="button" class="linear-row" data-retest-q="' + r.sub.qid + '">' +
-        '<span class="linear-name">' + esc(s.short) + ' ' + esc(r.sub.code) + ' · ' + esc(r.sub.name) + '</span>' +
-        '<span class="linear-right"><span>' + r.sub.clarity + '%</span><span class="row-drill-cue">Drill →</span></span></button>';
-    }).join('');
-    rl.querySelectorAll('[data-retest-q]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        state.activeQ = b.dataset.retestQ;
-        setView('drill');
-      });
-    });
-  }
-
-  function renderStimulus(stimKey) {
-    var st = STIMULI[stimKey];
-    var el = document.getElementById('drill-stimulus');
-    if (st.kind === 'text_table') {
-      var paras = st.paragraphs.map(function (p) { return '<p style="margin:0 0 10px">' + esc(p) + '</p>'; }).join('');
-      var ths = st.headers.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('');
-      var trs = st.rows.map(function (r) {
-        return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>';
-      }).join('');
-      el.innerHTML = '<div style="font-weight:600;margin-bottom:8px">' + esc(st.title) + '</div>' + paras +
-        '<div class="table-wrap"><table class="data-tbl"><thead><tr>' + ths + '</tr></thead><tbody>' + trs + '</tbody></table></div>';
-    } else if (st.kind === 'svg_diagram') {
-      el.innerHTML = '<div style="font-weight:600;margin-bottom:8px">' + esc(st.title) + '</div>' +
-        '<p style="margin:0 0 10px">' + esc(st.caption) + '</p>' +
-        '<div class="diagram-box">' +
-        '<svg viewBox="0 0 420 220" width="420" height="220" role="img" aria-label="Physics force diagram of a 4 kg block on a 30 degree ramp">' +
-        '<line x1="36" y1="185" x2="380" y2="185" stroke="currentColor" stroke-width="2" opacity="0.45"/>' +
-        '<polygon points="60,185 330,185 330,55" fill="var(--accent-soft)" stroke="currentColor" stroke-width="2"/>' +
-        '<path d="M 105 185 A 45 45 0 0 0 98 166" fill="none" stroke="var(--accent)" stroke-width="2"/>' +
-        '<text x="114" y="176" fill="currentColor" font-size="13" font-family="ui-monospace, monospace">θ=30°</text>' +
-        '<g transform="translate(205,115) rotate(-25.7)">' +
-        '<rect x="-26" y="-34" width="52" height="34" rx="4" fill="var(--surface)" stroke="currentColor" stroke-width="2"/>' +
-        '<text x="-11" y="-12" fill="currentColor" font-size="12" font-weight="700">4 kg</text>' +
-        '<line x1="0" y1="-17" x2="0" y2="-75" stroke="var(--good)" stroke-width="2.4"/>' +
-        '<polygon points="0,-82 -5,-72 5,-72" fill="var(--good)"/>' +
-        '<text x="7" y="-70" fill="var(--good)" font-size="12" font-weight="700">N</text>' +
-        '<line x1="26" y1="-17" x2="90" y2="-17" stroke="var(--accent)" stroke-width="2.4"/>' +
-        '<polygon points="97,-17 87,-22 87,-12" fill="var(--accent)"/>' +
-        '<text x="64" y="-25" fill="var(--accent)" font-size="12" font-weight="700">T = 34 N</text>' +
-        '<line x1="-26" y1="-10" x2="-74" y2="-10" stroke="var(--bad)" stroke-width="2.2"/>' +
-        '<polygon points="-80,-10 -70,-15 -70,-5" fill="var(--bad)"/>' +
-        '<text x="-82" y="-20" fill="var(--bad)" font-size="12" font-weight="700">fk</text>' +
-        '</g>' +
-        '<line x1="205" y1="100" x2="205" y2="176" stroke="var(--warn)" stroke-width="2.4"/>' +
-        '<polygon points="205,183 200,173 210,173" fill="var(--warn)"/>' +
-        '<text x="212" y="170" fill="var(--warn)" font-size="12" font-weight="700">mg</text>' +
-        '</svg></div>';
-    } else {
-      el.innerHTML = '<div style="font-weight:600;margin-bottom:8px">' + esc(st.title) + '</div>' +
-        st.paragraphs.map(function (p) { return '<p style="margin:0 0 8px">' + esc(p) + '</p>'; }).join('');
-    }
-  }
-
-  function renderDrill() {
-    var q = QUESTIONS.find(function (x) { return x.id === state.activeQ; }) || QUESTIONS[0];
-    var subj = SUBJECTS.find(function (x) { return x.id === q.subj; });
-
-    document.getElementById('drill-switcher').innerHTML = QUESTIONS.map(function (item) {
-      var s = SUBJECTS.find(function (x) { return x.id === item.subj; });
-      return '<button type="button" class="q-seg-btn" data-qpick="' + item.id + '" aria-pressed="' + (item.id === q.id) + '">' +
-        esc(s.short) + ' ' + esc(item.topic) + '</button>';
-    }).join('');
-    document.getElementById('drill-switcher').querySelectorAll('[data-qpick]').forEach(function (b) {
-      b.addEventListener('click', function () { state.activeQ = b.dataset.qpick; renderDrill(); });
-    });
-
-    var isVar = !!state.variantActive[q.id];
-    document.getElementById('drill-shuffle-btn').setAttribute('aria-pressed', String(isVar));
-    document.getElementById('drill-meta').innerHTML =
-      '<span class="tag accent">' + esc(subj.short) + ' ' + esc(q.topic) + '</span>' +
-      '<span>' + esc(q.provenance) + '</span><span>· ' + q.marks + 'm</span>' +
-      (isVar ? '<span class="tag warn">Variant</span>' : '');
-    document.getElementById('drill-heading').textContent = q.title;
-
-    renderStimulus(q.stimKey);
-    if (isVar) {
-      document.getElementById('drill-stimulus').insertAdjacentHTML('afterbegin',
-        '<div class="tag warn" style="margin-bottom:10px;white-space:normal">' + esc(q.variant) + '</div>');
-    }
-
-    var partsEl = document.getElementById('drill-parts');
-    partsEl.innerHTML = q.parts.map(function (p, idx) {
-      var k = q.id + '-' + idx;
-      var id = 'ans2-' + k;
-      return '<div>' +
-        '<div style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;font-size:14px;font-weight:500">' +
-        '<label for="' + id + '">' + esc(p.label) + '</label><span class="tag">' + p.marks + 'm</span></div>' +
-        '<textarea id="' + id + '" name="' + id + '" class="ans-input" data-ans="' + k + '" placeholder="Type response...">' + esc(state.answers[k] || '') + '</textarea></div>';
-    }).join('');
-    partsEl.querySelectorAll('textarea').forEach(function (ta) {
-      ta.addEventListener('input', function () { state.answers[ta.dataset.ans] = ta.value; });
-    });
-
-    var isRev = !!state.revealed[q.id];
-    document.getElementById('reveal-btn').textContent = isRev ? 'Hide Markscheme (R)' : 'Reveal Markscheme (R)';
-    var revBox = document.getElementById('drill-reveal-area');
-    revBox.hidden = !isRev;
-    if (isRev) {
-      document.getElementById('drill-ms-list').innerHTML = q.markscheme.map(function (m) {
-        return '<li>' + esc(m) + '</li>';
-      }).join('');
-      var clsRow = document.getElementById('drill-classify-row');
-      clsRow.innerHTML = CLASSIFICATIONS.map(function (c) {
-        return '<button type="button" class="cls-btn" data-cls="' + c.id + '" aria-pressed="' + (state.qClass[q.id] === c.id) + '">' + esc(c.label) + '</button>';
-      }).join('');
-      clsRow.querySelectorAll('[data-cls]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          if (state.qClass[q.id] === b.dataset.cls) delete state.qClass[q.id];
-          else { state.qClass[q.id] = b.dataset.cls; showToast('Classified: ' + b.textContent); }
-          renderHome();
-          renderDrill();
-        });
-      });
-    }
-
-    document.getElementById('drill-resources-body').innerHTML =
-      '<div><strong style="color:var(--ink)">Notes:</strong> ' + esc(q.resources.notes) + '</div>' +
-      '<div><strong style="color:var(--ink)">Textbook:</strong> ' + esc(q.resources.textbook) + '</div>' +
-      '<div><strong style="color:var(--ink)">Examiner:</strong> ' + esc(q.resources.examiner) + '</div>';
-  }
-
-  function renderTopics() {
-    var st = getScopeStats(null);
-    document.getElementById('topics-scope-sub').textContent = st.inScope + '/' + st.total + ' subtopics in scope';
-
-    var sel = document.getElementById('topics-subj-select');
-    if (!sel.options.length) {
-      sel.innerHTML = '<option value="all">All 5 Subjects</option>' +
-        SUBJECTS.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + '</option>'; }).join('');
-    }
-    sel.value = state.topicSubj;
-
-    var q = state.search.trim().toLowerCase();
-    var units = TOPIC_UNITS.filter(function (u) {
-      return state.topicSubj === 'all' || u.subj === state.topicSubj;
-    });
-
-    var html = units.map(function (u) {
-      var subj = SUBJECTS.find(function (x) { return x.id === u.subj; });
-      var subs = u.subtopics.filter(function (sub) {
-        return !q || sub.code.toLowerCase().indexOf(q) >= 0 || sub.name.toLowerCase().indexOf(q) >= 0 || subj.name.toLowerCase().indexOf(q) >= 0;
-      });
-      if (!subs.length) return '';
-      var allIn = u.subtopics.every(function (s) { return s.inScope; });
-      var someIn = u.subtopics.some(function (s) { return s.inScope; });
-      var uid = 'g-u-' + u.id;
-
-      var rows = subs.map(function (sub) {
-        var cid = 'g-s-' + u.id + '-' + sub.code.replace(/\./g, '_');
-        return '<div class="sub-row">' +
-          '<label class="chk-row" for="' + cid + '" style="flex:1;min-width:210px">' +
-          '<input type="checkbox" id="' + cid + '" name="' + cid + '" data-uid="' + u.id + '" data-scode="' + sub.code + '" ' + (sub.inScope ? 'checked' : '') + '>' +
-          '<span><span style="font-family:var(--mono);font-size:12px;color:var(--muted);margin-right:8px">' + esc(sub.code) + '</span>' + esc(sub.name) + '</span>' +
-          '</label>' +
-          '<div style="display:flex;align-items:center;gap:12px;margin-left:auto">' +
-          '<span style="font-size:12.5px;color:var(--muted)">' + sub.clarity + '%</span>' +
-          '<button type="button" class="btn-geist" style="min-height:38px;padding:0 10px;font-size:12.5px" data-drill-qid="' + sub.qid + '">Drill</button>' +
-          '</div></div>';
-      }).join('');
-
-      return '<div class="unit-block">' +
-        '<div class="unit-head">' +
-        '<label class="chk-row" for="' + uid + '" style="font-weight:600">' +
-        '<input type="checkbox" id="' + uid + '" name="' + uid + '" data-unit-toggle="' + u.id + '" data-indet="' + (!allIn && someIn) + '" ' + (allIn ? 'checked' : '') + '>' +
-        '<span>' + esc(subj.short) + ' Unit ' + esc(u.code) + ' · ' + esc(u.title) + '</span>' +
-        '</label>' +
-        '<span style="font-size:12.5px;color:var(--muted)">' + u.subtopics.filter(function (s) { return s.inScope; }).length + '/' + u.subtopics.length + '</span>' +
-        '</div>' + rows + '</div>';
-    }).join('');
-
-    var tree = document.getElementById('topics-tree');
-    tree.innerHTML = html || '<p class="muted-sub">No matching topics.</p>';
-    tree.querySelectorAll('[data-indet="true"]').forEach(function (cb) { cb.indeterminate = true; });
-    tree.querySelectorAll('[data-unit-toggle]').forEach(function (cb) {
-      cb.addEventListener('change', function () {
-        var unit = TOPIC_UNITS.find(function (u) { return u.id === cb.dataset.unitToggle; });
-        unit.subtopics.forEach(function (s) { s.inScope = cb.checked; });
-        renderHome();
-        renderTopics();
-      });
-    });
-    tree.querySelectorAll('[data-scode]').forEach(function (cb) {
-      cb.addEventListener('change', function () {
-        var unit = TOPIC_UNITS.find(function (u) { return u.id === cb.dataset.uid; });
-        var sub = unit.subtopics.find(function (s) { return s.code === cb.dataset.scode; });
-        sub.inScope = cb.checked;
-        renderHome();
-        renderTopics();
-      });
-    });
-    tree.querySelectorAll('[data-drill-qid]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        state.activeQ = b.dataset.drillQid;
-        setView('drill');
-      });
-    });
-  }
-
-  function highlightPy(line) {
-    if (line.indexOf('____') >= 0) return esc(line).replace('____', '<span class="tok-blank">____</span>');
-    var out = esc(line);
-    out = out.replace(/(".*?")/g, '<span class="tok-str">$1</span>');
-    out = out.replace(/\b(def|if|elif|else|return|while|for|in|not)\b/g, '<span class="tok-kw">$1</span>');
-    out = out.replace(/\b(len|range|print|None)\b/g, '<span class="tok-fn">$1</span>');
-    out = out.replace(/\b(\d+)\b/g, '<span class="tok-num">$1</span>');
-    return out;
-  }
-
-  function normalizePy(s) {
-    return s.trim().replace(/"/g, "'").replace(/\s*([=+\-*/<>(),:\[\]])\s*/g, '$1').replace(/\s+/g, ' ');
-  }
-
-  function renderTerminle() {
-    var pips = document.getElementById('term-pips');
-    pips.innerHTML = SNIPPETS.map(function (sn, i) {
-      var st = state.termState[i];
-      var cls = 'pip' + (st.solved ? ' solved' : st.failed ? ' failed' : '');
-      return '<button type="button" class="' + cls + '" data-pip="' + i + '" aria-current="' + (i === state.termIdx) + '">' + (i + 1) + '</button>';
-    }).join('');
-    pips.querySelectorAll('[data-pip]').forEach(function (b) {
-      b.addEventListener('click', function () { state.termIdx = Number(b.dataset.pip); renderTerminle(); });
-    });
-
-    var sn = SNIPPETS[state.termIdx];
-    var st = state.termState[state.termIdx];
-    var dots = '';
-    for (var i = 0; i < 3; i++) dots += '<span class="try-dot' + (i >= st.tries ? ' used' : '') + '"></span>';
-
-    var codeHtml = sn.code.map(function (ln, idx) {
-      var num = '<span style="color:var(--muted);user-select:none;margin-right:12px">' + (idx + 1) + '</span>';
-      if (st.solved && ln.indexOf('____') >= 0) return num + esc(ln.replace('____', sn.answers[0]));
-      return num + highlightPy(ln);
-    }).join('\n');
-
-    var status = '';
-    if (st.solved) status = '<div class="tag accent" style="margin-top:12px">Solved</div>';
-    else if (st.failed) status = '<div class="tag bad" style="margin-top:12px">Answer: ' + esc(sn.answers[0]) + '</div>';
-
-    var hintHtml = st.hintLevel > 0
-      ? '<div style="margin-top:10px;font-size:13px;color:var(--muted)">Hint ' + st.hintLevel + '/2: ' + esc(sn.hints[st.hintLevel - 1]) + '</div>'
-      : '';
-
-    var guessesHtml = st.guesses.length
-      ? '<div style="margin-top:12px;border-top:1px solid var(--border);padding-top:8px;font-family:var(--mono);font-size:12.5px;color:var(--muted)">' +
-        st.guesses.map(function (g, i) { return '<div>' + (i + 1) + '. ' + esc(g) + ' — mismatch</div>'; }).join('') + '</div>'
-      : '';
-
-    document.getElementById('term-body').innerHTML =
-      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
-      '<div><span class="tag">' + esc(sn.topic) + '</span> <span style="margin-left:6px;font-weight:500">' + esc(sn.prompt) + '</span></div>' +
-      '<div class="try-dots" aria-label="' + st.tries + ' tries remaining">' + dots + '</div></div>' +
-      '<pre class="code-pre"><code>' + codeHtml + '</code></pre>' +
-      '<form id="term-form" style="display:flex;gap:8px;flex-wrap:wrap">' +
-      '<label class="sr-only" for="term-input">Missing Python statement</label>' +
-      '<input id="term-input" name="termInput" type="text" class="field" style="flex:1;min-width:200px;font-family:var(--mono)" autocomplete="off" spellcheck="false" placeholder="Type Python statement..." ' + (st.solved || st.failed ? 'disabled' : '') + '>' +
-      '<button type="submit" class="btn-primary" ' + (st.solved || st.failed ? 'disabled' : '') + '>Submit</button>' +
-      '<button type="button" class="btn-geist" id="term-hint-btn" ' + (st.hintLevel >= 2 ? 'disabled' : '') + '>Hint (' + st.hintLevel + '/2)</button>' +
-      '</form>' + status + hintHtml + guessesHtml;
-
-    document.getElementById('term-form').addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      if (st.solved || st.failed) return;
-      var raw = document.getElementById('term-input').value;
-      if (!raw.trim()) return;
-      var ok = sn.answers.some(function (a) { return normalizePy(a) === normalizePy(raw); });
-      if (ok) { st.solved = true; showToast('Snippet ' + (state.termIdx + 1) + ' solved'); }
-      else {
-        st.guesses.push(raw.trim());
-        st.tries--;
-        if (st.tries <= 0) st.failed = true;
-        else if (st.hintLevel < 2) st.hintLevel++;
-      }
-      renderTerminle();
-    });
-
-    document.getElementById('term-hint-btn').addEventListener('click', function () {
-      if (st.hintLevel < 2) { st.hintLevel++; renderTerminle(); }
-    });
-  }
-
-  // Command Palette
-  var cmdBackdrop = document.getElementById('cmd-backdrop');
-  var cmdInput = document.getElementById('cmd-input');
-  function buildCmdItems() {
-    var items = [
-      { label: 'Go to Today', meta: 'View', run: function () { setView('home'); } },
-      { label: 'Go to Drill', meta: 'View', run: function () { setView('drill'); } },
-      { label: 'Go to Topics', meta: 'View', run: function () { setView('topics'); } },
-      { label: 'Go to CS Terminle', meta: 'View', run: function () { setView('terminle'); } }
-    ];
-    QUESTIONS.forEach(function (q) {
-      items.push({ label: 'Drill: ' + q.topic + ' · ' + q.title, meta: 'Question', run: function () { state.activeQ = q.id; setView('drill'); } });
-    });
-    SUBJECTS.forEach(function (s) {
-      items.push({ label: 'Topics: ' + s.name, meta: 'Subject', run: function () { state.topicSubj = s.id; setView('topics'); } });
-    });
-    return items;
-  }
-  function renderCmdList() {
-    var q = cmdInput.value.trim().toLowerCase();
-    var all = buildCmdItems().filter(function (it) { return !q || it.label.toLowerCase().indexOf(q) >= 0; });
-    var list = document.getElementById('cmd-list');
-    list.innerHTML = all.map(function (it, idx) {
-      return '<button type="button" class="cmd-item" data-cmd-idx="' + idx + '"><span>' + esc(it.label) + '</span><span style="font-size:12px;color:var(--muted)">' + esc(it.meta) + '</span></button>';
-    }).join('') || '<div style="padding:12px;font-size:13px;color:var(--muted)">No matches</div>';
-    list.querySelectorAll('[data-cmd-idx]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        all[Number(b.dataset.cmdIdx)].run();
-        closeCmd();
-      });
-    });
-  }
-  function openCmd() {
-    cmdBackdrop.hidden = false;
-    cmdInput.value = '';
-    renderCmdList();
-    cmdInput.focus();
-  }
-  function closeCmd() { cmdBackdrop.hidden = true; }
-
-  function renderAll() {
-    renderHome();
-    renderDrill();
-    renderTopics();
-    renderTerminle();
-  }
-
-  document.querySelectorAll('.nav-btn').forEach(function (b) {
-    b.addEventListener('click', function () { setView(b.dataset.view); });
-  });
-  document.getElementById('begin-session-btn').addEventListener('click', function () { setView('drill'); });
-  document.getElementById('theme-toggle').addEventListener('click', function () {
+  themeBtn.addEventListener('click', function () {
     var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem('doom-draft2-theme', next); } catch (e) {}
+    syncTheme();
   });
-  document.getElementById('open-cmd-btn').addEventListener('click', openCmd);
-  cmdBackdrop.addEventListener('click', function (e) { if (e.target === cmdBackdrop) closeCmd(); });
-  cmdInput.addEventListener('input', renderCmdList);
+  syncTheme();
 
-  document.getElementById('reveal-btn').addEventListener('click', function () {
-    state.revealed[state.activeQ] = !state.revealed[state.activeQ];
-    renderDrill();
+  var CLS_TYPES = [
+    { key: '1', name: 'Got it', interval: '7d', delta: 8 },
+    { key: '2', name: 'Careless', interval: '1d', delta: 2 },
+    { key: '3', name: 'Concept gap', interval: '12h', delta: -4 },
+    { key: '4', name: 'Command term', interval: '3d', delta: 0 },
+    { key: '5', name: 'No clue', interval: '12h', delta: -7 }
+  ];
+
+  var SUBJECTS = [
+    {
+      id: 'econ', name: 'Econ', fullName: 'Economics HL',
+      units: [
+        {
+          id: 'econ-u2', title: 'Unit 2 · Microeconomics',
+          topics: [
+            { code: '2.1', name: 'Demand & determinants', inScope: true, clarity: 86, due: false },
+            { code: '2.2', name: 'Elasticity & tariff incidence', inScope: true, clarity: 58, due: true, drillId: 'econ' },
+            { code: '2.8', name: 'Market failure & welfare loss', inScope: false, clarity: 61, due: false }
+          ]
+        },
+        {
+          id: 'econ-u3', title: 'Unit 3 · Macroeconomics',
+          topics: [
+            { code: '3.6', name: 'Fiscal policy & debt sustainability', inScope: true, clarity: 54, due: true, drillId: 'econ36' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'maths', name: 'Maths AA', fullName: 'Maths AA HL',
+      units: [
+        {
+          id: 'math-u1', title: 'Unit 1 · Number & Algebra',
+          topics: [
+            { code: '1.5', name: 'Proof by mathematical induction', inScope: true, clarity: 64, due: true, drillId: 'math' },
+            { code: '1.9', name: 'Complex numbers & De Moivre', inScope: false, clarity: 58, due: false }
+          ]
+        },
+        {
+          id: 'math-u5', title: 'Unit 5 · Calculus',
+          topics: [
+            { code: '5.14', name: 'Differential equations & Maclaurin', inScope: true, clarity: 72, due: false }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'bm', name: 'BM', fullName: 'Business Management HL',
+      units: [
+        {
+          id: 'bm-u1', title: 'Unit 1 · Business Organization',
+          topics: [
+            { code: '1.3', name: 'Objectives, CSR & ethics', inScope: true, clarity: 83, due: false }
+          ]
+        },
+        {
+          id: 'bm-u3', title: 'Unit 3 · Finance & Accounts',
+          topics: [
+            { code: '3.4', name: 'Final accounts (P&L, balance sheet)', inScope: true, clarity: 61, due: false },
+            { code: '3.5', name: 'Profitability & liquidity ratios', inScope: true, clarity: 68, due: true, drillId: 'bm' }
+          ]
+        },
+        {
+          id: 'bm-u5', title: 'Unit 5 · Operations',
+          topics: [
+            { code: '5.4', name: 'Lean production & quality', inScope: false, clarity: 81, due: false }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'cs', name: 'CS', fullName: 'Computer Science HL',
+      units: [
+        {
+          id: 'cs-a1', title: 'Theme A · Systems & Architecture',
+          topics: [
+            { code: 'A1.2', name: 'CPU architecture, cache & pipelining', inScope: true, clarity: 78, due: false },
+            { code: 'A1.3', name: 'Operating systems & scheduling', inScope: true, clarity: 73, due: false }
+          ]
+        },
+        {
+          id: 'cs-b2', title: 'Theme B · Python & OOP',
+          topics: [
+            { code: 'B2.2', name: 'Lists, slicing & aliasing', inScope: true, clarity: 85, due: false },
+            { code: 'B2.4', name: 'Recursion & OOP inheritance', inScope: true, clarity: 69, due: false }
+          ]
+        }
+      ]
+    },
+    {
+      id: 'phys', name: 'Physics', fullName: 'Physics HL',
+      units: [
+        {
+          id: 'phys-a', title: 'Theme A · Space, Time & Motion',
+          topics: [
+            { code: 'A1.3', name: 'Forces, friction & inclined planes', inScope: true, clarity: 52, due: true, drillId: 'phys' },
+            { code: 'A1.4', name: 'Rigid body torque & inertia', inScope: false, clarity: 49, due: false }
+          ]
+        },
+        {
+          id: 'phys-d', title: 'Theme D · Fields',
+          topics: [
+            { code: 'D.2', name: 'Electric & magnetic fields', inScope: true, clarity: 66, due: false }
+          ]
+        }
+      ]
+    }
+  ];
+
+  var DRILL_CASES = [
+    {
+      id: 'econ',
+      tabLabel: 'Econ 2.2',
+      focusTitle: 'Econ 2.2 · Elasticity & Tariff Incidence',
+      subjectId: 'econ',
+      topicCode: '2.2',
+      meta: 'Nov 2024 · TZ2 · Paper 3 · Q2',
+      difficulty: 'HL · Hard',
+      retestBucket: '12h',
+      caseType: 'Economics Paper 3 · Quantitative Policy',
+      title: 'Elasticity and tariff incidence on imported steel',
+      stimulusHtml:
+        '<p><strong>1.</strong> A small open economy imports structural steel at a free-trade world price of <strong>$500 per tonne</strong>. At this price, domestic mills supply 40,000 tonnes while domestic contractors demand 120,000 tonnes.</p>' +
+        '<p><strong>2.</strong> To protect domestic steelworkers, the trade ministry imposes a specific tariff of <strong>$100 per tonne</strong>, raising the domestic price to $600 per tonne. Domestic quantity supplied rises to 60,000 tonnes and quantity demanded contracts to 100,000 tonnes.</p>' +
+        '<div class="table-scroll"><table class="data-table"><thead><tr><th>Market Variable</th><th class="num">Free Trade ($500)</th><th class="num">With Tariff ($600)</th><th class="num">Change</th></tr></thead>' +
+        '<tbody><tr><td>Domestic quantity supplied (tonnes)</td><td class="num">40,000</td><td class="num">60,000</td><td class="num">+50%</td></tr>' +
+        '<tr><td>Domestic quantity demanded (tonnes)</td><td class="num">120,000</td><td class="num">100,000</td><td class="num">-16.7%</td></tr>' +
+        '<tr><td>Imports (tonnes)</td><td class="num">80,000</td><td class="num">40,000</td><td class="num">-50%</td></tr></tbody></table></div>',
+      shuffleVariants: [
+        'Variant A: Tariff increases to $150/tonne (domestic price $650); domestic Qd falls to 90,000t and Qs rises to 70,000t. Recalculate deadweight welfare loss.',
+        'Variant B: Suppose PED for steel is -0.4 (inelastic). Compare consumer surplus loss under a $100 tariff vs. an equivalent production subsidy.'
+      ],
+      parts: [
+        { id: 'a', label: 'Part (a) · Calculate', marks: '[2 marks]', prompt: 'Calculate the price elasticity of demand (PED) for steel over the $500 to $600 price range.' },
+        { id: 'b', label: 'Part (b) · Calculate', marks: '[3 marks]', prompt: 'Calculate the total deadweight welfare loss resulting from the $100 per tonne tariff.' },
+        { id: 'c', label: 'Part (c) · Explain', marks: '[4 marks]', prompt: 'Explain why consumers bear a larger share of the tariff burden when domestic demand is relatively price inelastic.' }
+      ],
+      ms: [
+        '(a) %ΔQd = -16.67%, %ΔP = +20.0%. PED = -16.67 / 20.0 = -0.83 (price inelastic) [2].',
+        '(b) Production inefficiency triangle = 0.5 × (60,000 - 40,000) × $100 = $1.0m; consumption loss triangle = 0.5 × (120,000 - 100,000) × $100 = $1.0m; total DWL = $2.0m [3].',
+        '(c) Inelastic demand means buyers adjust quantity demanded weakly to price increases, allowing domestic and foreign sellers to pass through most of the $100 tariff into higher final prices [4].'
+      ],
+      resources: [
+        { title: 'Tariff Welfare Formulas', body: 'Government Revenue = Imports_after × Tariff. Deadweight Loss = 0.5 × ΔQs × t + 0.5 × ΔQd × t.' },
+        { title: 'Elasticity & Incidence', body: 'PED = %ΔQd / %ΔP. Lower |PED| shifts incidence toward consumers.' }
+      ]
+    },
+    {
+      id: 'bm',
+      tabLabel: 'BM 3.5',
+      focusTitle: 'BM 3.5 · Profitability & Liquidity Ratios',
+      subjectId: 'bm',
+      topicCode: '3.5',
+      meta: 'May 2024 · TZ0 · Paper 1 · Q2',
+      difficulty: 'HL · Medium',
+      retestBucket: '1d',
+      caseType: 'Business Management Paper 1 · Financial Case Study',
+      title: 'Kestrel Electric Cycles (KEC) — Urban Fleet Leasing',
+      stimulusHtml:
+        '<p><strong>01.</strong> Kestrel Electric Cycles (KEC) manufactures modular cargo e-bikes in Bristol and leases commercial fleets to courier firms in Amsterdam and Lyon.</p>' +
+        '<p><strong>02.</strong> Sales revenue expanded 38% between 2022 and 2024. However, major logistics clients negotiated 60-day trade credit while battery suppliers demanded upfront settlement, straining short-term liquidity.</p>' +
+        '<p><strong>03.</strong> Management requires $3.2m for a second assembly line and is weighing a 6-year secured bank loan at 8.5% interest against a sale-and-leaseback of its Bristol warehouse.</p>' +
+        '<div class="table-scroll"><table class="data-table"><thead><tr><th>Financial Extract ($m / %)</th><th class="num">2022</th><th class="num">2023</th><th class="num">2024</th></tr></thead>' +
+        '<tbody><tr><td>Sales revenue ($m)</td><td class="num">14.2</td><td class="num">17.0</td><td class="num">19.6</td></tr>' +
+        '<tr><td>Gross profit margin (%)</td><td class="num">41.0</td><td class="num">37.5</td><td class="num">34.8</td></tr>' +
+        '<tr><td>Current ratio</td><td class="num">1.80 : 1</td><td class="num">1.30 : 1</td><td class="num">0.95 : 1</td></tr>' +
+        '<tr><td>Gearing ratio (%)</td><td class="num">28.0</td><td class="num">41.5</td><td class="num">54.2</td></tr></tbody></table></div>',
+      shuffleVariants: [
+        'Variant A: KEC current ratio drops to 0.82 : 1 and gearing hits 61.0% while interest rates rise to 9.5%. Compare debt factoring vs. sale-and-leaseback.',
+        'Variant B: KEC negotiates 30-day supplier credit, lifting current ratio to 1.25 : 1, while gross margin falls to 31.2%. Re-evaluate the secured bank loan.'
+      ],
+      parts: [
+        { id: 'a', label: 'Part (a) · Calculate', marks: '[2 marks]', prompt: 'Calculate the fall in gross profit margin between 2022 and 2024 (in percentage points and relative %).' },
+        { id: 'b', label: 'Part (b) · Recommend', marks: '[10 marks]', prompt: 'Using the financial extract, recommend whether KEC should finance the $3.2m expansion via a bank loan or sale-and-leaseback.' }
+      ],
+      ms: [
+        '(a) 41.0% - 34.8% = 6.2 percentage points fall; relative fall = (6.2 / 41.0) × 100 = 15.1% [2].',
+        '(b) Highlight liquidity deficit (current ratio 0.95 < 1.0) and high gearing (54.2% > 50% danger threshold).',
+        '(b) Bank loan preserves property ownership but raises gearing further and adds 8.5% fixed interest outflow, worsening cash strain.',
+        '(b) Recommend sale-and-leaseback in the short term to inject cash without adding debt, noting long-run lease cost and loss of collateral.'
+      ],
+      resources: [
+        { title: 'Key Finance Ratios', body: 'Current Ratio = Current Assets / Current Liabilities (ideal 1.5–2.0). Gearing = Non-current Liabilities / Capital Employed × 100.' },
+        { title: 'Working Capital Cycle', body: '60-day receivables vs upfront payables creates a cash timing gap (overtrading risk).' }
+      ]
+    },
+    {
+      id: 'phys',
+      tabLabel: 'Physics A1.3',
+      focusTitle: 'Physics A1.3 · Forces & Inclined Planes',
+      subjectId: 'phys',
+      topicCode: 'A1.3',
+      meta: 'Nov 2024 · TZ1 · Paper 2 · Q3',
+      difficulty: 'HL · Medium',
+      retestBucket: '12h',
+      caseType: 'Physics HL · Free-Body Vector Diagram',
+      title: 'Block sliding down a rough inclined plane',
+      stimulusHtml:
+        '<p>A crate of mass <strong>m = 12.0 kg</strong> is released from rest on a rough ramp inclined at <strong>&theta; = 30.0&deg;</strong> to the horizontal. A constant kinetic friction force <strong>F<sub>f</sub></strong> opposes motion down the slope (take <em>g</em> = 9.81 m s<sup>&minus;2</sup>, &mu;<sub>k</sub> = 0.25).</p>' +
+        '<div class="diagram-box">' +
+        '<svg viewBox="0 0 420 220" role="img" aria-label="Free-body diagram of a 12 kilogram block on a 30 degree inclined plane showing weight mg, normal reaction N, and friction force Ff">' +
+        '<defs><marker id="arrAccent" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,1 L7,4 L0,7 Z" fill="var(--accent)"/></marker>' +
+        '<marker id="arrInfo" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,1 L7,4 L0,7 Z" fill="var(--info)"/></marker>' +
+        '<marker id="arrGood" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M0,1 L7,4 L0,7 Z" fill="var(--good)"/></marker></defs>' +
+        '<line x1="40" y1="190" x2="380" y2="190" stroke="var(--border-strong)" stroke-width="2"/>' +
+        '<polygon points="60,190 340,190 340,48" fill="color-mix(in srgb, var(--surface-hover) 70%, transparent)" stroke="var(--ink)" stroke-width="2"/>' +
+        '<path d="M120,190 A60,60 0 0,0 112,163" fill="none" stroke="var(--accent)" stroke-width="2"/>' +
+        '<text x="128" y="177" fill="var(--ink)" font-size="13" font-family="var(--mono)">θ = 30°</text>' +
+        '<g transform="translate(212,113) rotate(-27)">' +
+        '<rect x="-24" y="-28" width="48" height="28" rx="3" fill="var(--accent-soft)" stroke="var(--accent)" stroke-width="2"/>' +
+        '<line x1="0" y1="-14" x2="0" y2="-76" stroke="var(--good)" stroke-width="2.5" marker-end="url(#arrGood)"/>' +
+        '<text x="8" y="-66" fill="var(--good)" font-size="13" font-weight="700" font-family="var(--mono)">N</text>' +
+        '<line x1="0" y1="-14" x2="68" y2="-14" stroke="var(--accent)" stroke-width="2.5" marker-end="url(#arrAccent)"/>' +
+        '<text x="54" y="-22" fill="var(--accent)" font-size="13" font-weight="700" font-family="var(--mono)">Ff</text>' +
+        '</g>' +
+        '<line x1="205" y1="100" x2="205" y2="182" stroke="var(--info)" stroke-width="2.5" marker-end="url(#arrInfo)"/>' +
+        '<text x="213" y="176" fill="var(--info)" font-size="13" font-weight="700" font-family="var(--mono)">mg = 117.7 N</text>' +
+        '<text x="20" y="24" fill="var(--muted)" font-size="11.5" font-family="var(--mono)">Vectors: N (normal) · Ff (kinetic friction) · mg (weight)</text>' +
+        '</svg></div>' +
+        '<div class="table-scroll"><table class="data-table"><thead><tr><th>Given Parameter</th><th class="num">Value</th><th>Notes</th></tr></thead>' +
+        '<tbody><tr><td>Mass, m</td><td class="num">12.0 kg</td><td>Uniform rigid crate</td></tr>' +
+        '<tr><td>Incline angle, &theta;</td><td class="num">30.0&deg;</td><td>sin 30&deg; = 0.500, cos 30&deg; = 0.866</td></tr>' +
+        '<tr><td>Coeff. kinetic friction, &mu;<sub>k</sub></td><td class="num">0.25</td><td>F<sub>f</sub> = &mu;<sub>k</sub>N</td></tr></tbody></table></div>',
+      shuffleVariants: [
+        'Variant A: Mass m = 18.0 kg, incline theta = 38.0 deg, mu_k = 0.22. Find acceleration and speed after sliding 4.0 m.',
+        'Variant B: A brake cable applies an upward tension T = 25 N parallel to the 30 deg slope with mu_k = 0.15. Determine net acceleration.'
+      ],
+      parts: [
+        { id: 'a', label: 'Part (a) · Resolve', marks: '[2 marks]', prompt: 'Determine the normal reaction force N exerted by the ramp on the crate.' },
+        { id: 'b', label: 'Part (b) · Calculate', marks: '[3 marks]', prompt: 'Calculate the acceleration a of the crate down the incline.' },
+        { id: 'c', label: 'Part (c) · Energy', marks: '[2 marks]', prompt: 'State why the mechanical energy of the crate decreases as it slides down the ramp.' }
+      ],
+      ms: [
+        '(a) N = mg cos(30°) = 12.0 × 9.81 × 0.866 = 101.9 N (~102 N) [2].',
+        '(b) Parallel weight = mg sin(30°) = 58.86 N; F_f = 0.25 × 101.9 = 25.5 N; F_net = 58.86 - 25.5 = 33.4 N; a = 33.4 / 12.0 = 2.78 m s^-2 [3].',
+        '(c) Work is done against kinetic friction, transferring gravitational potential energy into thermal energy in the crate and ramp [2].'
+      ],
+      resources: [
+        { title: 'Inclined Plane Components', body: 'Parallel to slope: mg sin(theta). Perpendicular to slope: mg cos(theta). Friction: F_f = mu_k N.' },
+        { title: 'Constants (IB Data Booklet)', body: 'g = 9.81 m s^-2. Match 3 significant figures to m = 12.0 kg.' }
+      ]
+    },
+    {
+      id: 'math',
+      tabLabel: 'Maths 1.5',
+      focusTitle: 'Maths 1.5 · Proof by Induction',
+      subjectId: 'maths',
+      topicCode: '1.5',
+      meta: 'May 2025 · TZ1 · Paper 1 · Q9',
+      difficulty: 'HL · Hard',
+      retestBucket: '3d',
+      caseType: 'Mathematics AA HL · Algebraic Proof',
+      title: 'Divisibility by mathematical induction',
+      stimulusHtml:
+        '<p><strong>No calculator permitted.</strong> Consider the statement <em>P(n)</em> for all positive integers <em>n &isin; &#8469;<sup>+</sup></em>:</p>' +
+        '<p style="font-family:var(--mono);background:var(--surface-hover);padding:12px 14px;border-radius:8px;border:1px solid var(--border)">P(n): 7<sup>n</sup> &minus; 2<sup>n</sup> is divisible by 5</p>' +
+        '<p>Structure your proof cleanly with base case, explicit inductive hypothesis, algebraic step for <code>7<sup>k+1</sup> &minus; 2<sup>k+1</sup></code>, and concluding sentence.</p>',
+      shuffleVariants: [
+        'Variant A: Prove by induction that 9^n - 4^n is divisible by 5 for all positive integers n.',
+        'Variant B: Prove by induction that sum_{r=1..n} r * 2^r = (n - 1) * 2^{n+1} + 2.'
+      ],
+      parts: [
+        { id: 'a', label: 'Part (a) · Prove', marks: '[6 marks]', prompt: 'Prove P(n) by mathematical induction for all n >= 1.' }
+      ],
+      ms: [
+        'Base case n = 1: 7^1 - 2^1 = 5, divisible by 5, so P(1) holds [1].',
+        'Inductive hypothesis: assume P(k) holds for some k in Z+, i.e. 7^k - 2^k = 5m (m in Z) [1].',
+        'Inductive step: 7^{k+1} - 2^{k+1} = 7(7^k) - 2(2^k) = 7(5m + 2^k) - 2(2^k) = 35m + 5(2^k) = 5(7m + 2^k) [3].',
+        'Conclusion: since P(1) is true and P(k) => P(k+1), P(n) holds for all n >= 1 by mathematical induction [1].'
+      ],
+      resources: [
+        { title: 'Induction Markscheme Structure', body: '1. Base case · 2. "Assume P(k) for SOME k" · 3. Substitute hypothesis into P(k+1) · 4. Concluding statement.' }
+      ]
+    },
+    {
+      id: 'econ36',
+      tabLabel: 'Econ 3.6',
+      focusTitle: 'Econ 3.6 · Fiscal Policy & Debt',
+      subjectId: 'econ',
+      topicCode: '3.6',
+      meta: 'May 2025 · TZ2 · Paper 2 · Q1',
+      difficulty: 'HL · Hard',
+      retestBucket: '12h',
+      caseType: 'Economics Paper 2 · Text A',
+      title: 'Disinflation and fiscal consolidation in Ghana',
+      stimulusHtml:
+        '<p><strong>1.</strong> Real GDP expanded by 6.0% in 2025 as cocoa yields stabilized and CPI inflation slowed from 23.2% to 11.5%, though debt-servicing costs still absorb 29% of tax revenue.</p>' +
+        '<p><strong>2.</strong> Under its fiscal consolidation framework, the Ministry of Finance trimmed broad consumption subsidies while proposing targeted capital grants for rural feeder roads and solar irrigation.</p>' +
+        '<div class="table-scroll"><table class="data-table"><thead><tr><th>Macroeconomic Indicator</th><th class="num">2023</th><th class="num">2024</th><th class="num">2025</th></tr></thead>' +
+        '<tbody><tr><td>Real GDP growth (%)</td><td class="num">2.9</td><td class="num">4.4</td><td class="num">6.0</td></tr>' +
+        '<tr><td>CPI inflation (%)</td><td class="num">23.2</td><td class="num">18.4</td><td class="num">11.5</td></tr>' +
+        '<tr><td>Fiscal balance (% of GDP)</td><td class="num">-4.8</td><td class="num">-4.1</td><td class="num">-3.2</td></tr>' +
+        '<tr><td>Public debt (% of GDP)</td><td class="num">84.9</td><td class="num">78.2</td><td class="num">73.0</td></tr></tbody></table></div>',
+      shuffleVariants: [
+        'Variant A: CPI inflation fell from 21.0% to 9.8%, while public debt stands at 68.5% of GDP. Evaluate replacing fuel subsidies with freight vouchers.',
+        'Variant B: Cocoa export revenue dropped 12%; fiscal deficit widened to -4.9% of GDP. Assess current-spending caps vs. rural grid capex.'
+      ],
+      parts: [
+        { id: 'a', label: 'Part (a) · Define', marks: '[2 marks]', prompt: 'Define the term fiscal consolidation indicated in paragraph 2.' },
+        { id: 'b', label: 'Part (b) · Evaluate', marks: '[15 marks]', prompt: 'Evaluate supply-side infrastructure grants vs. contractionary fiscal policy for sustainable development.' }
+      ],
+      ms: [
+        '(a) Fiscal consolidation: deliberate policy of reducing budget deficits and stabilizing public debt via spending cuts and/or tax increases [2].',
+        '(b) Contractionary fiscal policy helped lower inflation (23.2% to 11.5%) and debt/GDP (84.9% to 73.0%), freeing fiscal space.',
+        '(b) Targeted rural road grants shift SRAS/LRAS right and reduce rural bottlenecks without triggering broad demand-pull inflation.'
+      ],
+      resources: [
+        { title: 'Fiscal & Debt Formulas', body: 'Debt-to-GDP = Public Debt / Nominal GDP. Primary balance excludes interest payments (29% of tax revenue here).' },
+        { title: 'AO4 Evaluation Checklist', body: 'Short run vs long run · Stakeholder impact (urban vs rural) · Opportunity cost of debt service · Time lags.' }
+      ]
+    }
+  ];
+
+  var TERMINLE_SNIPPETS = [
+    {
+      code: 'B2.2 · List slicing & aliasing',
+      src: 'nums = [2, 4, 6, 8]\nview = nums[1:]\nview[0] = 99\nprint(nums[1] + view[-1])',
+      ans: '12',
+      hints: [
+        'Slicing nums[1:] creates a shallow copy [4, 6, 8], not an alias.',
+        'Mutating view[0] = 99 leaves nums[1] unchanged at 4.',
+        'view[-1] is 8, so 4 + 8 prints 12.'
+      ]
+    },
+    {
+      code: 'B2.4 · Recursion trace',
+      src: 'def odd_prod(n):\n    if n <= 1:\n        return 1\n    return n * odd_prod(n - 2)\n\nprint(odd_prod(5))',
+      ans: '15',
+      hints: [
+        'odd_prod(5) calls odd_prod(3), which calls odd_prod(1).',
+        'Base case odd_prod(1) returns 1.',
+        'Multiply back up: 5 * 3 * 1 = 15.'
+      ]
+    },
+    {
+      code: 'B2.3 · Dict .get() side effect',
+      src: 'counts = {"a": 1}\ncounts["b"] = counts.get("c", 3)\nprint(len(counts), counts["b"])',
+      ans: '2 3',
+      hints: [
+        'dict.get("c", 3) returns 3 without inserting key "c".',
+        'Keys in counts are "a" and "b" -> len is 2.',
+        'print() separates arguments with a space: 2 3.'
+      ]
+    },
+    {
+      code: 'B3.1 · Class vs instance attribute',
+      src: 'class Node:\n    tag = "X"\n\na, b = Node(), Node()\na.tag = "Y"\nprint(b.tag, a.tag)',
+      ans: 'X Y',
+      hints: [
+        'Assigning a.tag = "Y" creates an instance attribute on a only.',
+        'b.tag still looks up Node.tag on the class.',
+        'Output is X Y.'
+      ]
+    },
+    {
+      code: 'B2.5 · Exception handling',
+      src: 'items = [10, 20]\ntry:\n    print(items[2])\nexcept IndexError:\n    print("IndexError")',
+      ans: 'IndexError',
+      hints: [
+        'Valid indices for items are 0 and 1.',
+        'items[2] raises IndexError before print completes.',
+        'The except block prints IndexError.'
+      ]
+    }
+  ];
+
+  var CLARITY_SERIES = [58, 60, 62, 64, 67, 69, 71];
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function scopeCounts() {
+    var inScope = 0, total = 0;
+    SUBJECTS.forEach(function (s) {
+      s.units.forEach(function (u) {
+        u.topics.forEach(function (t) {
+          total++;
+          if (t.inScope) inScope++;
+        });
+      });
+    });
+    return { inScope: inScope, total: total };
+  }
+
+  function subjectClarity(subj) {
+    var sum = 0, cnt = 0;
+    subj.units.forEach(function (u) {
+      u.topics.forEach(function (t) {
+        if (t.inScope) { sum += t.clarity; cnt++; }
+      });
+    });
+    return cnt ? Math.round(sum / cnt) : 0;
+  }
+
+  function findTopic(subjectId, code) {
+    var subj = SUBJECTS.find(function (s) { return s.id === subjectId; });
+    if (!subj) return null;
+    for (var i = 0; i < subj.units.length; i++) {
+      var found = subj.units[i].topics.find(function (t) { return t.code === code; });
+      if (found) return found;
+    }
+    return null;
+  }
+
+  // Navigation
+  var navTabs = document.querySelectorAll('.nav-tab');
+  var views = document.querySelectorAll('.view');
+  function setView(v) {
+    navTabs.forEach(function (btn) {
+      btn.setAttribute('aria-selected', String(btn.dataset.view === v));
+    });
+    views.forEach(function (sec) {
+      sec.classList.toggle('active', sec.id === 'view-' + v);
+    });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+  navTabs.forEach(function (btn) {
+    btn.addEventListener('click', function () { setView(btn.dataset.view); });
   });
-  document.getElementById('drill-shuffle-btn').addEventListener('click', function () {
-    state.variantActive[state.activeQ] = !state.variantActive[state.activeQ];
-    showToast(state.variantActive[state.activeQ] ? 'Variant applied' : 'Original restored');
-    renderDrill();
+
+  // HOME VIEW: Today's Mix Centerpiece + 7-Day Clarity Sparkline + 5 Subject Chips + 1 Terminle Row
+  var termState = TERMINLE_SNIPPETS.map(function () {
+    return { guesses: [], hints: 0, status: 'active' };
   });
-  document.getElementById('next-q-btn').addEventListener('click', function () {
-    var idx = QUESTIONS.findIndex(function (x) { return x.id === state.activeQ; });
-    state.activeQ = QUESTIONS[(idx + 1) % QUESTIONS.length].id;
-    renderDrill();
+  var drillClassifications = {};
+
+  function renderSparkline() {
+    var pts = CLARITY_SERIES.slice();
+    var min = 50, max = 82;
+    var w = 240, h = 86, padX = 8, padTop = 12, padBot = 10;
+    var coords = pts.map(function (v, idx) {
+      var x = padX + (idx / (pts.length - 1)) * (w - padX * 2);
+      var clamped = Math.max(min, Math.min(max, v));
+      var y = padTop + (1 - (clamped - min) / (max - min)) * (h - padTop - padBot);
+      return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), v: v };
+    });
+
+    var polyPts = coords.map(function (p) { return p.x + ',' + p.y; }).join(' ');
+    var areaPts = coords[0].x + ',' + (h - 2) + ' ' + polyPts + ' ' + coords[coords.length - 1].x + ',' + (h - 2);
+    var last = coords[coords.length - 1];
+    var first = coords[0];
+
+    document.getElementById('clarityDeltaLabel').textContent = first.v + '% → ' + last.v + '%';
+    var svg = document.getElementById('claritySparkSvg');
+    svg.setAttribute('aria-label', '7-day clarity trend from ' + first.v + '% on Monday to ' + last.v + '% on Sunday');
+    svg.innerHTML =
+      '<defs>' +
+        '<linearGradient id="clarityFill" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0%" stop-color="var(--accent)" stop-opacity="0.24"/>' +
+          '<stop offset="100%" stop-color="var(--accent)" stop-opacity="0.01"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      '<line x1="8" y1="' + (h - 2) + '" x2="' + (w - 8) + '" y2="' + (h - 2) + '" stroke="var(--border)" stroke-width="1"/>' +
+      '<polygon points="' + areaPts + '" fill="url(#clarityFill)"/>' +
+      '<polyline points="' + polyPts + '" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<circle cx="' + first.x + '" cy="' + first.y + '" r="3" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/>' +
+      '<circle cx="' + last.x + '" cy="' + last.y + '" r="4.5" fill="var(--accent)"/>' +
+      '<circle cx="' + last.x + '" cy="' + last.y + '" r="8" fill="var(--accent)" fill-opacity="0.18"/>';
+  }
+
+  function renderHome() {
+    var sc = scopeCounts();
+    var completedCount = DRILL_CASES.filter(function (c) { return Boolean(drillClassifications[c.id]); }).length;
+    var nextCase = DRILL_CASES.find(function (c) { return !drillClassifications[c.id]; }) || DRILL_CASES[0];
+
+    document.getElementById('mixEyebrow').textContent = 'Today\u2019s Mix \u00b7 5 questions';
+    document.getElementById('homeHeading').textContent = nextCase.focusTitle;
+    document.getElementById('mixSub').textContent = completedCount === 5
+      ? 'All 5 mix items logged today (' + sc.inScope + '/' + sc.total + ' in scope)'
+      : (5 - completedCount) + ' remaining in your school scope (' + sc.inScope + '/' + sc.total + ' topics)';
+    document.getElementById('startMixLabel').textContent = completedCount > 0 && completedCount < 5
+      ? 'Continue Today\u2019s Drill'
+      : 'Start Today\u2019s Drill';
+
+    document.getElementById('mixDots').innerHTML =
+      DRILL_CASES.map(function (c, i) {
+        var done = Boolean(drillClassifications[c.id]);
+        return '<span class="mix-dot ' + (done ? 'done' : '') + '" title="Question ' + (i + 1) + ': ' + escapeHtml(c.tabLabel) + '"></span>';
+      }).join('') +
+      '<span class="mix-dots-label">' + completedCount + '/5</span>';
+
+    renderSparkline();
+
+    document.getElementById('subjectChips').innerHTML = SUBJECTS.map(function (s) {
+      var pct = subjectClarity(s);
+      return '<button class="subj-chip" type="button" role="listitem" data-chip-subj="' + s.id + '">' +
+        '<span>' + escapeHtml(s.name) + '</span>' +
+        '<span class="subj-chip-pct">' + pct + '%</span>' +
+      '</button>';
+    }).join('');
+
+    var solvedCount = termState.filter(function (s) { return s.status === 'solved'; }).length;
+    document.getElementById('terminleQuietWrap').innerHTML =
+      '<button class="terminle-quiet-row" type="button" data-open-terminle="1">' +
+        '<span class="review-main">' +
+          '<span class="review-code">CS Terminle</span>' +
+          '<span class="review-desc">5 daily Python stdout &amp; exception traces</span>' +
+        '</span>' +
+        '<span class="review-meta">' + solvedCount + '/5 solved</span>' +
+      '</button>';
+
+    document.querySelectorAll('[data-chip-subj]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var sid = b.dataset.chipSubj;
+        if (sid === 'cs') {
+          setView('terminle');
+          return;
+        }
+        var match = DRILL_CASES.find(function (c) { return c.subjectId === sid; });
+        loadDrill(match ? match.id : 'econ');
+        setView('drill');
+      });
+    });
+
+    document.querySelectorAll('[data-open-terminle]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        setView('terminle');
+      });
+    });
+  }
+
+  document.getElementById('startMixBtn').addEventListener('click', function () {
+    var nextCase = DRILL_CASES.find(function (c) { return !drillClassifications[c.id]; }) || DRILL_CASES[0];
+    loadDrill(nextCase.id);
+    setView('drill');
   });
-  document.getElementById('topics-subj-select').addEventListener('change', function (e) {
-    state.topicSubj = e.target.value;
+
+  // DRILL VIEW (Draft 4 Structure)
+  var activeDrillId = 'econ';
+  var isRevealed = false;
+  var stimulusCollapsed = false;
+  var shuffleIdx = 0;
+  var drillAnswers = {};
+
+  function renderDrillSwitcher() {
+    document.getElementById('drillSwitcher').innerHTML = DRILL_CASES.map(function (c) {
+      return '<button class="seg-btn" type="button" role="tab" aria-selected="' + String(c.id === activeDrillId) + '" data-case-id="' + c.id + '">' + escapeHtml(c.tabLabel) + '</button>';
+    }).join('');
+    document.querySelectorAll('#drillSwitcher button').forEach(function (b) {
+      b.addEventListener('click', function () { loadDrill(b.dataset.caseId); });
+    });
+  }
+
+  function syncStimulusVisibility() {
+    var pane = document.getElementById('readingPane');
+    var layout = document.getElementById('drillLayout');
+    var btn = document.getElementById('toggleStimulusBtn');
+    pane.hidden = stimulusCollapsed;
+    layout.classList.toggle('stimulus-collapsed', stimulusCollapsed);
+    btn.setAttribute('aria-expanded', String(!stimulusCollapsed));
+    btn.textContent = stimulusCollapsed ? 'Show stimulus' : 'Hide stimulus';
+  }
+
+  function loadDrill(id) {
+    activeDrillId = id;
+    isRevealed = false;
+    shuffleIdx = 0;
+    var c = DRILL_CASES.find(function (x) { return x.id === id; }) || DRILL_CASES[0];
+    renderDrillSwitcher();
+
+    document.getElementById('drillCaseType').textContent = c.caseType;
+    document.getElementById('drillHeading').textContent = c.title;
+    document.getElementById('drillStimulus').innerHTML = c.stimulusHtml;
+    document.getElementById('drillMetaLine').innerHTML =
+      '<span>' + escapeHtml(c.meta) + '</span><span>&middot;</span><span>' + escapeHtml(c.difficulty) + '</span><span>&middot;</span><span>Retest ' + escapeHtml(c.retestBucket) + '</span>';
+
+    document.getElementById('shuffleBox').hidden = true;
+    document.getElementById('shuffleToggleBtn').setAttribute('aria-expanded', 'false');
+    document.getElementById('shuffleText').textContent = c.shuffleVariants[0];
+
+    document.getElementById('partsContainer').innerHTML = c.parts.map(function (p) {
+      var inputId = 'ans-' + c.id + '-' + p.id;
+      var saved = (drillAnswers[c.id] && drillAnswers[c.id][p.id]) || '';
+      return '<div class="part-block">' +
+        '<div class="part-head">' +
+          '<label for="' + inputId + '">' + escapeHtml(p.label) + '</label>' +
+          '<span class="part-marks">' + escapeHtml(p.marks) + '</span>' +
+        '</div>' +
+        '<p class="part-prompt">' + escapeHtml(p.prompt) + '</p>' +
+        '<textarea class="answer-input" id="' + inputId + '" name="' + inputId + '" placeholder="Draft your response...">' + escapeHtml(saved) + '</textarea>' +
+      '</div>';
+    }).join('');
+
+    document.querySelectorAll('#partsContainer textarea').forEach(function (ta) {
+      ta.addEventListener('input', function () {
+        if (!drillAnswers[c.id]) drillAnswers[c.id] = {};
+        var partKey = ta.id.split('-').pop();
+        drillAnswers[c.id][partKey] = ta.value;
+      });
+    });
+
+    document.getElementById('msList').innerHTML = c.ms.map(function (m) {
+      return '<li>' + escapeHtml(m) + '</li>';
+    }).join('');
+
+    var currentCls = drillClassifications[c.id] || '';
+    document.getElementById('clsButtons').innerHTML = CLS_TYPES.map(function (t) {
+      return '<button class="cls-btn" type="button" aria-pressed="' + String(currentCls === t.name) + '" data-cls="' + escapeHtml(t.name) + '">' +
+        '<span>' + escapeHtml(t.key + ' · ' + t.name) + '</span>' +
+        '<span class="cls-int">' + escapeHtml(t.interval) + '</span>' +
+      '</button>';
+    }).join('');
+    document.querySelectorAll('#clsButtons button').forEach(function (btn) {
+      btn.addEventListener('click', function () { classifyDrill(btn.dataset.cls); });
+    });
+
+    document.getElementById('revealArea').hidden = true;
+    document.getElementById('revealBtn').textContent = 'Reveal Markscheme';
+    document.getElementById('clsFeedback').textContent = currentCls ? 'Classified as ' + currentCls : '';
+
+    renderResources(c);
+  }
+
+  function toggleReveal() {
+    isRevealed = !isRevealed;
+    document.getElementById('revealArea').hidden = !isRevealed;
+    document.getElementById('revealBtn').textContent = isRevealed ? 'Hide Markscheme' : 'Reveal Markscheme';
+  }
+
+  function classifyDrill(name) {
+    if (!isRevealed) return;
+    var c = DRILL_CASES.find(function (x) { return x.id === activeDrillId; });
+    var meta = CLS_TYPES.find(function (t) { return t.name === name; });
+    if (!c || !meta) return;
+
+    drillClassifications[c.id] = name;
+    c.retestBucket = meta.interval;
+
+    var topic = findTopic(c.subjectId, c.topicCode);
+    if (topic) {
+      topic.clarity = Math.max(25, Math.min(98, topic.clarity + meta.delta));
+      topic.due = meta.interval !== '7d';
+    }
+    if (meta.delta > 0) {
+      CLARITY_SERIES[6] = Math.min(82, CLARITY_SERIES[6] + 1);
+    }
+
+    document.querySelectorAll('#clsButtons .cls-btn').forEach(function (b) {
+      b.setAttribute('aria-pressed', String(b.dataset.cls === name));
+    });
+    document.getElementById('clsFeedback').textContent = 'Logged: ' + name + ' · retest scheduled in ' + meta.interval + '.';
+    renderHome();
+    renderTopics();
+  }
+
+  document.getElementById('revealBtn').addEventListener('click', toggleReveal);
+  document.getElementById('toggleStimulusBtn').addEventListener('click', function () {
+    stimulusCollapsed = !stimulusCollapsed;
+    syncStimulusVisibility();
+  });
+  document.getElementById('nextDrillBtn').addEventListener('click', function () {
+    var idx = DRILL_CASES.findIndex(function (c) { return c.id === activeDrillId; });
+    loadDrill(DRILL_CASES[(idx + 1) % DRILL_CASES.length].id);
+  });
+
+  // AI Shuffle
+  document.getElementById('shuffleToggleBtn').addEventListener('click', function () {
+    var box = document.getElementById('shuffleBox');
+    box.hidden = !box.hidden;
+    this.setAttribute('aria-expanded', String(!box.hidden));
+  });
+  document.getElementById('regenShuffleBtn').addEventListener('click', function () {
+    var c = DRILL_CASES.find(function (x) { return x.id === activeDrillId; });
+    shuffleIdx = (shuffleIdx + 1) % c.shuffleVariants.length;
+    document.getElementById('shuffleText').textContent = c.shuffleVariants[shuffleIdx];
+  });
+  document.getElementById('applyShuffleBtn').addEventListener('click', function () {
+    var c = DRILL_CASES.find(function (x) { return x.id === activeDrillId; });
+    var variant = c.shuffleVariants[shuffleIdx];
+    var stim = document.getElementById('drillStimulus');
+    var note = document.createElement('p');
+    note.style.cssText = 'padding:10px 12px;border-left:2px solid var(--accent);background:var(--surface-hover);margin-top:12px;';
+    note.textContent = variant;
+    stim.appendChild(note);
+    document.getElementById('shuffleBox').hidden = true;
+    document.getElementById('shuffleToggleBtn').setAttribute('aria-expanded', 'false');
+    if (stimulusCollapsed) {
+      stimulusCollapsed = false;
+      syncStimulusVisibility();
+    }
+  });
+
+  // Resources Drawer
+  var resBackdrop = document.getElementById('resourcesBackdrop');
+  var resBtn = document.getElementById('resourcesToggleBtn');
+  function renderResources(c) {
+    document.getElementById('resourcesContent').innerHTML = c.resources.map(function (r) {
+      return '<div class="res-item"><h3>' + escapeHtml(r.title) + '</h3><p>' + escapeHtml(r.body) + '</p></div>';
+    }).join('');
+  }
+  function openResources() {
+    resBackdrop.hidden = false;
+    resBtn.setAttribute('aria-expanded', 'true');
+    document.getElementById('closeResourcesBtn').focus();
+  }
+  function closeResources() {
+    resBackdrop.hidden = true;
+    resBtn.setAttribute('aria-expanded', 'false');
+    resBtn.focus();
+  }
+  resBtn.addEventListener('click', openResources);
+  document.getElementById('closeResourcesBtn').addEventListener('click', closeResources);
+  resBackdrop.addEventListener('click', function (e) { if (e.target === resBackdrop) closeResources(); });
+
+  // TOPICS VIEW
+  var activeTopicSubj = 'econ';
+  var activeTopicFilter = 'all';
+  var topicSearch = '';
+
+  function renderTopics() {
+    var sc = scopeCounts();
+    document.getElementById('topicsScopeBadge').textContent = sc.inScope + ' / ' + sc.total + ' in scope';
+
+    document.getElementById('topicsSubjTabs').innerHTML = SUBJECTS.map(function (s) {
+      return '<button class="seg-btn" type="button" role="tab" aria-selected="' + String(s.id === activeTopicSubj) + '" data-tsubj="' + s.id + '">' + escapeHtml(s.name) + '</button>';
+    }).join('');
+    document.querySelectorAll('#topicsSubjTabs button').forEach(function (b) {
+      b.addEventListener('click', function () { activeTopicSubj = b.dataset.tsubj; renderTopics(); });
+    });
+
+    var filters = [
+      { id: 'all', label: 'All' },
+      { id: 'scope', label: 'In scope' },
+      { id: 'weak', label: 'Needs review (<65%)' }
+    ];
+    document.getElementById('topicsFilterBtns').innerHTML = filters.map(function (f) {
+      return '<button class="seg-btn" type="button" aria-pressed="' + String(f.id === activeTopicFilter) + '" aria-selected="' + String(f.id === activeTopicFilter) + '" data-tfilter="' + f.id + '">' + f.label + '</button>';
+    }).join('');
+    document.querySelectorAll('#topicsFilterBtns button').forEach(function (b) {
+      b.addEventListener('click', function () { activeTopicFilter = b.dataset.tfilter; renderTopics(); });
+    });
+
+    var subj = SUBJECTS.find(function (s) { return s.id === activeTopicSubj; }) || SUBJECTS[0];
+    var q = topicSearch.trim().toLowerCase();
+
+    var html = subj.units.map(function (u) {
+      var filtered = u.topics.filter(function (t) {
+        if (activeTopicFilter === 'scope' && !t.inScope) return false;
+        if (activeTopicFilter === 'weak' && t.clarity >= 65) return false;
+        if (q && (t.code + ' ' + t.name).toLowerCase().indexOf(q) === -1) return false;
+        return true;
+      });
+      if (!filtered.length) return '';
+
+      var allChecked = u.topics.every(function (t) { return t.inScope; });
+      var unitCbId = 'unit-cb-' + u.id;
+      var rows = filtered.map(function (t) {
+        var cbId = 'topic-cb-' + subj.id + '-' + t.code.replace(/[^a-zA-Z0-9]/g, '_');
+        return '<div class="topic-row ' + (t.inScope ? '' : 'out-scope') + '">' +
+          '<label class="check-label" for="' + cbId + '">' +
+            '<input class="scope-cb" type="checkbox" id="' + cbId + '" name="' + cbId + '" data-sub="' + subj.id + '" data-code="' + escapeHtml(t.code) + '" ' + (t.inScope ? 'checked' : '') + '>' +
+            '<span class="topic-code">' + escapeHtml(t.code) + '</span>' +
+            '<span>' + escapeHtml(t.name) + '</span>' +
+          '</label>' +
+          '<div class="topic-right">' +
+            '<span class="topic-clarity">' + t.clarity + '%</span>' +
+            '<button class="btn btn-quiet btn-sm" type="button" data-drill-subj="' + subj.id + '" data-drill-id="' + escapeHtml(t.drillId || '') + '">Drill Topic</button>' +
+          '</div>' +
+        '</div>';
+      }).join('');
+
+      return '<section class="unit-group">' +
+        '<div class="unit-head">' +
+          '<label class="check-label" for="' + unitCbId + '">' +
+            '<input class="scope-cb" type="checkbox" id="' + unitCbId + '" name="' + unitCbId + '" data-unit="' + u.id + '" ' + (allChecked ? 'checked' : '') + '>' +
+            '<span>' + escapeHtml(u.title) + '</span>' +
+          '</label>' +
+          '<span class="review-meta">' + u.topics.filter(function (x) { return x.inScope; }).length + '/' + u.topics.length + '</span>' +
+        '</div>' +
+        rows +
+      '</section>';
+    }).join('');
+
+    document.getElementById('topicsTree').innerHTML = html || '<p style="color:var(--muted)">No subtopics match this filter.</p>';
+
+    subj.units.forEach(function (u) {
+      var cb = document.getElementById('unit-cb-' + u.id);
+      if (!cb) return;
+      var count = u.topics.filter(function (t) { return t.inScope; }).length;
+      cb.indeterminate = count > 0 && count < u.topics.length;
+    });
+
+    document.querySelectorAll('#topicsTree input[data-unit]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        var unit = subj.units.find(function (u) { return u.id === cb.dataset.unit; });
+        if (unit) unit.topics.forEach(function (t) { t.inScope = cb.checked; });
+        renderTopics();
+        renderHome();
+      });
+    });
+
+    document.querySelectorAll('#topicsTree input[data-code]').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        var t = findTopic(cb.dataset.sub, cb.dataset.code);
+        if (t) t.inScope = cb.checked;
+        renderTopics();
+        renderHome();
+      });
+    });
+
+    document.querySelectorAll('#topicsTree [data-drill-subj]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var sid = btn.dataset.drillSubj;
+        if (sid === 'cs') {
+          setView('terminle');
+          return;
+        }
+        var explicitId = btn.dataset.drillId;
+        var match = explicitId
+          ? DRILL_CASES.find(function (c) { return c.id === explicitId; })
+          : DRILL_CASES.find(function (c) { return c.subjectId === sid; });
+        loadDrill(match ? match.id : 'econ');
+        setView('drill');
+      });
+    });
+  }
+
+  document.getElementById('topicSearchInput').addEventListener('input', function (e) {
+    topicSearch = e.target.value;
     renderTopics();
   });
-  document.getElementById('topics-search').addEventListener('input', function (e) {
-    state.search = e.target.value;
-    renderTopics();
-  });
-  document.getElementById('term-share-btn').addEventListener('click', function () {
-    var solved = state.termState.filter(function (t) { return t.solved; }).length;
-    var row = state.termState.map(function (t, i) { return (i + 1) + ':' + (t.solved ? '[OK]' : t.failed ? '[X]' : '[.]'); }).join(' ');
-    var txt = 'CS Terminle ' + solved + '/5 | ' + row;
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(function () {});
-    showToast('Copied: ' + txt);
+
+  // CS TERMINLE VIEW (Draft 4 Structure)
+  var activeSnipIdx = 0;
+
+  function normalizeOutput(str) {
+    return String(str)
+      .trim()
+      .replace(/\r\n/g, '\n')
+      .replace(/[ \t]+/g, ' ')
+      .replace(/\s*,\s*/g, ', ')
+      .replace(/[‘’“”'"]/g, '"')
+      .replace(/\[\s+/g, '[')
+      .replace(/\s+\]/g, ']');
+  }
+
+  function highlightPython(src) {
+    var pyRe = /(#[^\n]*)|("""[\s\S]*?"""|'''[\s\S]*?'''|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')|\b(\d+(?:\.\d+)?)\b|\b(def|return|if|elif|else|for|while|in|not|and|or|is|None|True|False|class|try|except|finally|raise|import|from|as|pass|break|continue|lambda|with|yield)\b|\b(print|len|range|list|dict|set|tuple|int|str|float|bool|enumerate|zip|sorted|sum|min|max|abs|type|IndexError|KeyError|ValueError|TypeError|ZeroDivisionError)\b/g;
+    function colorLine(line) {
+      var out = '', last = 0, m;
+      pyRe.lastIndex = 0;
+      while ((m = pyRe.exec(line)) !== null) {
+        if (m.index > last) out += escapeHtml(line.slice(last, m.index));
+        var cls = m[1] ? 'tok-cmt' : m[2] ? 'tok-str' : m[3] ? 'tok-num' : m[4] ? 'tok-kw' : 'tok-bi';
+        out += '<span class="' + cls + '">' + escapeHtml(m[0]) + '</span>';
+        last = pyRe.lastIndex;
+      }
+      if (last < line.length) out += escapeHtml(line.slice(last));
+      return out;
+    }
+    return src.split('\n').map(function (line, i) {
+      return '<div class="code-line"><span class="ln">' + (i + 1) + '</span><span>' + colorLine(line) + '</span></div>';
+    }).join('');
+  }
+
+  function buildShareText() {
+    var solved = termState.filter(function (s) { return s.status === 'solved'; }).length;
+    var row = termState.map(function (s, i) {
+      var mark = s.status === 'solved' ? (s.guesses.length + '/3') : (s.status === 'failed' ? 'X/3' : '-/3');
+      return '#' + (i + 1) + '[' + mark + ']';
+    }).join(' ');
+    return 'CS Terminle · IBDP 2027 (' + solved + '/5)\n' + row;
+  }
+
+  function renderTerminle() {
+    document.getElementById('terminlePips').innerHTML = TERMINLE_SNIPPETS.map(function (sn, i) {
+      var st = termState[i];
+      var cls = st.status === 'solved' ? 'solved' : (st.status === 'failed' ? 'failed' : '');
+      var badge = st.status === 'solved' ? st.guesses.length + '/3' : (st.status === 'failed' ? 'X/3' : (3 - st.guesses.length) + 't');
+      return '<button class="pip-btn ' + cls + '" type="button" role="tab" aria-current="' + String(i === activeSnipIdx) + '" data-snip="' + i + '">#' + (i + 1) + ' <span>' + badge + '</span></button>';
+    }).join('');
+    document.querySelectorAll('#terminlePips button').forEach(function (b) {
+      b.addEventListener('click', function () { activeSnipIdx = Number(b.dataset.snip); renderTerminle(); });
+    });
+
+    var sn = TERMINLE_SNIPPETS[activeSnipIdx];
+    var st = termState[activeSnipIdx];
+    document.getElementById('termMeta').textContent = 'Snippet #' + (activeSnipIdx + 1) + ' of 5';
+    document.getElementById('termTopicPill').textContent = sn.code;
+    document.getElementById('termCode').innerHTML = highlightPython(sn.src);
+
+    var hintBtn = document.getElementById('termHintBtn');
+    hintBtn.textContent = 'Reveal Hint (' + st.hints + '/3)';
+    hintBtn.disabled = st.hints >= 3;
+    document.getElementById('termHintsBox').innerHTML = st.hints
+      ? sn.hints.slice(0, st.hints).map(function (h, i) { return '<div style="margin-bottom:4px"><strong>Hint ' + (i + 1) + ':</strong> ' + escapeHtml(h) + '</div>'; }).join('')
+      : '<span style="color:var(--muted)">Need a trace clue? Reveal up to 3 progressive hints.</span>';
+
+    var triesHtml = '';
+    for (var i = 0; i < 3; i++) {
+      var g = st.guesses[i];
+      if (!g) {
+        triesHtml += '<div class="try-slot"><span>Try ' + (i + 1) + '</span><span style="color:var(--muted)">Empty</span></div>';
+      } else {
+        var hit = normalizeOutput(g) === normalizeOutput(sn.ans);
+        triesHtml += '<div class="try-slot ' + (hit ? 'hit' : 'miss') + '"><span>' + escapeHtml(g) + '</span><span>' + (hit ? 'Exact' : 'Wrong') + '</span></div>';
+      }
+    }
+    document.getElementById('termTriesList').innerHTML = triesHtml;
+
+    var left = Math.max(0, 3 - st.guesses.length);
+    document.getElementById('termTryBadge').textContent = st.status === 'solved' ? 'Solved' : (st.status === 'failed' ? '0 left' : left + ' left');
+    var done = st.status !== 'active';
+    document.getElementById('termGuessInput').disabled = done;
+    document.getElementById('termSubmitBtn').disabled = done;
+
+    var outcomeEl = document.getElementById('termOutcome');
+    if (st.status === 'solved') {
+      outcomeEl.style.color = 'var(--good)';
+      outcomeEl.textContent = 'Solved in ' + st.guesses.length + '/3 tries · Output: ' + sn.ans;
+    } else if (st.status === 'failed') {
+      outcomeEl.style.color = 'var(--danger)';
+      outcomeEl.textContent = 'Out of tries · Expected: ' + sn.ans;
+    } else {
+      outcomeEl.textContent = '';
+    }
+
+    document.getElementById('termSharePreview').textContent = buildShareText();
+  }
+
+  document.getElementById('termHintBtn').addEventListener('click', function () {
+    var st = termState[activeSnipIdx];
+    if (st.hints < 3) st.hints++;
+    renderTerminle();
   });
 
+  document.getElementById('termGuessForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var inp = document.getElementById('termGuessInput');
+    var val = inp.value.trim();
+    var st = termState[activeSnipIdx];
+    var sn = TERMINLE_SNIPPETS[activeSnipIdx];
+    if (!val || st.status !== 'active') return;
+    st.guesses.push(val);
+    if (normalizeOutput(val) === normalizeOutput(sn.ans)) {
+      st.status = 'solved';
+    } else if (st.guesses.length >= 3) {
+      st.status = 'failed';
+    }
+    inp.value = '';
+    renderTerminle();
+    renderHome();
+  });
+
+  document.getElementById('copyShareBtn').addEventListener('click', function () {
+    var text = buildShareText();
+    var lbl = document.getElementById('copyShareLabel');
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(function () {
+        lbl.textContent = 'Copied';
+        setTimeout(function () { lbl.textContent = 'Copy summary'; }, 1800);
+      }, function () {
+        lbl.textContent = 'Ready below';
+        setTimeout(function () { lbl.textContent = 'Copy summary'; }, 1800);
+      });
+    } else {
+      lbl.textContent = 'Ready below';
+      setTimeout(function () { lbl.textContent = 'Copy summary'; }, 1800);
+    }
+  });
+
+  // Keyboard shortcuts
   document.addEventListener('keydown', function (e) {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-      e.preventDefault();
-      if (cmdBackdrop.hidden) openCmd(); else closeCmd();
+    if (e.key === 'Escape' && !resBackdrop.hidden) {
+      closeResources();
       return;
     }
-    if (e.key === 'Escape' && !cmdBackdrop.hidden) { closeCmd(); return; }
-    var tag = document.activeElement && document.activeElement.tagName;
+    var tag = e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    if ((e.key === 'r' || e.key === 'R') && state.view === 'drill') {
-      e.preventDefault();
-      state.revealed[state.activeQ] = !state.revealed[state.activeQ];
-      renderDrill();
+    if ((e.key === 'r' || e.key === 'R') && document.getElementById('view-drill').classList.contains('active')) {
+      toggleReveal();
+    }
+    var matchCls = CLS_TYPES.find(function (t) { return t.key === e.key; });
+    if (matchCls && isRevealed && document.getElementById('view-drill').classList.contains('active')) {
+      classifyDrill(matchCls.name);
     }
   });
 
-  renderAll();
+  // Init
+  loadDrill('econ');
+  renderTopics();
+  renderTerminle();
+  renderHome();
 })();
 </script>
 </body>
