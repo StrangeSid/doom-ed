@@ -7,6 +7,7 @@ import {
   type AppContext,
 } from "../../lib/env.ts";
 import {
+  hasValidQuestionContent,
   LlmNotConfiguredError,
   LlmRequestError,
   reviewStudentAnswer,
@@ -27,7 +28,7 @@ export const onRequestPost = async (context: AppContext): Promise<Response> => {
   }
 
   const question = body.question as QuestionRecord;
-  if (!question.id || !question.stem) {
+  if (!hasValidQuestionContent(question)) {
     return jsonError("Invalid question payload", 400);
   }
 

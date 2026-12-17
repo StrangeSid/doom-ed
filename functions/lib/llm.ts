@@ -204,6 +204,19 @@ function toStringArray(value: unknown): string[] {
   return value.map((item) => String(item).trim()).filter(Boolean);
 }
 
+/** Validate that a question has an id, subject, and either a non-empty stem or non-empty part prompts. */
+export function hasValidQuestionContent(question: Partial<QuestionRecord>): boolean {
+  if (!question.id || !question.subject) return false;
+  const hasStem =
+    typeof question.stem === "string" && question.stem.trim().length > 0;
+  const hasParts =
+    Array.isArray(question.parts) &&
+    question.parts.some(
+      (p) => Array.isArray(p) && typeof p[1] === "string" && p[1].trim().length > 0
+    );
+  return hasStem || hasParts;
+}
+
 /** Generate an IB-aligned shuffled or fresh question variant via LLM. */
 export async function generateQuestionVariant(
   env: Env,
@@ -254,10 +267,11 @@ export async function generateQuestionVariant(
   ]);
 
   const parsed = extractJsonObject(raw);
+  const origStem = typeof question.stem === "string" ? question.stem.trim() : "";
   const stem =
     typeof parsed.stem === "string" && parsed.stem.trim()
       ? parsed.stem.trim()
-      : question.stem;
+      : origStem;
   const parts = normalizeParts(parsed.parts, question.parts);
   const markscheme = toStringArray(parsed.markscheme);
   const note =

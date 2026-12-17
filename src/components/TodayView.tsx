@@ -203,7 +203,7 @@ export function TodayView({
         missed.push({
           subjectId: item.question.subject,
           topicCode: item.question.topic,
-          clarityScore: c ? Math.round(c.clarityScore) : 50,
+          clarityScore: c ? Math.round(c.clarityScore) : 0,
           tagText: "Ready to drill",
         });
         if (missed.length >= 3) break;
@@ -215,7 +215,7 @@ export function TodayView({
 
   const avgClarity = useMemo(() => {
     const practiced = summary.topicClarity.filter((t) => t.attemptsCount > 0);
-    if (practiced.length === 0) return 55;
+    if (practiced.length === 0) return 0;
     const sum = practiced.reduce((acc, t) => acc + t.clarityScore, 0);
     return Math.round(sum / practiced.length);
   }, [summary.topicClarity]);

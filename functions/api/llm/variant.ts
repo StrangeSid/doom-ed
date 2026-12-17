@@ -13,6 +13,7 @@ import {
 } from "../../lib/env.ts";
 import {
   generateQuestionVariant,
+  hasValidQuestionContent,
   LlmNotConfiguredError,
   LlmRequestError,
 } from "../../lib/llm.ts";
@@ -40,7 +41,7 @@ export const onRequestPost = async (context: AppContext): Promise<Response> => {
   }
 
   const question = body.question as QuestionRecord;
-  if (!question.id || !question.subject || !question.stem) {
+  if (!hasValidQuestionContent(question)) {
     return jsonError("Invalid question payload", 400);
   }
 

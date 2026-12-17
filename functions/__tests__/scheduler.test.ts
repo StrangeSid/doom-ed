@@ -7,6 +7,7 @@ import {
   DAY_MS,
   HOUR_MS,
 } from "../lib/scheduler.ts";
+import { hasValidQuestionContent } from "../lib/llm.ts";
 import type { Classification } from "../../src/types.ts";
 
 const NOW = 1_750_000_000_000;
@@ -276,5 +277,28 @@ describe("computeUrgencyScore", () => {
     assert.ok(uNoClue > uGap);
     assert.ok(uGap > uGotIt);
     assert.ok(uGotIt > uFuture);
+  });
+});
+
+describe("hasValidQuestionContent", () => {
+  it("accepts part-only questions with empty stem and rejects completely empty payloads", () => {
+    assert.equal(
+      hasValidQuestionContent({
+        id: "BM-HLSL-2024-05-TZ1-P1-Q01",
+        subject: "bm",
+        stem: "",
+        parts: [["(a)", "Define the term pressure group (line 33).", 2, ["Award marks"]]],
+      }),
+      true
+    );
+    assert.equal(
+      hasValidQuestionContent({
+        id: "EMPTY",
+        subject: "bm",
+        stem: "   ",
+        parts: [["(a)", "   ", 2, []]],
+      }),
+      false
+    );
   });
 });

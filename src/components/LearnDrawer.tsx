@@ -118,7 +118,7 @@ export function LearnDrawer({
 
   const subjectName = getSubjectName(manifest, subjectId);
   const topicTitle = getTopicTitle(manifest, subjectId, topicCode);
-  const clarityScore = clarityRow ? Math.round(clarityRow.clarityScore) : 50;
+  const clarityScore = clarityRow ? Math.round(clarityRow.clarityScore) : 0;
 
   return (
     <div
@@ -150,7 +150,7 @@ export function LearnDrawer({
           <div className="row-between">
             <span style={{ fontSize: 13, fontWeight: 500 }}>Topic clarity</span>
             <span className="mono" style={{ fontSize: 13 }}>
-              {clarityRow ? `${clarityScore}%` : "Unseen (50% baseline)"}
+              {clarityRow ? `${clarityScore}%` : "Unseen (0% baseline)"}
             </span>
           </div>
           <div className="meter">

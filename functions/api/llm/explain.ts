@@ -12,6 +12,7 @@ import {
 } from "../../lib/env.ts";
 import {
   explainMistake,
+  hasValidQuestionContent,
   LlmNotConfiguredError,
   LlmRequestError,
 } from "../../lib/llm.ts";
@@ -34,7 +35,7 @@ export const onRequestPost = async (context: AppContext): Promise<Response> => {
 
   const question = body.question as QuestionRecord;
   const classification = body.classification as Classification;
-  if (!question.id || !question.stem || !classification) {
+  if (!hasValidQuestionContent(question) || !classification) {
     return jsonError("Invalid question or classification", 400);
   }
 

@@ -532,6 +532,32 @@ export function DrillView({
                   const src = resolveAssetUrl(asset, question);
                   const key = `${question.id}-img-${idx}`;
                   if (!src || hiddenImages[key]) return null;
+                  const isPdfDoc =
+                    asset.kind === "statement" ||
+                    src.toLowerCase().split("?")[0].endsWith(".pdf");
+                  if (isPdfDoc) {
+                    return (
+                      <a
+                        key={key}
+                        href={src}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="subtle-link-card"
+                      >
+                        <div className="stack-sm" style={{ gap: 2 }}>
+                          <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>
+                            Case Study Booklet (PDF)
+                          </span>
+                          <span className="muted" style={{ fontSize: "0.8rem" }}>
+                            Opens the full stimulus document (skip page 1 copyright cover to read the case study).
+                          </span>
+                        </div>
+                        <span className="mono muted" style={{ fontSize: "0.8rem" }}>
+                          Open PDF &rarr;
+                        </span>
+                      </a>
+                    );
+                  }
                   return (
                     <img
                       key={key}
