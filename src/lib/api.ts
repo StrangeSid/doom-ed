@@ -34,6 +34,7 @@ export interface GameStateResponse {
   plays: CsGamePlayRow[];
   streak: number;
   todayPlay: CsGamePlayRow | null;
+  todayPlays: CsGamePlayRow[];
 }
 
 export interface ExplainMistakeResponse {
@@ -194,13 +195,16 @@ export async function getGameState(): Promise<GameStateResponse> {
   }>("/api/game/state");
   const plays = raw.plays ?? [];
   const todayStr = getUtcDateString();
-  const todayPlay =
-    plays.find((p) => p.mode === "daily" && p.playedDate === todayStr) ?? null;
+  const todayPlays = plays.filter(
+    (p) => p.mode === "daily" && p.playedDate === todayStr,
+  );
+  const todayPlay = todayPlays[0] ?? null;
 
   return {
     plays,
     streak: raw.streakDays ?? raw.streak ?? 0,
     todayPlay,
+    todayPlays,
   };
 }
 

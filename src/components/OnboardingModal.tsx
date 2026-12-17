@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
-import type { Level, Manifest, SubjectSummary, UserSubject } from "../types.ts";
+import type { Level, Manifest, SubjectSummary, TopicInfo, UserSubject } from "../types.ts";
 import { saveSubjects } from "../lib/api.ts";
+import { getUnitInfo } from "../lib/format.ts";
 
 interface OnboardingModalProps {
   manifest: Manifest;
@@ -42,6 +43,7 @@ export function OnboardingModal({
     initialSubjects.some((s) => s.includeLegacyEras),
   );
   const [search, setSearch] = useState("");
+  const [topicSearch, setTopicSearch] = useState("");
   const [expandedTopicsFor, setExpandedTopicsFor] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -91,6 +93,18 @@ export function OnboardingModal({
       const focusTopics = exists
         ? cur.focusTopics.filter((c) => c !== topicCode)
         : [...cur.focusTopics, topicCode];
+      return { ...prev, [subjectId]: { ...cur, focusTopics } };
+    });
+  };
+
+  const toggleUnitTopics = (subjectId: string, unitCodes: string[], selectAll: boolean) => {
+    setDrafts((prev) => {
+      const cur = prev[subjectId];
+      if (!cur) return prev;
+      const unitSet = new Set(unitCodes);
+      const focusTopics = selectAll
+        ? [...cur.focusTopics, ...unitCodes.filter((c) => !cur.focusTopics.includes(c))]
+        : cur.focusTopics.filter((c) => !unitSet.has(c));
       return { ...prev, [subjectId]: { ...cur, focusTopics } };
     });
   };
@@ -162,8 +176,10 @@ export function OnboardingModal({
               </button>
             ))}
           </div>
-          <label className="row" style={{ fontSize: 13, cursor: "pointer" }}>
+          <label className="row" htmlFor="onboarding-legacy-eras" style={{ fontSize: 13, cursor: "pointer" }}>
             <input
+              id="onboarding-legacy-eras"
+              name="includeLegacyEras"
               type="checkbox"
               checked={includeLegacyEras}
               onChange={(e) => setIncludeLegacyEras(e.target.checked)}
@@ -173,6 +189,8 @@ export function OnboardingModal({
         </div>
 
         <input
+          id="onboarding-subject-search"
+          name="subjectSearch"
           className="input"
           type="search"
           placeholder="Search IBDP subjects..."
@@ -180,19 +198,51 @@ export function OnboardingModal({
           onChange={(e) => setSearch(e.target.value)}
         />
 
-        <div className="stack-sm" style={{ maxHeight: 340, overflowY: "auto" }}>
+        <div className="stack-sm" style={{ maxHeight: 380, overflowY: "auto" }}>
           {filteredSubjects.map((sub) => {
             const chosen = drafts[sub.id];
             const isExpanded = expandedTopicsFor === sub.id;
             const visibleTopics = sub.topics.filter(
               (t) => !chosen || chosen.level === "HL" || !t.hl,
             );
+            const tq = isExpanded ? topicSearch.trim().toLowerCase() : "";
+            const filteredTopics = tq
+              ? visibleTopics.filter(
+                  (t) =>
+                    t.code.toLowerCase().includes(tq) ||
+                    t.title.toLowerCase().includes(tq) ||
+                    getUnitInfo(t.code).unitLabel.toLowerCase().includes(tq),
+                )
+              : visibleTopics;
+
+            const groupedUnits: Array<{
+              unitKey: string;
+              unitLabel: string;
+              topics: TopicInfo[];
+            }> = [];
+            if (isExpanded) {
+              const unitMap = new Map<string, { unitLabel: string; topics: TopicInfo[] }>();
+              for (const topic of filteredTopics) {
+                const { unitKey, unitLabel } = getUnitInfo(topic.code);
+                let entry = unitMap.get(unitKey);
+                if (!entry) {
+                  entry = { unitLabel, topics: [] };
+                  unitMap.set(unitKey, entry);
+                }
+                entry.topics.push(topic);
+              }
+              for (const [unitKey, entry] of unitMap.entries()) {
+                groupedUnits.push({ unitKey, ...entry });
+              }
+            }
 
             return (
               <div key={sub.id} className="card card-sm stack-sm">
                 <div className="row-between">
-                  <label className="row" style={{ cursor: "pointer", flex: 1 }}>
+                  <label className="row" htmlFor={`onboarding-sub-${sub.id}`} style={{ cursor: "pointer", flex: 1 }}>
                     <input
+                      id={`onboarding-sub-${sub.id}`}
+                      name={`subject-${sub.id}`}
                       type="checkbox"
                       checked={Boolean(chosen)}
                       onChange={() => toggleSubject(sub)}
@@ -216,9 +266,10 @@ export function OnboardingModal({
                       <button
                         type="button"
                         className="btn btn-ghost btn-sm"
-                        onClick={() =>
-                          setExpandedTopicsFor(isExpanded ? null : sub.id)
-                        }
+                        onClick={() => {
+                          setTopicSearch("");
+                          setExpandedTopicsFor(isExpanded ? null : sub.id);
+                        }}
                       >
                         {chosen.focusTopics.length === 0
                           ? "All topics"
@@ -238,7 +289,7 @@ export function OnboardingModal({
                   >
                     <div className="row-between">
                       <span className="muted" style={{ fontSize: 12.5 }}>
-                        Optional: restrict drill to specific syllabus topics
+                        Optional: restrict drill to units or subtopics covered in class
                       </span>
                       {chosen.focusTopics.length > 0 && (
                         <button
@@ -246,25 +297,92 @@ export function OnboardingModal({
                           className="btn btn-ghost btn-sm"
                           onClick={() => clearFocusTopics(sub.id)}
                         >
-                          Reset to all syllabus topics
+                          Reset to all ({chosen.focusTopics.length} selected)
                         </button>
                       )}
                     </div>
-                    <div className="row" style={{ gap: 6 }}>
-                      {visibleTopics.map((topic) => {
-                        const active = chosen.focusTopics.includes(topic.code);
-                        return (
-                          <button
-                            key={topic.code}
-                            type="button"
-                            className={`btn btn-sm ${active ? "btn-primary" : ""}`}
-                            onClick={() => toggleFocusTopic(sub.id, topic.code)}
-                          >
-                            <span className="mono">{topic.code}</span> {topic.title}
-                          </button>
-                        );
-                      })}
-                    </div>
+
+                    <input
+                      id={`onboarding-topic-search-${sub.id}`}
+                      name={`topicSearch-${sub.id}`}
+                      className="input"
+                      type="search"
+                      placeholder="Filter subtopics e.g. 2.1, A1.2..."
+                      value={topicSearch}
+                      onChange={(e) => setTopicSearch(e.target.value)}
+                    />
+
+                    {groupedUnits.length === 0 ? (
+                      <span className="muted" style={{ fontSize: 12.5 }}>
+                        No subtopics match &ldquo;{topicSearch}&rdquo;.
+                      </span>
+                    ) : (
+                      <div className="stack-sm" style={{ maxHeight: 240, overflowY: "auto" }}>
+                        {groupedUnits.map((unit) => {
+                          const unitCodes = unit.topics.map((t) => t.code);
+                          const selectedInUnit = unitCodes.filter((c) =>
+                            chosen.focusTopics.includes(c),
+                          ).length;
+                          const allUnitSelected =
+                            unitCodes.length > 0 && selectedInUnit === unitCodes.length;
+
+                          return (
+                            <div key={unit.unitKey} className="unit-picker-group stack-sm">
+                              <div className="row-between">
+                                <div className="row" style={{ gap: 6 }}>
+                                  <span className="mono" style={{ fontSize: 12.5, fontWeight: 600 }}>
+                                    {unit.unitLabel}
+                                  </span>
+                                  {selectedInUnit > 0 && (
+                                    <span className="pill pill-accent mono">
+                                      {selectedInUnit}/{unit.topics.length}
+                                    </span>
+                                  )}
+                                </div>
+                                <button
+                                  type="button"
+                                  className="btn btn-ghost btn-sm"
+                                  onClick={() =>
+                                    toggleUnitTopics(sub.id, unitCodes, !allUnitSelected)
+                                  }
+                                >
+                                  {allUnitSelected ? "Clear Unit" : "Select Unit"}
+                                </button>
+                              </div>
+
+                              <div className="unit-picker-grid">
+                                {unit.topics.map((topic) => {
+                                  const active = chosen.focusTopics.includes(topic.code);
+                                  const inputId = `onboarding-topic-${sub.id}-${topic.code}`;
+                                  return (
+                                    <label
+                                      key={topic.code}
+                                      htmlFor={inputId}
+                                      className={`subtopic-check ${active ? "active" : ""}`}
+                                    >
+                                      <input
+                                        id={inputId}
+                                        name={`topic-${sub.id}-${topic.code}`}
+                                        type="checkbox"
+                                        checked={active}
+                                        onChange={() => toggleFocusTopic(sub.id, topic.code)}
+                                      />
+                                      <span className="mono" style={{ fontWeight: 600, fontSize: 12 }}>
+                                        {topic.code}
+                                      </span>
+                                      <span className="subtopic-title">{topic.title}</span>
+                                      <span className="muted mono" style={{ fontSize: 11.5, marginLeft: "auto" }}>
+                                        {topic.total} Qs
+                                      </span>
+                                    </label>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

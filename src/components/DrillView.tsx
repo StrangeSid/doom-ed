@@ -16,6 +16,7 @@ import {
 } from "../lib/api.ts";
 import {
   CLASSIFICATION_META,
+  formatCaseStudyBlocks,
   getDifficultyPillClass,
   getSubjectName,
   getTopicTitle,
@@ -101,6 +102,7 @@ export function DrillView({
   const [aiExplanation, setAiExplanation] = useState<ExplainMistakeResponse | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [completedCount, setCompletedCount] = useState(0);
+  const [caseStudyCollapsed, setCaseStudyCollapsed] = useState(false);
 
   // Reset queue index when queue identity changes
   const queueSignature = queue.map((q) => q.question.id).join(",");
@@ -123,6 +125,7 @@ export function DrillView({
     setNeedsLearnPrompt(false);
     setAiExplanation(null);
     setErrorBanner(null);
+    setCaseStudyCollapsed(false);
   };
 
   const selectIndex = (nextIdx: number) => {
@@ -276,6 +279,12 @@ export function DrillView({
   const stemAssets = assets.filter((a) => !isMarkschemeAsset(a));
   const schemeAssets = assets.filter((a) => isMarkschemeAsset(a));
   const topicTitle = getTopicTitle(manifest, question.subject, question.topic);
+  const isCaseStudy =
+    question.stem.length > 500 ||
+    /\[Case\s+Study\]|Text\s+[A-Z]:/i.test(question.stem);
+  const caseStudyBlocks = isCaseStudy
+    ? formatCaseStudyBlocks(question.stem)
+    : null;
 
   return (
     <div className="drill-layout">
@@ -350,9 +359,52 @@ export function DrillView({
           {errorBanner && <div className="banner banner-error">{errorBanner}</div>}
 
           {/* Question stem */}
-          <div className="question-stem">
-            <MathText text={question.stem} hasAssets={stemAssets.length > 0} />
-          </div>
+          {caseStudyBlocks ? (
+            <div className="case-study-box">
+              <div className="case-study-header row-between">
+                <span className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
+                  Case Study / Stimulus
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  aria-expanded={!caseStudyCollapsed}
+                  onClick={() => setCaseStudyCollapsed((v) => !v)}
+                >
+                  {caseStudyCollapsed ? "Expand" : "Collapse"}
+                </button>
+              </div>
+              {!caseStudyCollapsed && (
+                <div className="case-study-body">
+                  {caseStudyBlocks.map((block, bIdx) => {
+                    if (block.kind === "heading") {
+                      return (
+                        <h4 key={bIdx} className="case-study-heading">
+                          <MathText text={block.text} hasAssets={stemAssets.length > 0} />
+                        </h4>
+                      );
+                    }
+                    if (block.kind === "list_item") {
+                      return (
+                        <p key={bIdx} className="case-study-list-item">
+                          <MathText text={block.text} hasAssets={stemAssets.length > 0} />
+                        </p>
+                      );
+                    }
+                    return (
+                      <p key={bIdx} className="case-study-para">
+                        <MathText text={block.text} hasAssets={stemAssets.length > 0} />
+                      </p>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="question-stem">
+              <MathText text={question.stem} hasAssets={stemAssets.length > 0} />
+            </div>
+          )}
 
           {/* Figures */}
           {stemAssets.length > 0 && (
@@ -409,6 +461,8 @@ export function DrillView({
                   </div>
                 )}
                 <textarea
+                  id={`drill-part-${question.id}-${idx}`}
+                  name={`partAnswer-${idx}`}
                   className="textarea"
                   placeholder={`Your answer for ${partDisplay}...`}
                   value={answers[idx] ?? ""}
@@ -466,6 +520,7 @@ export function DrillView({
             </label>
             <textarea
               id="drill-working"
+              name="working"
               className="textarea"
               placeholder="Formulas, intermediate steps, command-term checklist..."
               value={working}

@@ -8,7 +8,7 @@ import type {
   UserSubject,
 } from "../types.ts";
 import { topicKey } from "../lib/drillPlanner.ts";
-import { getTopicStatus } from "../lib/format.ts";
+import { getTopicStatus, getUnitInfo } from "../lib/format.ts";
 
 export type TopicFilterKind = "all" | "weak" | "due" | "unseen";
 
@@ -21,13 +21,7 @@ interface TopicsViewProps {
   initialFilter?: TopicFilterKind;
   onDrillTopic: (subjectId: string, topicCode: string) => void;
   onOpenLearn: (subjectId: string, topicCode: string) => void;
-}
-
-function getUnitKey(code: string): string {
-  const dot = code.indexOf(".");
-  if (dot > 0) return code.slice(0, dot);
-  const match = code.match(/^[A-Za-z]*\d+/);
-  return match ? match[0] : "General";
+  onEditScope?: () => void;
 }
 
 export function TopicsView({
@@ -39,6 +33,7 @@ export function TopicsView({
   initialFilter = "all",
   onDrillTopic,
   onOpenLearn,
+  onEditScope,
 }: TopicsViewProps) {
   const enrolledSubjects = useMemo(() => {
     if (!manifest) return [];
@@ -86,9 +81,19 @@ export function TopicsView({
     return map;
   }, [questions, activeSubject]);
 
+  const activeUserSubject = useMemo(
+    () => userSubjects.find((u) => u.subjectId === activeSubject?.id),
+    [userSubjects, activeSubject],
+  );
+  const focusTopicSet = useMemo(
+    () => new Set(activeUserSubject?.focusTopics ?? []),
+    [activeUserSubject],
+  );
+  const hasScope = focusTopicSet.size > 0;
+
   const groupedUnits = useMemo(() => {
     if (!activeSubject) return [];
-    const userSub = userSubjects.find((u) => u.subjectId === activeSubject.id);
+    const userSub = activeUserSubject;
     const q = search.trim().toLowerCase();
 
     const filteredTopics = activeSubject.topics.filter((t) => {
@@ -105,22 +110,30 @@ export function TopicsView({
       if (
         q &&
         !t.code.toLowerCase().includes(q) &&
-        !t.title.toLowerCase().includes(q)
+        !t.title.toLowerCase().includes(q) &&
+        !getUnitInfo(t.code).unitLabel.toLowerCase().includes(q)
       ) {
         return false;
       }
       return true;
     });
 
-    const units = new Map<string, TopicInfo[]>();
+    const units = new Map<string, { unitLabel: string; topics: TopicInfo[] }>();
     for (const t of filteredTopics) {
-      const unit = getUnitKey(t.code);
-      const list = units.get(unit) ?? [];
-      list.push(t);
-      units.set(unit, list);
+      const { unitKey, unitLabel } = getUnitInfo(t.code);
+      const existing = units.get(unitKey);
+      if (existing) {
+        existing.topics.push(t);
+      } else {
+        units.set(unitKey, { unitLabel, topics: [t] });
+      }
     }
-    return Array.from(units.entries());
-  }, [activeSubject, userSubjects, clarityMap, dueTopicsSet, filter, search]);
+    return Array.from(units.entries()).map(([unitKey, val]) => ({
+      unitKey,
+      unitLabel: val.unitLabel,
+      topics: val.topics,
+    }));
+  }, [activeSubject, activeUserSubject, clarityMap, dueTopicsSet, filter, search]);
 
   const toggleUnit = (unit: string) => {
     setCollapsedUnits((prev) => ({ ...prev, [unit]: !prev[unit] }));
@@ -174,6 +187,8 @@ export function TopicsView({
           ))}
         </div>
         <input
+          id="topics-search"
+          name="topicsSearch"
           className="input"
           style={{ maxWidth: 260 }}
           type="search"
@@ -182,6 +197,21 @@ export function TopicsView({
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
+
+      {hasScope && (
+        <div className="banner row-between">
+          <span style={{ fontSize: 13 }}>
+            <strong>Syllabus scope active:</strong> {focusTopicSet.size}{" "}
+            {focusTopicSet.size === 1 ? "subtopic" : "subtopics"} selected for{" "}
+            {activeSubject.name} daily drills.
+          </span>
+          {onEditScope && (
+            <button type="button" className="btn btn-sm" onClick={onEditScope}>
+              Edit scope
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Collapsible unit / topic tree */}
       {groupedUnits.length === 0 ? (
@@ -192,10 +222,10 @@ export function TopicsView({
         </div>
       ) : (
         <div className="stack-md">
-          {groupedUnits.map(([unit, topics]) => {
-            const isCollapsed = Boolean(collapsedUnits[unit]);
+          {groupedUnits.map(({ unitKey, unitLabel, topics }) => {
+            const isCollapsed = Boolean(collapsedUnits[unitKey]);
             return (
-              <div key={unit} className="card stack-sm">
+              <div key={unitKey} className="card stack-sm">
                 <button
                   type="button"
                   className="row-between"
@@ -206,11 +236,11 @@ export function TopicsView({
                     cursor: "pointer",
                     textAlign: "left",
                   }}
-                  onClick={() => toggleUnit(unit)}
+                  onClick={() => toggleUnit(unitKey)}
                 >
                   <div className="row">
                     <span className="mono" style={{ fontWeight: 600 }}>
-                      Unit {unit}
+                      {unitLabel}
                     </span>
                     <span className="pill">{topics.length} topics</span>
                   </div>
@@ -228,6 +258,7 @@ export function TopicsView({
                       const status = getTopicStatus(clarity, hasDue);
                       const loadedCount = questionCountByTopic.get(t.code);
                       const qCount = loadedCount ?? t.total;
+                      const inScope = !hasScope || focusTopicSet.has(t.code);
 
                       return (
                         <div key={t.code} className="card card-sm row-between">
@@ -238,6 +269,13 @@ export function TopicsView({
                               <span className={`pill ${status.pillClass}`}>
                                 {status.label}
                               </span>
+                              {hasScope && (
+                                <span
+                                  className={`pill ${inScope ? "pill-accent" : ""}`}
+                                >
+                                  {inScope ? "In scope" : "Out of scope"}
+                                </span>
+                              )}
                               <span className="muted mono" style={{ fontSize: 12 }}>
                                 {qCount} Qs
                               </span>

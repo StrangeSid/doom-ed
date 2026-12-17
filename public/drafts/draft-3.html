@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Monolith Mono — doom-ed Draft 3</title>
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem('doom-draft3-theme');
+    if (saved) document.documentElement.dataset.theme = saved;
+  } catch (e) {}
+})();
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f3f1e8;
+    --panel: #fbfaf4;
+    --ink: #14130d;
+    --dim: #6c695b;
+    --line: #14130d;
+    --hair: #bdb9a7;
+    --hl: #e7e4d5;
+    --accent: #0e6b33;
+    --warn: #8a3b2e;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #151613;
+    --panel: #1d1f1b;
+    --ink: #ece9da;
+    --dim: #9c9888;
+    --line: #ece9da;
+    --hair: #43463c;
+    --hl: #262922;
+    --accent: #67c48d;
+    --warn: #e58a6d;
+  }
+  * { box-sizing: border-box; border-radius: 0 !important; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--mono); font-size: 13.5px; line-height: 1.55;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .shell { max-width: 900px; margin: 0; padding: 28px 32px 84px; }
+  @media (max-width: 560px) { .shell { padding: 16px 14px 64px; } }
+
+  .topbar {
+    border: 2px solid var(--line); background: var(--panel);
+    padding: 12px 14px; margin-bottom: 18px;
+  }
+  .top-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .back-link { border: 1px solid var(--hair); padding: 4px 9px; font-size: 12px; }
+  .back-link:hover { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .brand { font-weight: 700; letter-spacing: 0.04em; }
+  .brand span { color: var(--dim); font-weight: 400; }
+
+  .nav-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+    margin-top: 12px;
+  }
+  @media (max-width: 560px) { .nav-grid { grid-template-columns: repeat(2, 1fr); } }
+  .nav-btn {
+    border: 1px solid var(--line); background: var(--bg); padding: 9px 10px;
+    text-align: left; font-weight: 600;
+  }
+  .nav-btn:hover { background: var(--ink); color: var(--bg); }
+  .nav-btn[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .nav-btn small { display: block; font-size: 11px; font-weight: 400; opacity: 0.78; }
+
+  .btn {
+    display: inline-block; border: 1px solid var(--line); background: var(--panel);
+    padding: 7px 12px; font-weight: 600;
+  }
+  .btn:hover { background: var(--ink); color: var(--bg); }
+  .btn.accent { border-color: var(--accent); color: var(--accent); }
+  .btn.accent:hover { background: var(--accent); color: var(--bg); }
+  .btn.active { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  h1 { font-size: 19px; margin: 6px 0 6px; font-weight: 700; }
+  h1 .prompt { color: var(--accent); }
+  h1 .sfx { color: var(--dim); font-weight: 400; }
+  .path { font-size: 11.5px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); margin-bottom: 10px; }
+
+  .box { border: 1px solid var(--line); background: var(--panel); padding: 14px 16px; margin-bottom: 14px; }
+  .ascii { color: var(--accent); font-weight: 700; letter-spacing: 0.02em; }
+  .ascii.warn { color: var(--warn); }
+
+  .qlist { list-style: none; margin: 0; padding: 0; }
+  .qlist li { border-top: 1px solid var(--hair); }
+  .qlist li:first-child { border-top: 0; }
+  .qitem {
+    width: 100%; text-align: left; padding: 10px 6px;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .qitem:hover { background: var(--hl); }
+
+  /* Drill */
+  .stimulus { border-left: 3px solid var(--accent); padding: 12px 14px; background: var(--bg); border-top: 1px solid var(--hair); border-right: 1px solid var(--hair); border-bottom: 1px solid var(--hair); margin: 12px 0; }
+  .stimulus h3 { margin: 0 0 8px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.04em; }
+  .stimulus p { margin: 0 0 10px; }
+  .stimulus table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 12.5px; }
+  .stimulus th, .stimulus td { border: 1px solid var(--hair); padding: 5px 8px; text-align: left; }
+  .stimulus th { background: var(--hl); }
+
+  textarea.mono-work {
+    width: 100%; min-height: 108px; margin: 10px 0; padding: 10px 12px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--ink);
+    font: inherit; resize: vertical;
+  }
+  textarea.mono-work:focus { outline: 2px solid var(--accent); }
+
+  .ms-box { display: none; border: 1px solid var(--accent); border-left-width: 4px; background: var(--bg); padding: 12px 14px; margin: 12px 0; }
+  .ms-box.open { display: block; }
+  .ms-box ul { margin: 6px 0 0 18px; padding: 0; }
+
+  .cls-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+  @media (max-width: 640px) { .cls-row { grid-template-columns: repeat(2, 1fr); } }
+  .cls-btn { border: 1px solid var(--line); background: var(--bg); padding: 8px 6px; text-align: center; font-weight: 600; }
+  .cls-btn:hover { background: var(--ink); color: var(--bg); }
+  .cls-btn.picked { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+
+  /* Details folds */
+  details.unit-fold { border: 1px solid var(--line); background: var(--panel); margin-bottom: 10px; }
+  details.unit-fold summary {
+    list-style: none; cursor: pointer; padding: 10px 14px; font-weight: 700;
+    display: flex; justify-content: space-between; align-items: center;
+    background: var(--hl);
+  }
+  details.unit-fold summary::-webkit-details-marker { display: none; }
+  details.unit-fold summary::before { content: "[+] "; color: var(--accent); margin-right: 6px; }
+  details.unit-fold[open] summary::before { content: "[-] "; }
+  .fold-body { border-top: 1px solid var(--line); }
+  .t-row {
+    width: 100%; text-align: left; padding: 8px 14px; border-top: 1px solid var(--hair);
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .t-row:first-child { border-top: 0; }
+  .t-row:hover { background: var(--hl); }
+
+  /* Terminle */
+  .code-block { border: 1px solid var(--line); background: var(--bg); padding: 12px 14px; overflow-x: auto; white-space: pre; margin: 10px 0; }
+  .tiles { display: flex; flex-direction: column; gap: 5px; margin: 12px 0; }
+  .trow { display: flex; gap: 4px; flex-wrap: wrap; }
+  .tile { width: 28px; height: 30px; border: 1px solid var(--line); display: grid; place-items: center; font-weight: 700; background: var(--bg); }
+  .tile.hit { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+  .tile.near { background: var(--warn); border-color: var(--warn); color: var(--bg); }
+  .tile.miss { background: var(--hl); color: var(--dim); }
+  .guess-form { display: flex; gap: 8px; flex-wrap: wrap; }
+  .guess-form input { border: 1px solid var(--line); background: var(--bg); color: var(--ink); font: inherit; padding: 7px 10px; min-width: 210px; }
+</style>
+</head>
+<body>
+<div class="shell">
+  <header class="topbar">
+    <div class="top-row">
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <a class="back-link" id="backLink" href="/drafts/index.html">← All 5 Drafts</a>
+        <span class="brand">&gt; DOOM-ED <span>// monolith-mono</span></span>
+      </div>
+      <button class="btn" id="themeBtn" type="button">[ dark mode ]</button>
+    </div>
+    <nav class="nav-grid" aria-label="Views">
+      <button class="nav-btn" type="button" data-tab="today" aria-selected="true">[ today ]<small>queue &amp; ascii ledger</small></button>
+      <button class="nav-btn" type="button" data-tab="drill" aria-selected="false">[ drill ]<small>case study + [1-5]</small></button>
+      <button class="nav-btn" type="button" data-tab="topics" aria-selected="false">[ topics ]<small>syllabus folds</small></button>
+      <button class="nav-btn" type="button" data-tab="terminle" aria-selected="false">[ cs terminle ]<small>5 python snippets</small></button>
+    </nav>
+  </header>
+
+  <!-- TODAY -->
+  <section class="view active" id="view-today">
+    <div class="path">HOME &gt; TODAY &gt; 2026-12-17</div>
+    <h1><span class="prompt">&gt;</span> daily_queue <span class="sfx">--mode=adaptive --subjects=econ,bm,cs</span></h1>
+    <div class="box">
+      <div>OVERALL CLARITY: <span class="ascii">[#################.......] 71%</span></div>
+      <div style="margin-top:4px">TOPIC 2.8 FOCUS: <span class="ascii warn">[###########.............] 48% (WEAK)</span></div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn accent" type="button" data-jump="drill">[ launch drill -&gt; ]</button>
+        <button class="btn" type="button" data-jump="terminle">[ run terminle ]</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="path" style="margin-bottom:6px">DUE &amp; SCHEDULED ITEMS</div>
+      <ul class="qlist">
+        <li>
+          <button class="qitem" type="button" data-jump="drill" data-case="econ">
+            <span><b>[3.6]</b> Ghana Cocoa Recovery &amp; Fiscal Policy (Econ HL P2)</span>
+            <span class="ascii warn">[#############...........] 54% DUE</span>
+          </button>
+        </li>
+        <li>
+          <button class="qitem" type="button" data-jump="drill" data-case="bm">
+            <span><b>[3.5]</b> Kestrel Electric Cycles Fleet Leasing (BM HL P1)</span>
+            <span class="ascii">[################........] 68%</span>
+          </button>
+        </li>
+        <li>
+          <button class="qitem" type="button" data-jump="topics">
+            <span><b>[2.8]</b> Market Failure &amp; Welfare Loss (Econ HL)</span>
+            <span class="ascii warn">[###########.............] 48% WEAK</span>
+          </button>
+        </li>
+        <li>
+          <button class="qitem" type="button" data-jump="terminle">
+            <span><b>[B2.2]</b> Python List Slicing &amp; Aliasing (CS 2027)</span>
+            <span>[ UNSOLVED ]</span>
+          </button>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- DRILL -->
+  <section class="view" id="view-drill">
+    <div class="path" id="drillMeta">DRILL &gt; ECON HL &gt; MAY 2025 TZ2 PAPER 2 Q1</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <button class="btn active" type="button" data-case="econ">[ econ p2: ghana ]</button>
+      <button class="btn" type="button" data-case="bm">[ bm p1: kestrel ]</button>
+    </div>
+
+    <div class="box">
+      <div class="stimulus" id="drillStimulus"></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:14px">
+        <b id="partHead">PART (c) :: EVALUATE</b>
+        <span id="partMarks">[15 marks]</span>
+      </div>
+      <p id="partPrompt" style="margin:6px 0"></p>
+      <textarea class="mono-work" placeholder="> write plan / bullet points / evaluation..."></textarea>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <button class="btn accent" id="revealBtn" type="button">[ reveal markscheme (R) ]</button>
+        <span style="color:var(--dim)">keys: [R] reveal | [1..5] classify | [D] theme</span>
+      </div>
+      <div class="ms-box" id="msBox">
+        <div class="path" style="color:var(--accent);margin-bottom:4px">OFFICIAL MARKSCHEME</div>
+        <ul id="msList"></ul>
+      </div>
+      <div class="cls-row">
+        <button class="cls-btn" type="button" data-cls="Got it">[1] Got it</button>
+        <button class="cls-btn" type="button" data-cls="Careless">[2] Careless</button>
+        <button class="cls-btn" type="button" data-cls="Concept gap">[3] Concept gap</button>
+        <button class="cls-btn" type="button" data-cls="Command term">[4] Command term</button>
+        <button class="cls-btn" type="button" data-cls="No clue">[5] No clue</button>
+      </div>
+      <div id="clsFeedback" style="margin-top:8px;color:var(--accent);font-weight:700;min-height:18px"></div>
+    </div>
+  </section>
+
+  <!-- TOPICS -->
+  <section class="view" id="view-topics">
+    <div class="path">SYLLABUS &gt; FOLDS &gt; CLARITY METERS</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">
+      <button class="btn active" type="button" data-subj="econ">[ economics hl ]</button>
+      <button class="btn" type="button" data-subj="bm">[ business mgmt hl ]</button>
+    </div>
+    <div id="topicsBody"></div>
+  </section>
+
+  <!-- CS TERMINLE -->
+  <section class="view" id="view-terminle">
+    <div class="path">CS 2027 &gt; PYTHON TERMINLE &gt; 5 SNIPPETS</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px" id="snipTabs"></div>
+    <div class="box">
+      <div id="snipMeta" style="font-weight:700"></div>
+      <pre class="code-block" id="snipCode"></pre>
+      <div class="tiles" id="tileGrid"></div>
+      <form class="guess-form" id="guessForm">
+        <input type="text" id="guessInput" placeholder="predict stdout / exception" autocomplete="off">
+        <button class="btn accent" type="submit">[ submit ]</button>
+        <button class="btn" type="button" id="hintBtn">[ next hint ]</button>
+      </form>
+      <div id="hintBox" style="margin-top:10px;color:var(--dim)"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  var back = document.getElementById('backLink');
+  if (location.protocol === 'file:') back.href = 'index.html';
+
+  var themeBtn = document.getElementById('themeBtn');
+  function syncTheme() {
+    var dark = document.documentElement.dataset.theme === 'dark';
+    themeBtn.textContent = dark ? '[ light mode ]' : '[ dark mode ]';
+  }
+  function toggleTheme() {
+    var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('doom-draft3-theme', next); } catch (e) {}
+    syncTheme();
+  }
+  themeBtn.addEventListener('click', toggleTheme);
+  syncTheme();
+
+  var tabs = document.querySelectorAll('.nav-btn[data-tab]');
+  var views = document.querySelectorAll('.view');
+  function setTab(t) {
+    tabs.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === t)); });
+    views.forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + t); });
+  }
+  tabs.forEach(function (b) { b.addEventListener('click', function () { setTab(b.dataset.tab); }); });
+  document.querySelectorAll('[data-jump]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      if (el.dataset.case) loadCase(el.dataset.case);
+      setTab(el.dataset.jump);
+    });
+  });
+
+  function asciiBar(pct) {
+    var fill = Math.round((pct / 100) * 20);
+    var s = '[' + '#'.repeat(fill) + '.'.repeat(20 - fill) + '] ' + pct + '%';
+    return '<span class="ascii ' + (pct < 65 ? 'warn' : '') + '">' + s + '</span>';
+  }
+
+  var CASES = {
+    econ: {
+      meta: 'DRILL > ECON HL > MAY 2025 TZ2 PAPER 2 Q1',
+      html: '<h3>Text A: Recovery and financing in Ghana</h3>' +
+        '<p>1. Ghana, in West Africa, has an economic recovery centred on gold exports and urban services, which employ relatively few rural workers. Transport bottlenecks increase the cost of reaching markets.</p>' +
+        '<p>2. Real GDP grew by 6.0% in 2025 as cocoa output recovered and CPI inflation eased, though debt-servicing costs still crowd out capital spending.</p>' +
+        '<p>3. The Ministry of Finance tightened discretionary spending while proposing targeted subsidies for rural feeder roads and irrigation.</p>' +
+        '<table><thead><tr><th>Indicator</th><th>2023</th><th>2024</th><th>2025</th></tr></thead>' +
+        '<tbody><tr><td>Real GDP growth (%)</td><td>2.9</td><td>4.4</td><td>6.0</td></tr>' +
+        '<tr><td>CPI inflation (%)</td><td>23.2</td><td>18.4</td><td>11.5</td></tr>' +
+        '<tr><td>Fiscal balance (% GDP)</td><td>-4.8</td><td>-4.1</td><td>-3.2</td></tr>' +
+        '<tr><td>Public debt (% GDP)</td><td>84.9</td><td>78.2</td><td>73.0</td></tr></tbody></table>',
+      head: 'PART (c) :: EVALUATE', marks: '[15 marks]',
+      prompt: 'Using information from Text A and your knowledge of economics, evaluate the view that supply-side infrastructure subsidies are preferable to contractionary fiscal policy for achieving sustainable economic development in Ghana.',
+      ms: [
+        'Define economic development vs GDP growth (rural access, living standards).',
+        'Contractionary fiscal policy slows AD, cuts CPI (23.2% -> 11.5%) and lowers debt/GDP (84.9% -> 73.0%).',
+        'Rural feeder-road subsidies shift LRAS right and unlock agricultural productivity.',
+        'AO4 synthesis: combine current-spending discipline with ring-fenced capital investment.'
+      ]
+    },
+    bm: {
+      meta: 'DRILL > BM HL > MAY 2024 TZ0 PAPER 1 Q2',
+      html: '<h3>## Kestrel Electric Cycles — Fleet Leasing</h3>' +
+        '<p>01. Kestrel Electric Cycles (KEC) designs cargo e-bikes in Bristol and expanded into B2B fleet leasing across Amsterdam and Lyon.</p>' +
+        '<p>02. Revenue rose 38% over two years, yet working capital tightened as clients demanded 60-day trade credit while battery suppliers required upfront payment.</p>' +
+        '<table><thead><tr><th>Extract ($m)</th><th>2022</th><th>2023</th><th>2024</th></tr></thead>' +
+        '<tbody><tr><td>Sales revenue</td><td>14.2</td><td>17.0</td><td>19.6</td></tr>' +
+        '<tr><td>Gross margin (%)</td><td>41.0</td><td>37.5</td><td>34.8</td></tr>' +
+        '<tr><td>Current ratio</td><td>1.8 : 1</td><td>1.3 : 1</td><td>0.95 : 1</td></tr>' +
+        '<tr><td>Gearing (%)</td><td>28.0</td><td>41.5</td><td>54.2</td></tr></tbody></table>',
+      head: 'PART (b) :: RECOMMEND', marks: '[10 marks]',
+      prompt: 'Using the financial extract, recommend whether KEC should finance fleet expansion via a bank loan or a sale-and-leaseback of its Bristol warehouse.',
+      ms: [
+        'Highlight liquidity crunch (current ratio 0.95 < 1.0) and high gearing (54.2%).',
+        'Bank loan keeps property ownership but increases gearing and fixed interest risk.',
+        'Sale-and-leaseback unlocks immediate cash without debt, adding ongoing lease expense.',
+        'Recommend sale-and-leaseback in the short term given gearing > 50%.'
+      ]
+    }
+  };
+  function loadCase(key) {
+    var c = CASES[key];
+    document.querySelectorAll('.btn[data-case]').forEach(function (b) { b.classList.toggle('active', b.dataset.case === key); });
+    document.getElementById('drillMeta').textContent = c.meta;
+    document.getElementById('drillStimulus').innerHTML = c.html;
+    document.getElementById('partHead').textContent = c.head;
+    document.getElementById('partMarks').textContent = c.marks;
+    document.getElementById('partPrompt').textContent = c.prompt;
+    document.getElementById('msList').innerHTML = c.ms.map(function (m) { return '<li>' + m + '</li>'; }).join('');
+    document.getElementById('msBox').classList.remove('open');
+    document.getElementById('clsFeedback').textContent = '';
+    document.querySelectorAll('.cls-btn').forEach(function (b) { b.classList.remove('picked'); });
+  }
+  document.querySelectorAll('.btn[data-case]').forEach(function (b) { b.addEventListener('click', function () { loadCase(b.dataset.case); }); });
+  loadCase('econ');
+
+  function toggleReveal() { document.getElementById('msBox').classList.toggle('open'); }
+  document.getElementById('revealBtn').addEventListener('click', toggleReveal);
+
+  function pickCls(name) {
+    document.querySelectorAll('.cls-btn').forEach(function (b) { b.classList.toggle('picked', b.dataset.cls === name); });
+    document.getElementById('clsFeedback').textContent = '> LOGGED: ' + name.toUpperCase() + ' // SPACED INTERVAL UPDATED';
+  }
+  document.querySelectorAll('.cls-btn').forEach(function (b) { b.addEventListener('click', function () { pickCls(b.dataset.cls); }); });
+
+  var TOPICS = {
+    econ: [
+      { unit: 'UNIT 2 :: MICROECONOMICS', open: true, rows: [['2.1', 'Demand & determinants', 84, false], ['2.5', 'Elasticities', 76, false], ['2.8', 'Welfare loss', 48, true], ['2.11', 'Market power', 61, true]] },
+      { unit: 'UNIT 3 :: MACROECONOMICS', open: true, rows: [['3.2', 'AD / AS gaps', 79, false], ['3.6', 'Fiscal policy', 54, false]] },
+      { unit: 'UNIT 4 :: GLOBAL ECONOMY', open: false, rows: [['4.2', 'Trade protection', 88, false], ['4.5', 'Exchange rates', 63, false]] }
+    ],
+    bm: [
+      { unit: 'UNIT 1 :: ORGANIZATION', open: true, rows: [['1.3', 'Objectives & ethics', 82, false], ['1.6', 'Multinationals', 71, false]] },
+      { unit: 'UNIT 3 :: FINANCE', open: true, rows: [['3.4', 'Final accounts', 59, true], ['3.5', 'Ratio analysis', 68, false], ['3.7', 'Cash flow', 74, false]] },
+      { unit: 'UNIT 5 :: OPERATIONS', open: false, rows: [['5.4', 'Lean production', 85, false]] }
+    ]
+  };
+  function renderTopics(subj) {
+    document.querySelectorAll('.btn[data-subj]').forEach(function (b) { b.classList.toggle('active', b.dataset.subj === subj); });
+    var html = TOPICS[subj].map(function (u) {
+      var rows = u.rows.map(function (r) {
+        return '<button class="t-row" type="button" data-go-drill="1">' +
+          '<span><b>' + r[0] + '</b> ' + r[1] + (r[3] ? ' [HL]' : '') + '</span>' +
+          asciiBar(r[2]) +
+          '</button>';
+      }).join('');
+      return '<details class="unit-fold" ' + (u.open ? 'open' : '') + '><summary><span>' + u.unit + '</span><span>' + u.rows.length + ' topics</span></summary><div class="fold-body">' + rows + '</div></details>';
+    }).join('');
+    var body = document.getElementById('topicsBody');
+    body.innerHTML = html;
+    body.querySelectorAll('[data-go-drill]').forEach(function (b) { b.addEventListener('click', function () { setTab('drill'); }); });
+  }
+  document.querySelectorAll('.btn[data-subj]').forEach(function (b) { b.addEventListener('click', function () { renderTopics(b.dataset.subj); }); });
+  renderTopics('econ');
+
+  var SNIPS = [
+    { code: 'B2.2 :: list slicing', src: 'nums = [2, 4, 6, 8]\nview = nums[1:]\nview[0] = 9\nprint(nums[1] + view[-1])', ans: '12', seed: ['14'], hints: ['nums[1:] creates shallow copy [4, 6, 8].', 'nums[1] stays 4; view[-1] is 8.', '4 + 8 = 12.'] },
+    { code: 'B2.4 :: recursion', src: 'def odd_prod(n):\n    return 1 if n <= 1 else n * odd_prod(n - 2)\nprint(odd_prod(5))', ans: '15', seed: ['12'], hints: ['5 * odd_prod(3)', '3 * odd_prod(1) => 1', '5 * 3 * 1 = 15.'] },
+    { code: 'B2.3 :: dict .get()', src: 'counts = {"a": 1}\ncounts["b"] = counts.get("c", 3)\nprint(len(counts), counts["b"])', ans: '2 3', seed: ['3 3'], hints: ['.get() does not insert "c".', 'Only keys "a" and "b" exist.', 'Output: 2 3'] },
+    { code: 'B3.1 :: oop attr', src: 'class Node:\n    tag = "X"\na, b = Node(), Node()\na.tag = "Y"\nprint(b.tag, a.tag)', ans: 'X Y', seed: ['Y Y'], hints: ['a.tag shadows class var on instance a.', 'b.tag resolves to "X".', 'Output: X Y'] },
+    { code: 'B2.5 :: except', src: 'items = [10, 20]\ntry:\n    print(items[2])\nexcept IndexError:\n    print("IndexError")', ans: 'IndexError', seed: ['ValueError'], hints: ['Index 2 out of range.', 'IndexError branch executes.', 'Exact exception string.'] }
+  ];
+  var activeSnip = 0, hintLvl = 0, guesses = SNIPS[0].seed.slice();
+  function score(g, t) {
+    var out = [], used = {};
+    for (var i = 0; i < t.length; i++) if (g[i] === t[i]) { out[i] = 'hit'; used[i] = true; }
+    for (var j = 0; j < t.length; j++) {
+      if (out[j]) continue;
+      var found = -1;
+      for (var k = 0; k < t.length; k++) if (!used[k] && t[k] === (g[j] || ' ')) { found = k; break; }
+      if (found >= 0) { out[j] = 'near'; used[found] = true; } else out[j] = 'miss';
+    }
+    return out;
+  }
+  function renderTerminle() {
+    document.getElementById('snipTabs').innerHTML = SNIPS.map(function (s, i) {
+      return '<button class="btn ' + (i === activeSnip ? 'active' : '') + '" type="button" data-s="' + i + '">[ #' + (i + 1) + ' ' + s.code.split(' ')[0] + ' ]</button>';
+    }).join('');
+    document.querySelectorAll('#snipTabs button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        activeSnip = Number(b.dataset.s); hintLvl = 0; guesses = SNIPS[activeSnip].seed.slice(); renderTerminle();
+      });
+    });
+    var s = SNIPS[activeSnip];
+    document.getElementById('snipMeta').textContent = s.code + ' // len=' + s.ans.length;
+    document.getElementById('snipCode').textContent = s.src;
+    document.getElementById('tileGrid').innerHTML = guesses.map(function (g) {
+      var sc = score(g, s.ans), c = '';
+      for (var i = 0; i < s.ans.length; i++) c += '<span class="tile ' + sc[i] + '">' + (g[i] === ' ' ? '_' : (g[i] || '')) + '</span>';
+      return '<div class="trow">' + c + '</div>';
+    }).join('');
+    document.getElementById('hintBox').innerHTML = hintLvl ? s.hints.slice(0, hintLvl).map(function (h, i) { return '<div>HINT_' + (i + 1) + ': ' + h + '</div>'; }).join('') : '> press [ next hint ] for trace state';
+  }
+  renderTerminle();
+  document.getElementById('guessForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var inp = document.getElementById('guessInput');
+    if (!inp.value.trim()) return;
+    guesses.push(inp.value.trim()); inp.value = ''; renderTerminle();
+  });
+  document.getElementById('hintBtn').addEventListener('click', function () { if (hintLvl < 3) hintLvl++; renderTerminle(); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'd' || e.key === 'D') toggleTheme();
+    if (e.key === 'r' || e.key === 'R') toggleReveal();
+    var m = { '1': 'Got it', '2': 'Careless', '3': 'Concept gap', '4': 'Command term', '5': 'No clue' };
+    if (m[e.key]) pickCls(m[e.key]);
+  });
+})();
+</script>
+</body>
+</html>

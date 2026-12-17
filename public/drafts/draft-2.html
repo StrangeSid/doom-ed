@@ -1,0 +1,576 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Swiss Desk — doom-ed Draft 2</title>
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem('doom-draft2-theme');
+    if (saved) document.documentElement.dataset.theme = saved;
+  } catch (e) {}
+})();
+</script>
+<style>
+  :root {
+    color-scheme: light;
+    --bg: #f9fafb;
+    --surface: #ffffff;
+    --surface-2: #f3f4f6;
+    --ink: #111827;
+    --ink-2: #4b5563;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --line-strong: #d1d5db;
+    --accent: #2563eb;
+    --accent-soft: #eff6ff;
+    --good: #16a34a;
+    --good-soft: #f0fdf4;
+    --warn: #d97706;
+    --warn-soft: #fffbeb;
+    --bad: #dc2626;
+    --bad-soft: #fef2f2;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #0f1115;
+    --surface: #161920;
+    --surface-2: #1e222b;
+    --ink: #f3f4f6;
+    --ink-2: #9ca3af;
+    --muted: #6b7280;
+    --line: #262b36;
+    --line-strong: #353b4a;
+    --accent: #60a5fa;
+    --accent-soft: #172554;
+    --good: #4ade80;
+    --good-soft: #142c1d;
+    --warn: #fbbf24;
+    --warn-soft: #2e2410;
+    --bad: #f87171;
+    --bad-soft: #311717;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font-family: var(--sans); font-size: 14.5px; line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+  header {
+    position: sticky; top: 0; z-index: 40;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--line);
+  }
+  .head-in {
+    max-width: 1080px; margin: 0 auto; padding: 10px 24px;
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .back-link {
+    font-size: 12.5px; color: var(--muted); font-weight: 500;
+    padding: 4px 8px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .back-link:hover { color: var(--ink); border-color: var(--line-strong); }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 650; letter-spacing: -0.015em; }
+  .brand-dot { width: 8px; height: 8px; border-radius: 2px; background: var(--accent); }
+  .tabs { display: flex; gap: 4px; margin-left: 8px; }
+  .tab {
+    font-size: 13.5px; font-weight: 500; color: var(--ink-2);
+    padding: 6px 12px; border-radius: 7px;
+  }
+  .tab:hover { background: var(--surface-2); color: var(--ink); }
+  .tab[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  .spacer { flex: 1; }
+  .kbd {
+    font-family: var(--mono); font-size: 11px; color: var(--muted);
+    background: var(--surface-2); border: 1px solid var(--line-strong);
+    border-bottom-width: 2px; border-radius: 4px; padding: 0 5px;
+  }
+  .pill-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 12.5px; font-weight: 550; padding: 6px 12px; border-radius: 8px;
+    border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
+  }
+  .pill-btn:hover { color: var(--ink); border-color: var(--muted); }
+  .pill-btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  [data-theme="dark"] .pill-btn.primary { color: #0b1220; }
+
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 26px 24px 80px; }
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .label {
+    font-family: var(--mono); font-size: 11px; font-weight: 600;
+    letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+  }
+  h1 { font-size: 26px; font-weight: 650; letter-spacing: -0.025em; margin: 4px 0 6px; }
+  h2 { font-size: 18px; font-weight: 650; letter-spacing: -0.015em; margin: 0; }
+  .sub { color: var(--ink-2); margin: 0 0 20px; max-width: 62ch; }
+
+  .stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+  @media (max-width: 760px) { .stat-grid { grid-template-columns: repeat(2, 1fr); } }
+  .card {
+    background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+  }
+  .stat-card { padding: 14px 16px; }
+  .stat-val { font-size: 22px; font-weight: 650; letter-spacing: -0.02em; margin-top: 4px; }
+  .stat-sub { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  .queue-card { overflow: hidden; }
+  .queue-head {
+    padding: 13px 16px; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .q-row {
+    width: 100%; text-align: left; padding: 12px 16px; border-top: 1px solid var(--line);
+    display: grid; grid-template-columns: 58px 1fr auto auto; gap: 14px; align-items: center;
+  }
+  .q-row:first-child { border-top: 0; }
+  .q-row:hover { background: var(--surface-2); }
+  .code-tag {
+    font-family: var(--mono); font-size: 11.5px; font-weight: 600;
+    color: var(--accent); background: var(--accent-soft); padding: 2px 7px; border-radius: 5px;
+    text-align: center;
+  }
+  .bar-wrap { width: 84px; height: 4px; background: var(--surface-2); border-radius: 99px; overflow: hidden; }
+  .bar-wrap i { display: block; height: 100%; background: var(--accent); }
+  .bar-wrap.weak i { background: var(--warn); }
+  .badge {
+    font-family: var(--mono); font-size: 11px; padding: 2px 8px; border-radius: 99px;
+    background: var(--surface-2); color: var(--ink-2);
+  }
+  .badge.weak { background: var(--warn-soft); color: var(--warn); }
+
+  /* Drill */
+  .seg { display: inline-flex; padding: 3px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px; margin-bottom: 16px; }
+  .seg button { font-size: 12.5px; font-weight: 550; padding: 5px 12px; border-radius: 6px; color: var(--ink-2); }
+  .seg button.active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(0,0,0,0.06); }
+
+  .drill-grid { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 880px) { .drill-grid { grid-template-columns: 1fr; } }
+  .pane { padding: 18px 20px; }
+  .stimulus h3 { font-size: 15.5px; font-weight: 650; margin: 0 0 10px; color: var(--ink); }
+  .stimulus p { margin: 0 0 11px; color: var(--ink-2); font-size: 14.2px; }
+  .stimulus table { width: 100%; border-collapse: collapse; margin-top: 12px; font-family: var(--mono); font-size: 12px; }
+  .stimulus th, .stimulus td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  .stimulus th { color: var(--muted); font-weight: 600; }
+
+  textarea.work {
+    width: 100%; min-height: 112px; margin: 12px 0; padding: 11px 12px;
+    border: 1px solid var(--line-strong); border-radius: 8px; background: var(--bg);
+    color: var(--ink); font: inherit; font-size: 13.5px; resize: vertical;
+  }
+  textarea.work:focus { outline: none; border-color: var(--accent); }
+  .ms-panel {
+    display: none; margin: 12px 0; padding: 12px 14px; border-radius: 8px;
+    background: var(--good-soft); border: 1px solid color-mix(in srgb, var(--good) 28%, transparent);
+  }
+  .ms-panel.open { display: block; }
+  .ms-panel ul { margin: 6px 0 0 18px; padding: 0; font-size: 13.5px; color: var(--ink); }
+  .ms-panel li { margin-bottom: 5px; }
+
+  .cls-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; margin-top: 12px; }
+  @media (max-width: 640px) { .cls-grid { grid-template-columns: repeat(2, 1fr); } }
+  .cls {
+    border: 1px solid var(--line-strong); background: var(--surface); border-radius: 8px;
+    padding: 8px 6px; text-align: center; font-size: 12px; font-weight: 550;
+    display: flex; flex-direction: column; align-items: center; gap: 4px;
+  }
+  .cls:hover { border-color: var(--accent); color: var(--accent); }
+  .cls.picked { background: var(--accent); border-color: var(--accent); color: #fff; }
+  [data-theme="dark"] .cls.picked { color: #0b1220; }
+  .cls.picked .kbd { background: rgba(255,255,255,0.2); border-color: transparent; color: inherit; }
+  .cls-note { font-size: 12.5px; color: var(--accent); margin-top: 10px; min-height: 18px; font-weight: 500; }
+
+  /* Topics */
+  .topic-unit { margin-bottom: 14px; overflow: hidden; }
+  .topic-unit-head {
+    padding: 10px 16px; background: var(--surface-2); border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .topic-row {
+    width: 100%; text-align: left; padding: 10px 16px; border-top: 1px solid var(--line);
+    display: flex; align-items: center; gap: 12px;
+  }
+  .topic-row:first-child { border-top: 0; }
+  .topic-row:hover { background: var(--surface-2); }
+
+  /* Terminle */
+  .snip-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
+  .code-box {
+    background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px;
+    padding: 14px 16px; font-family: var(--mono); font-size: 13px; line-height: 1.6;
+    overflow-x: auto; white-space: pre;
+  }
+  .tiles { display: flex; flex-direction: column; gap: 6px; margin: 14px 0; }
+  .t-row { display: flex; gap: 5px; flex-wrap: wrap; }
+  .tile {
+    width: 32px; height: 34px; border-radius: 6px; display: grid; place-items: center;
+    font-family: var(--mono); font-size: 13.5px; font-weight: 700;
+    border: 1px solid var(--line-strong); background: var(--surface);
+  }
+  .tile.hit { background: var(--good); border-color: var(--good); color: #fff; }
+  .tile.near { background: var(--warn); border-color: var(--warn); color: #fff; }
+  .tile.miss { background: var(--surface-2); color: var(--muted); }
+  .guess-row { display: flex; gap: 8px; flex-wrap: wrap; }
+  .guess-row input {
+    font-family: var(--mono); font-size: 13.5px; padding: 7px 11px; min-width: 220px;
+    border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); color: var(--ink);
+  }
+  .hints { margin-top: 12px; font-size: 13px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-in">
+    <a class="back-link" id="backLink" href="/drafts/index.html">← All 5 Drafts</a>
+    <div class="brand"><span class="brand-dot"></span><span>doom-ed</span></div>
+    <nav class="tabs" aria-label="Views">
+      <button class="tab" type="button" data-tab="today" aria-selected="true">Today</button>
+      <button class="tab" type="button" data-tab="drill" aria-selected="false">Drill</button>
+      <button class="tab" type="button" data-tab="topics" aria-selected="false">Topics</button>
+      <button class="tab" type="button" data-tab="terminle" aria-selected="false">CS Terminle</button>
+    </nav>
+    <div class="spacer"></div>
+    <button class="pill-btn" id="themeBtn" type="button">Dark <span class="kbd">D</span></button>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- TODAY -->
+  <section class="view active" id="view-today">
+    <div class="label">Daily Queue · Adaptive IB Practice</div>
+    <h1>Today’s Study Plan</h1>
+    <p class="sub">Prioritized by spaced retest due dates, sub-65% clarity topics, and today’s CS Python trace.</p>
+
+    <div class="stat-grid">
+      <div class="card stat-card">
+        <div class="label">Overall Clarity</div>
+        <div class="stat-val">71%</div>
+        <div class="bar-wrap" style="width:100%;margin-top:8px"><i style="width:71%"></i></div>
+      </div>
+      <div class="card stat-card">
+        <div class="label">Due Retests</div>
+        <div class="stat-val">2</div>
+        <div class="stat-sub">Econ P2 · BM P1</div>
+      </div>
+      <div class="card stat-card">
+        <div class="label">Weak Focus</div>
+        <div class="stat-val" style="color:var(--warn)">2.8</div>
+        <div class="stat-sub">48% Welfare loss</div>
+      </div>
+      <div class="card stat-card">
+        <div class="label">CS Terminle</div>
+        <div class="stat-val">B2.2</div>
+        <div class="stat-sub">5 snippets ready</div>
+      </div>
+    </div>
+
+    <div class="card queue-card">
+      <div class="queue-head">
+        <h2>Priority Queue</h2>
+        <button class="pill-btn primary" type="button" data-jump="drill">Start Drill →</button>
+      </div>
+      <div>
+        <button class="q-row" type="button" data-jump="drill" data-case="econ">
+          <span class="code-tag">3.6</span>
+          <div><strong>Ghana Recovery &amp; Fiscal Constraints</strong><div class="label" style="margin-top:2px">Economics HL · Paper 2 · 15 marks</div></div>
+          <div class="bar-wrap weak"><i style="width:54%"></i></div>
+          <span class="badge weak">54% · Due</span>
+        </button>
+        <button class="q-row" type="button" data-jump="drill" data-case="bm">
+          <span class="code-tag">3.5</span>
+          <div><strong>Kestrel Electric Cycles Fleet Leasing</strong><div class="label" style="margin-top:2px">Business Management HL · Paper 1 · 10 marks</div></div>
+          <div class="bar-wrap"><i style="width:68%"></i></div>
+          <span class="badge">68% · Fresh</span>
+        </button>
+        <button class="q-row" type="button" data-jump="topics">
+          <span class="code-tag">2.8</span>
+          <div><strong>Market Failure &amp; Welfare Loss</strong><div class="label" style="margin-top:2px">Economics HL · Below 65% threshold</div></div>
+          <div class="bar-wrap weak"><i style="width:48%"></i></div>
+          <span class="badge weak">48% · Weak</span>
+        </button>
+        <button class="q-row" type="button" data-jump="terminle">
+          <span class="code-tag">B2.2</span>
+          <div><strong>Python List Slicing &amp; Aliasing</strong><div class="label" style="margin-top:2px">IBDP CS 2027 · Daily trace</div></div>
+          <div class="bar-wrap"><i style="width:0%"></i></div>
+          <span class="badge">Unsolved</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- DRILL -->
+  <section class="view" id="view-drill">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:10px">
+      <div class="seg">
+        <button class="active" type="button" data-case="econ">Econ HL · Paper 2</button>
+        <button type="button" data-case="bm">BM HL · Paper 1</button>
+      </div>
+      <div class="label" id="drillMeta">May 2025 · TZ2 · Paper 2 · Q1</div>
+    </div>
+
+    <div class="drill-grid">
+      <div class="card pane stimulus" id="drillStimulus"></div>
+      <div class="card pane">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+          <span class="code-tag" id="partTag">Part (c) · Evaluate</span>
+          <span class="label" id="partMarks">[15 marks]</span>
+        </div>
+        <p id="partPrompt" style="margin:0;font-weight:500"></p>
+        <textarea class="work" placeholder="Outline your structure, definitions, diagram shifts, and AO4 evaluation…"></textarea>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <button class="pill-btn primary" id="revealBtn" type="button">Reveal Markscheme <span class="kbd">R</span></button>
+          <span class="label">Classify with <span class="kbd">1</span>–<span class="kbd">5</span></span>
+        </div>
+        <div class="ms-panel" id="msPanel">
+          <div class="label" style="color:var(--good)">Official Markscheme</div>
+          <ul id="msList"></ul>
+        </div>
+        <div class="cls-grid">
+          <button class="cls" type="button" data-cls="Got it"><span class="kbd">1</span><span>Got it</span></button>
+          <button class="cls" type="button" data-cls="Careless"><span class="kbd">2</span><span>Careless</span></button>
+          <button class="cls" type="button" data-cls="Concept gap"><span class="kbd">3</span><span>Concept gap</span></button>
+          <button class="cls" type="button" data-cls="Command term"><span class="kbd">4</span><span>Command term</span></button>
+          <button class="cls" type="button" data-cls="No clue"><span class="kbd">5</span><span>No clue</span></button>
+        </div>
+        <div class="cls-note" id="clsNote"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOPICS -->
+  <section class="view" id="view-topics">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:16px">
+      <div>
+        <div class="label">Syllabus &amp; Clarity Meters</div>
+        <h1 style="margin-bottom:0">Topics</h1>
+      </div>
+      <div class="seg" style="margin:0">
+        <button class="active" type="button" data-subj="econ">Economics HL</button>
+        <button type="button" data-subj="bm">Business Mgmt HL</button>
+      </div>
+    </div>
+    <div id="topicsBody"></div>
+  </section>
+
+  <!-- CS TERMINLE -->
+  <section class="view" id="view-terminle">
+    <div class="label">IBDP Computer Science 2027 · Python Trace</div>
+    <h1>CS Terminle</h1>
+    <div class="snip-bar" id="snipBar"></div>
+    <div class="card pane">
+      <div class="label" id="snipMeta" style="margin-bottom:10px"></div>
+      <pre class="code-box" id="snipCode"></pre>
+      <div class="tiles" id="tileGrid"></div>
+      <form class="guess-row" id="guessForm">
+        <input type="text" id="guessInput" placeholder="Exact stdout or Exception" autocomplete="off">
+        <button class="pill-btn primary" type="submit">Check</button>
+        <button class="pill-btn" type="button" id="hintBtn">Trace Hint</button>
+      </form>
+      <div class="hints" id="hintBox"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var back = document.getElementById('backLink');
+  if (location.protocol === 'file:') back.href = 'index.html';
+
+  var themeBtn = document.getElementById('themeBtn');
+  function syncTheme() {
+    var dark = document.documentElement.dataset.theme === 'dark';
+    themeBtn.innerHTML = (dark ? 'Light' : 'Dark') + ' <span class="kbd">D</span>';
+  }
+  function toggleTheme() {
+    var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = next;
+    try { localStorage.setItem('doom-draft2-theme', next); } catch (e) {}
+    syncTheme();
+  }
+  themeBtn.addEventListener('click', toggleTheme);
+  syncTheme();
+
+  var tabs = document.querySelectorAll('.tab[data-tab]');
+  var views = document.querySelectorAll('.view');
+  function setTab(t) {
+    tabs.forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.tab === t)); });
+    views.forEach(function (v) { v.classList.toggle('active', v.id === 'view-' + t); });
+  }
+  tabs.forEach(function (b) { b.addEventListener('click', function () { setTab(b.dataset.tab); }); });
+  document.querySelectorAll('[data-jump]').forEach(function (el) {
+    el.addEventListener('click', function () {
+      if (el.dataset.case) loadCase(el.dataset.case);
+      setTab(el.dataset.jump);
+    });
+  });
+
+  var CASES = {
+    econ: {
+      meta: 'May 2025 · TZ2 · Paper 2 · Q1 · 3.6 Fiscal Policy',
+      html: '<h3>Text A: Recovery and financing in Ghana</h3>' +
+        '<p><b>1.</b> Ghana, in West Africa, has an economic recovery centred on gold exports and urban services, which employ relatively few rural workers. Transport bottlenecks raise the cost of reaching markets.</p>' +
+        '<p><b>2.</b> Real GDP grew by 6.0% in 2025 as cocoa output recovered and CPI inflation eased, though high debt-servicing costs still crowd out capital spending.</p>' +
+        '<p><b>3.</b> The Ministry of Finance tightened discretionary current expenditure while proposing targeted subsidies for rural feeder roads and irrigation.</p>' +
+        '<table><thead><tr><th>Indicator</th><th>2023</th><th>2024</th><th>2025</th></tr></thead>' +
+        '<tbody><tr><td>Real GDP growth (%)</td><td>2.9</td><td>4.4</td><td>6.0</td></tr>' +
+        '<tr><td>CPI inflation (%)</td><td>23.2</td><td>18.4</td><td>11.5</td></tr>' +
+        '<tr><td>Fiscal balance (% GDP)</td><td>-4.8</td><td>-4.1</td><td>-3.2</td></tr>' +
+        '<tr><td>Public debt (% GDP)</td><td>84.9</td><td>78.2</td><td>73.0</td></tr></tbody></table>',
+      tag: 'Part (c) · Evaluate', marks: '[15 marks]',
+      prompt: 'Using information from Text A and your knowledge of economics, evaluate the view that supply-side infrastructure subsidies are preferable to contractionary fiscal policy for achieving sustainable economic development in Ghana.',
+      ms: [
+        'Distinguish economic growth (GDP 6.0%) from broader development (rural employment, market access).',
+        'Contractionary fiscal policy cools CPI (23.2% → 11.5%) and trims debt/GDP (84.9% → 73.0%).',
+        'Targeted rural subsidies shift LRAS right, lowering transport costs and crowding in private agriculture.',
+        'AO4 synthesis: short-run fiscal discipline paired with ring-fenced capital investment avoids debt spiral.'
+      ]
+    },
+    bm: {
+      meta: 'May 2024 · TZ0 · Paper 1 · Q2 · 3.5 Ratio Analysis',
+      html: '<h3>## Kestrel Electric Cycles — Urban Fleet Leasing</h3>' +
+        '<p><b>01.</b> Kestrel Electric Cycles (KEC) produces cargo e-bikes in Bristol and expanded into B2B courier leasing across Amsterdam and Lyon.</p>' +
+        '<p><b>02.</b> Revenue rose 38% over two years, yet working capital tightened due to 60-day corporate receivables against upfront battery invoices.</p>' +
+        '<table><thead><tr><th>Extract ($m)</th><th>2022</th><th>2023</th><th>2024</th></tr></thead>' +
+        '<tbody><tr><td>Sales revenue</td><td>14.2</td><td>17.0</td><td>19.6</td></tr>' +
+        '<tr><td>Gross margin (%)</td><td>41.0</td><td>37.5</td><td>34.8</td></tr>' +
+        '<tr><td>Current ratio</td><td>1.8 : 1</td><td>1.3 : 1</td><td>0.95 : 1</td></tr>' +
+        '<tr><td>Gearing (%)</td><td>28.0</td><td>41.5</td><td>54.2</td></tr></tbody></table>',
+      tag: 'Part (b) · Recommend', marks: '[10 marks]',
+      prompt: 'Using the financial extract, recommend whether KEC should finance fleet expansion via a bank loan or a sale-and-leaseback of its Bristol warehouse.',
+      ms: [
+        'Diagnose liquidity strain (current ratio 0.95 < 1) and high leverage (gearing 54.2%).',
+        'Bank loan keeps asset ownership but pushes gearing higher and adds fixed interest charges.',
+        'Sale-and-leaseback raises immediate liquidity without adding debt, at the cost of long-term rent.',
+        'Recommend sale-and-leaseback to stabilize current ratio above 1.2 without breaching debt covenants.'
+      ]
+    }
+  };
+  function loadCase(key) {
+    var c = CASES[key];
+    document.querySelectorAll('.seg button[data-case]').forEach(function (b) { b.classList.toggle('active', b.dataset.case === key); });
+    document.getElementById('drillMeta').textContent = c.meta;
+    document.getElementById('drillStimulus').innerHTML = c.html;
+    document.getElementById('partTag').textContent = c.tag;
+    document.getElementById('partMarks').textContent = c.marks;
+    document.getElementById('partPrompt').textContent = c.prompt;
+    document.getElementById('msList').innerHTML = c.ms.map(function (m) { return '<li>' + m + '</li>'; }).join('');
+    document.getElementById('msPanel').classList.remove('open');
+    document.getElementById('clsNote').textContent = '';
+    document.querySelectorAll('.cls').forEach(function (b) { b.classList.remove('picked'); });
+  }
+  document.querySelectorAll('.seg button[data-case]').forEach(function (b) {
+    b.addEventListener('click', function () { loadCase(b.dataset.case); });
+  });
+  loadCase('econ');
+
+  function toggleReveal() { document.getElementById('msPanel').classList.toggle('open'); }
+  document.getElementById('revealBtn').addEventListener('click', toggleReveal);
+
+  function pickCls(name) {
+    document.querySelectorAll('.cls').forEach(function (b) { b.classList.toggle('picked', b.dataset.cls === name); });
+    document.getElementById('clsNote').textContent = 'Classified as "' + name + '" · Clarity & retest queue updated.';
+  }
+  document.querySelectorAll('.cls').forEach(function (b) { b.addEventListener('click', function () { pickCls(b.dataset.cls); }); });
+
+  var TOPICS = {
+    econ: [
+      { unit: 'Unit 2 · Microeconomics', rows: [['2.1', 'Demand & determinants', 84, false], ['2.5', 'Elasticities', 76, false], ['2.8', 'Welfare loss', 48, true], ['2.11', 'Market power', 61, true]] },
+      { unit: 'Unit 3 · Macroeconomics', rows: [['3.2', 'AD / AS gaps', 79, false], ['3.6', 'Fiscal policy', 54, false]] },
+      { unit: 'Unit 4 · Global Economy', rows: [['4.2', 'Trade protection', 88, false], ['4.5', 'Exchange rates', 63, false]] }
+    ],
+    bm: [
+      { unit: 'Unit 1 · Organization', rows: [['1.3', 'Objectives & ethics', 82, false], ['1.6', 'Multinationals', 71, false]] },
+      { unit: 'Unit 3 · Finance', rows: [['3.4', 'Final accounts', 59, true], ['3.5', 'Ratio analysis', 68, false], ['3.7', 'Cash flow', 74, false]] },
+      { unit: 'Unit 5 · Operations', rows: [['5.4', 'Lean production', 85, false]] }
+    ]
+  };
+  function renderTopics(subj) {
+    document.querySelectorAll('.seg button[data-subj]').forEach(function (b) { b.classList.toggle('active', b.dataset.subj === subj); });
+    var html = TOPICS[subj].map(function (u) {
+      var rows = u.rows.map(function (r) {
+        var weak = r[2] < 65;
+        return '<button class="topic-row" type="button" data-go-drill="1">' +
+          '<span class="code-tag">' + r[0] + '</span>' +
+          '<span style="flex:1;font-weight:550">' + r[1] + (r[3] ? ' <span class="badge">HL</span>' : '') + '</span>' +
+          '<div class="bar-wrap ' + (weak ? 'weak' : '') + '"><i style="width:' + r[2] + '%"></i></div>' +
+          '<span class="badge ' + (weak ? 'weak' : '') + '">' + r[2] + '%</span>' +
+          '</button>';
+      }).join('');
+      return '<div class="card topic-unit"><div class="topic-unit-head"><span class="label">' + u.unit + '</span></div>' + rows + '</div>';
+    }).join('');
+    var body = document.getElementById('topicsBody');
+    body.innerHTML = html;
+    body.querySelectorAll('[data-go-drill]').forEach(function (b) { b.addEventListener('click', function () { setTab('drill'); }); });
+  }
+  document.querySelectorAll('.seg button[data-subj]').forEach(function (b) { b.addEventListener('click', function () { renderTopics(b.dataset.subj); }); });
+  renderTopics('econ');
+
+  var SNIPS = [
+    { code: 'B2.2 · List slicing', src: 'nums = [2, 4, 6, 8]\nview = nums[1:]\nview[0] = 9\nprint(nums[1] + view[-1])', ans: '12', seed: ['14'], hints: ['Slice creates shallow copy [4, 6, 8].', 'nums[1] remains 4; view[-1] is 8.', '4 + 8 = 12.'] },
+    { code: 'B2.4 · Recursion trace', src: 'def odd_prod(n):\n    return 1 if n <= 1 else n * odd_prod(n - 2)\nprint(odd_prod(5))', ans: '15', seed: ['12'], hints: ['5 * odd_prod(3)', '3 * odd_prod(1) → 1', '5 * 3 * 1 = 15.'] },
+    { code: 'B2.3 · Dict .get()', src: 'counts = {"a": 1}\ncounts["b"] = counts.get("c", 3)\nprint(len(counts), counts["b"])', ans: '2 3', seed: ['3 3'], hints: ['.get() does not mutate dict.', 'Keys: "a" and "b".', 'Format: 2 3'] },
+    { code: 'B3.1 · Class attr', src: 'class Node:\n    tag = "X"\na, b = Node(), Node()\na.tag = "Y"\nprint(b.tag, a.tag)', ans: 'X Y', seed: ['Y Y'], hints: ['a.tag shadows Node.tag on instance a.', 'b.tag still reads Node.tag.', 'Output: X Y'] },
+    { code: 'B2.5 · Exceptions', src: 'items = [10, 20]\ntry:\n    print(items[2])\nexcept IndexError:\n    print("IndexError")', ans: 'IndexError', seed: ['ValueError'], hints: ['Index 2 out of bounds for length 2.', 'Except clause catches IndexError.', 'Prints exact exception name.'] }
+  ];
+  var activeSnip = 0, hintLvl = 0, guesses = SNIPS[0].seed.slice();
+  function score(g, t) {
+    var out = [], used = {};
+    for (var i = 0; i < t.length; i++) if (g[i] === t[i]) { out[i] = 'hit'; used[i] = true; }
+    for (var j = 0; j < t.length; j++) {
+      if (out[j]) continue;
+      var found = -1;
+      for (var k = 0; k < t.length; k++) if (!used[k] && t[k] === (g[j] || ' ')) { found = k; break; }
+      if (found >= 0) { out[j] = 'near'; used[found] = true; } else out[j] = 'miss';
+    }
+    return out;
+  }
+  function renderTerminle() {
+    document.getElementById('snipBar').innerHTML = SNIPS.map(function (s, i) {
+      return '<button class="pill-btn ' + (i === activeSnip ? 'primary' : '') + '" type="button" data-s="' + i + '">#' + (i + 1) + ' ' + s.code.split(' ')[0] + '</button>';
+    }).join('');
+    document.querySelectorAll('#snipBar button').forEach(function (b) {
+      b.addEventListener('click', function () {
+        activeSnip = Number(b.dataset.s); hintLvl = 0; guesses = SNIPS[activeSnip].seed.slice(); renderTerminle();
+      });
+    });
+    var s = SNIPS[activeSnip];
+    document.getElementById('snipMeta').textContent = s.code + ' · ' + s.ans.length + ' characters';
+    document.getElementById('snipCode').textContent = s.src;
+    document.getElementById('tileGrid').innerHTML = guesses.map(function (g) {
+      var sc = score(g, s.ans), c = '';
+      for (var i = 0; i < s.ans.length; i++) c += '<span class="tile ' + sc[i] + '">' + (g[i] === ' ' ? '␣' : (g[i] || '')) + '</span>';
+      return '<div class="t-row">' + c + '</div>';
+    }).join('');
+    document.getElementById('hintBox').innerHTML = hintLvl ? s.hints.slice(0, hintLvl).map(function (h, i) { return '<div><b>Hint ' + (i + 1) + ':</b> ' + h + '</div>'; }).join('') : '<span class="label">Use Trace Hint for step-by-step state.</span>';
+  }
+  renderTerminle();
+  document.getElementById('guessForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var inp = document.getElementById('guessInput');
+    if (!inp.value.trim()) return;
+    guesses.push(inp.value.trim()); inp.value = ''; renderTerminle();
+  });
+  document.getElementById('hintBtn').addEventListener('click', function () { if (hintLvl < 3) hintLvl++; renderTerminle(); });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.key === 'd' || e.key === 'D') toggleTheme();
+    if (e.key === 'r' || e.key === 'R') toggleReveal();
+    var m = { '1': 'Got it', '2': 'Careless', '3': 'Concept gap', '4': 'Command term', '5': 'No clue' };
+    if (m[e.key]) pickCls(m[e.key]);
+  });
+})();
+</script>
+</body>
+</html>

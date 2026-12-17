@@ -8,7 +8,11 @@ import type {
 } from "../types.ts";
 import type { DailyQueueResult } from "../lib/drillPlanner.ts";
 import { getSubjectName, getTopicTitle } from "../lib/format.ts";
-import { getDailyPuzzleIndex, getUtcDateString } from "../lib/terminle.ts";
+import {
+  DAILY_PUZZLE_COUNT,
+  getDailyPuzzleIndices,
+  getUtcDateString,
+} from "../lib/terminle.ts";
 
 interface TodayViewProps {
   manifest: Manifest | null;
@@ -16,7 +20,7 @@ interface TodayViewProps {
   summary: DrillSummaryResponse;
   dailyQueue: DailyQueueResult;
   puzzles: CsTerminlePuzzle[];
-  todayPlay: CsGamePlayRow | null;
+  todayPlays: CsGamePlayRow[];
   gameStreak: number;
   questionsLoading: boolean;
   onStartDailyDrill: () => void;
@@ -32,7 +36,7 @@ export function TodayView({
   summary,
   dailyQueue,
   puzzles,
-  todayPlay,
+  todayPlays,
   gameStreak,
   questionsLoading,
   onStartDailyDrill,
@@ -63,11 +67,20 @@ export function TodayView({
     .sort((a, b) => a.clarityScore - b.clarityScore)
     .slice(0, 4);
 
+  const hasCs = userSubjects.some((s) => s.subjectId === "cs");
   const utcToday = getUtcDateString();
-  const dailyPuzzle =
-    puzzles.length > 0
-      ? puzzles[getDailyPuzzleIndex(puzzles.length, utcToday)]
-      : null;
+  const dailyPuzzles = hasCs
+    ? getDailyPuzzleIndices(puzzles.length, utcToday, DAILY_PUZZLE_COUNT).map(
+        (idx) => puzzles[idx],
+      )
+    : [];
+  const playsByPuzzleId = new Map(todayPlays.map((p) => [p.puzzleId, p]));
+  const completedDailyCount = dailyPuzzles.filter((p) =>
+    playsByPuzzleId.has(p.id),
+  ).length;
+  const solvedDailyCount = dailyPuzzles.filter(
+    (p) => playsByPuzzleId.get(p.id)?.solved,
+  ).length;
 
   const progressPct = Math.min(
     100,
@@ -161,7 +174,7 @@ export function TodayView({
         </button>
       </div>
 
-      <div className="grid-2">
+      <div className={hasCs ? "grid-2" : undefined}>
         {/* Due Review Queue */}
         <div className="card stack-md">
           <div className="row-between">
@@ -192,60 +205,78 @@ export function TodayView({
           </div>
         </div>
 
-        {/* CS Terminle Card */}
-        <div className="card stack-md">
-          <div className="row-between">
-            <div>
-              <h3 className="section-title" style={{ fontSize: 15.5 }}>
-                IBDP CS Python Terminle
-              </h3>
-              <p className="muted" style={{ margin: "2px 0 0", fontSize: 12.5 }}>
-                Trace 2027-syllabus Python output in 6 guesses
-              </p>
-            </div>
-            <span className="pill pill-accent mono">
-              Streak: {gameStreak}
-            </span>
-          </div>
-
-          {dailyPuzzle ? (
-            <div className="row-between" style={{ marginTop: "auto" }}>
-              <div className="stack-sm" style={{ gap: 2 }}>
-                <span style={{ fontSize: 13.5, fontWeight: 500 }}>
-                  {dailyPuzzle.title}
-                </span>
-                <span className="muted mono" style={{ fontSize: 12 }}>
-                  {dailyPuzzle.topicCode} · {dailyPuzzle.level} ·{" "}
-                  {todayPlay
-                    ? todayPlay.solved
-                      ? `Solved in ${todayPlay.guessesUsed}/6`
-                      : "Attempted today"
-                    : "Not played today"}
-                </span>
-              </div>
-              <button
-                type="button"
-                className="btn btn-primary btn-sm"
-                onClick={onOpenTerminle}
-              >
-                {todayPlay ? "Review" : "Play Daily"}
-              </button>
-            </div>
-          ) : (
+        {/* CS Terminle Card (CS students only) */}
+        {hasCs && (
+          <div className="card stack-md">
             <div className="row-between">
-              <span className="muted" style={{ fontSize: 13 }}>
-                Daily Python code-tracing puzzle
+              <div>
+                <h3 className="section-title" style={{ fontSize: 15.5 }}>
+                  IBDP CS Python Terminle
+                </h3>
+                <p className="muted" style={{ margin: "2px 0 0", fontSize: 12.5 }}>
+                  Trace {DAILY_PUZZLE_COUNT} daily Python snippets · 3 tries each
+                </p>
+              </div>
+              <span className="pill pill-accent mono">
+                Streak: {gameStreak}
               </span>
-              <button
-                type="button"
-                className="btn btn-sm"
-                onClick={onOpenTerminle}
-              >
-                Open CS Terminle
-              </button>
             </div>
-          )}
-        </div>
+
+            {dailyPuzzles.length > 0 ? (
+              <div className="row-between" style={{ marginTop: "auto" }}>
+                <div className="stack-sm" style={{ gap: 4 }}>
+                  <div className="row" style={{ gap: 5 }}>
+                    {dailyPuzzles.map((p, i) => {
+                      const play = playsByPuzzleId.get(p.id);
+                      return (
+                        <span
+                          key={p.id}
+                          className={`terminle-pip ${
+                            play ? (play.solved ? "solved" : "failed") : ""
+                          }`}
+                          title={`Snippet ${i + 1}: ${p.title}`}
+                        >
+                          {i + 1}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  <span className="muted mono" style={{ fontSize: 12 }}>
+                    {completedDailyCount === 0
+                      ? "Not played today"
+                      : completedDailyCount >= dailyPuzzles.length
+                        ? `Completed ${solvedDailyCount}/${dailyPuzzles.length} today`
+                        : `${completedDailyCount}/${dailyPuzzles.length} done (${solvedDailyCount} solved)`}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  onClick={onOpenTerminle}
+                >
+                  {completedDailyCount >= dailyPuzzles.length
+                    ? "Review"
+                    : completedDailyCount > 0
+                      ? "Continue"
+                      : "Play Daily"}
+                </button>
+              </div>
+            ) : (
+              <div className="row-between">
+                <span className="muted" style={{ fontSize: 13 }}>
+                  Daily Python code-tracing puzzles
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={onOpenTerminle}
+                >
+                  Open CS Terminle
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Weakest Topics */}

@@ -83,7 +83,7 @@ export function App() {
   const [questionsLoading, setQuestionsLoading] = useState(false);
 
   const [puzzles, setPuzzles] = useState<CsTerminlePuzzle[]>([]);
-  const [todayPlay, setTodayPlay] = useState<CsGamePlayRow | null>(null);
+  const [todayPlays, setTodayPlays] = useState<CsGamePlayRow[]>([]);
   const [gameStreak, setGameStreak] = useState(0);
 
   const [subjectsModalOpen, setSubjectsModalOpen] = useState(false);
@@ -165,15 +165,25 @@ export function App() {
       });
   }, []);
 
+  const hasCs = useMemo(
+    () => summary.subjects.some((s) => s.subjectId === "cs"),
+    [summary.subjects],
+  );
+
+  // Redirect away from CS Terminle if CS is not an enrolled subject
+  useEffect(() => {
+    if (summaryLoaded && tab === "terminle" && !hasCs) {
+      navigate("today");
+    }
+  }, [summaryLoaded, tab, hasCs, navigate]);
+
   // Load workspace data after login
   const refreshWorkspace = useCallback(async () => {
     if (!user) return;
     setLoadError(null);
-    const [sumRes, manRes, termRes, gameRes] = await Promise.allSettled([
+    const [sumRes, manRes] = await Promise.allSettled([
       getDrillSummary(),
       loadManifest(),
-      loadCsTerminle(),
-      getGameState(),
     ]);
 
     if (sumRes.status === "fulfilled") {
@@ -191,15 +201,6 @@ export function App() {
     } else {
       setLoadError(manRes.reason instanceof Error ? manRes.reason.message : "Failed to load manifest");
     }
-
-    if (termRes.status === "fulfilled") {
-      setPuzzles(termRes.value);
-    }
-
-    if (gameRes.status === "fulfilled") {
-      setTodayPlay(gameRes.value.todayPlay);
-      setGameStreak(gameRes.value.streak);
-    }
   }, [user]);
 
   useEffect(() => {
@@ -207,6 +208,32 @@ export function App() {
       refreshWorkspace();
     }
   }, [user, refreshWorkspace]);
+
+  // Only fetch CS Terminle puzzles & game state when CS is enrolled
+  useEffect(() => {
+    if (!user || !hasCs) {
+      setPuzzles([]);
+      setTodayPlays([]);
+      setGameStreak(0);
+      return;
+    }
+    let active = true;
+    Promise.allSettled([loadCsTerminle(), getGameState()]).then(
+      ([termRes, gameRes]) => {
+        if (!active) return;
+        if (termRes.status === "fulfilled") {
+          setPuzzles(termRes.value);
+        }
+        if (gameRes.status === "fulfilled") {
+          setTodayPlays(gameRes.value.todayPlays);
+          setGameStreak(gameRes.value.streak);
+        }
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [user, hasCs]);
 
   // Load question chunks whenever manifest or enrolled subjects change
   useEffect(() => {
@@ -250,6 +277,9 @@ export function App() {
     setSummary(EMPTY_SUMMARY);
     setSummaryLoaded(false);
     setQuestions([]);
+    setPuzzles([]);
+    setTodayPlays([]);
+    setGameStreak(0);
     setCustomDrill(null);
   };
 
@@ -378,13 +408,15 @@ export function App() {
               >
                 Topics
               </button>
-              <button
-                type="button"
-                className={`nav-tab ${tab === "terminle" ? "active" : ""}`}
-                onClick={() => navigate("terminle")}
-              >
-                CS Terminle
-              </button>
+              {hasCs && (
+                <button
+                  type="button"
+                  className={`nav-tab ${tab === "terminle" ? "active" : ""}`}
+                  onClick={() => navigate("terminle")}
+                >
+                  CS Terminle
+                </button>
+              )}
               <button
                 type="button"
                 className="nav-tab"
@@ -432,7 +464,7 @@ export function App() {
             summary={summary}
             dailyQueue={dailyQueue}
             puzzles={puzzles}
-            todayPlay={todayPlay}
+            todayPlays={todayPlays}
             gameStreak={gameStreak}
             questionsLoading={questionsLoading}
             onStartDailyDrill={() => {
@@ -479,20 +511,26 @@ export function App() {
             onOpenLearn={(subjectId, topicCode) =>
               setLearnTarget({ subjectId, topicCode })
             }
+            onEditScope={() => setSubjectsModalOpen(true)}
           />
         )}
 
-        {tab === "terminle" && (
+        {tab === "terminle" && hasCs && (
           <CsTerminleView
             puzzles={puzzles}
-            todayPlay={todayPlay}
+            todayPlays={todayPlays}
             streak={gameStreak}
             onPlaySaved={(play) => {
-              if (play.mode === "daily") setTodayPlay(play);
+              if (play.mode === "daily") {
+                setTodayPlays((prev) => [
+                  play,
+                  ...prev.filter((p) => p.puzzleId !== play.puzzleId),
+                ]);
+              }
               getGameState()
                 .then((gs) => {
                   setGameStreak(gs.streak);
-                  if (gs.todayPlay) setTodayPlay(gs.todayPlay);
+                  setTodayPlays(gs.todayPlays);
                 })
                 .catch(() => undefined);
             }}

@@ -8,10 +8,16 @@ import type {
 } from "../types.ts";
 import { buildDailyQueue, filterQuestions } from "../lib/drillPlanner.ts";
 import {
+  DAILY_PUZZLE_COUNT,
   evaluateTerminleGuess,
   getDailyPuzzleIndex,
+  getDailyPuzzleIndices,
+  isTerminleMatch,
   MAX_ATTEMPTS,
+  normalizeTerminleAnswer,
+  tokenizePythonLine,
 } from "../lib/terminle.ts";
+import { formatCaseStudyBlocks, getUnitInfo } from "../lib/format.ts";
 
 function makeQuestion(
   id: string,
@@ -251,8 +257,12 @@ describe("buildDailyQueue", () => {
 });
 
 describe("terminle helpers", () => {
+  it("uses Daviderbb 5-puzzle daily run and 3-try defaults", () => {
+    assert.equal(DAILY_PUZZLE_COUNT, 5);
+    assert.equal(MAX_ATTEMPTS, 3);
+  });
+
   it("evaluates exact match and trimmed whitespace properly", () => {
-    assert.equal(MAX_ATTEMPTS, 6);
     const res = evaluateTerminleGuess("  [2, 4]  ", "[2, 4]");
     assert.equal(res.isExactMatch, true);
     assert.deepEqual(res.tiles, [
@@ -263,6 +273,17 @@ describe("terminle helpers", () => {
       "exact",
       "exact",
     ]);
+  });
+
+  it("normalizes quotes, whitespace, and punctuation spacing for Daviderbb matching", () => {
+    assert.equal(normalizeTerminleAnswer("[15, 23]"), "[15,23]");
+    assert.equal(normalizeTerminleAnswer("  [ 15 ,   23 ]  "), "[15,23]");
+    assert.equal(isTerminleMatch("[15,23]", "[15, 23]"), true);
+    assert.equal(isTerminleMatch('"a"', "'a'"), true);
+    assert.equal(isTerminleMatch("“hi”", "'hi'"), true);
+    assert.equal(isTerminleMatch("{'x': 1, 'y': 2}", "{'x':1,'y':2}"), true);
+    assert.equal(isTerminleMatch("hello   world", "hello world"), true);
+    assert.equal(isTerminleMatch("10", "20"), false);
   });
 
   it("handles duplicate characters accurately using two-pass Wordle logic", () => {
@@ -280,11 +301,80 @@ describe("terminle helpers", () => {
     assert.deepEqual(dup3.tiles, ["present", "exact", "present", "absent"]);
   });
 
-  it("computes deterministic daily puzzle index from UTC date", () => {
+  it("computes deterministic daily puzzle index and 5 distinct daily indices from UTC date", () => {
     const idxA = getDailyPuzzleIndex(25, "2026-12-16");
     const idxB = getDailyPuzzleIndex(25, "2026-12-16");
     assert.equal(idxA, idxB);
     assert.ok(idxA >= 0 && idxA < 25);
     assert.equal(getDailyPuzzleIndex(0, "2026-12-16"), 0);
+
+    const indicesA = getDailyPuzzleIndices(36, "2026-12-17");
+    const indicesB = getDailyPuzzleIndices(36, "2026-12-17");
+    assert.deepEqual(indicesA, indicesB);
+    assert.equal(indicesA.length, 5);
+    assert.equal(new Set(indicesA).size, 5);
+    assert.ok(indicesA.every((i) => i >= 0 && i < 36));
+    assert.equal(getDailyPuzzleIndices(3, "2026-12-17").length, 3);
+    assert.deepEqual(getDailyPuzzleIndices(0, "2026-12-17"), []);
+  });
+
+  it("tokenizes Python lines with keywords, builtins, strings, numbers, calls, and comments", () => {
+    const tokens = tokenizePythonLine('def calc(n): return len("hi") + 42 # ok');
+    assert.ok(tokens.some((t) => t.kind === "keyword" && t.text === "def"));
+    assert.ok(tokens.some((t) => t.kind === "function" && t.text === "calc"));
+    assert.ok(tokens.some((t) => t.kind === "keyword" && t.text === "return"));
+    assert.ok(tokens.some((t) => t.kind === "builtin" && t.text === "len"));
+    assert.ok(tokens.some((t) => t.kind === "string" && t.text === '"hi"'));
+    assert.ok(tokens.some((t) => t.kind === "number" && t.text === "42"));
+    assert.ok(tokens.some((t) => t.kind === "comment" && t.text === "# ok"));
+  });
+});
+
+describe("unit & case study formatters", () => {
+  it("resolves getUnitInfo cleanly across all IB topic code formats", () => {
+    assert.deepEqual(getUnitInfo("SL 2.11"), { unitKey: "2", unitLabel: "Unit 2" });
+    assert.deepEqual(getUnitInfo("AHL 1.10"), { unitKey: "1", unitLabel: "Unit 1" });
+    assert.deepEqual(getUnitInfo("SL 1"), { unitKey: "1", unitLabel: "Unit 1" });
+    assert.deepEqual(getUnitInfo("A1.2"), { unitKey: "A1", unitLabel: "A1" });
+    assert.deepEqual(getUnitInfo("2.1"), { unitKey: "2", unitLabel: "Unit 2" });
+    assert.deepEqual(getUnitInfo("A.3"), { unitKey: "A", unitLabel: "A" });
+    assert.deepEqual(getUnitInfo("R2.2"), { unitKey: "R2", unitLabel: "R2" });
+    assert.deepEqual(getUnitInfo("g11.C1.2"), { unitKey: "g11.C1", unitLabel: "g11.C1" });
+    assert.deepEqual(getUnitInfo("CORE-BIO"), { unitKey: "CORE", unitLabel: "CORE" });
+    assert.deepEqual(getUnitInfo("OPT-ABNORMAL"), { unitKey: "OPT", unitLabel: "OPT" });
+  });
+
+  it("structures zero-newline case studies, headings, and numbered texts into blocks", () => {
+    const raw =
+      "[Case Study] ## Background Text A: Global Motors Ltd. manufactures electric scooters in Berlin. Sales increased by 18% in 2025 after launching two commuter models. However, battery supply costs rose sharply in Q3. Management is now considering vertical integration to stabilize margins. 1. Define vertical integration. 2. Evaluate the proposed strategy.";
+    const blocks = formatCaseStudyBlocks(raw);
+
+    assert.equal(blocks[0]?.kind, "heading");
+    assert.equal(blocks[0]?.text, "Case Study");
+    assert.ok(blocks.some((b) => b.kind === "heading" && b.text === "Background"));
+    assert.ok(blocks.some((b) => b.kind === "heading" && b.text === "Text A"));
+    assert.ok(
+      blocks.some(
+        (b) => b.kind === "list_item" && b.text.startsWith("1. Define"),
+      ),
+    );
+    assert.ok(
+      blocks.some(
+        (b) => b.kind === "list_item" && b.text.startsWith("2. Evaluate"),
+      ),
+    );
+
+    // Long prose without newlines (> 420 chars) splits into multiple readable paragraphs
+    const longProse =
+      "Sentence one introduces the firm and its core market position in Europe. " +
+      "Sentence two explains that revenue grew steadily over three consecutive quarters. " +
+      "Sentence three notes that operating expenses increased due to energy prices. " +
+      "Sentence four describes the CFO proposing a debt restructuring plan in June. " +
+      "Sentence five highlights employee concerns regarding shift scheduling changes. " +
+      "Sentence six concludes with the board scheduling an extraordinary general meeting.";
+    assert.ok(longProse.length > 420);
+    const proseBlocks = formatCaseStudyBlocks(longProse);
+    assert.ok(proseBlocks.length >= 2);
+    assert.ok(proseBlocks.every((b) => b.kind === "paragraph"));
   });
 });
