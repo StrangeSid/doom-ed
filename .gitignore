@@ -10,3 +10,4 @@ dist/
 public/data/subjects/
 public/data/manifest.json
 public/data/resources.json
+prompts/
