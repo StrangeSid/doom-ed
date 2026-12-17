@@ -3,26 +3,26 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>doom-ed — 5 UI/UX Architecture Drafts</title>
+<title>doom-ed — 5 Calm UI/UX Architecture Drafts</title>
 <script>
 (function () {
   try {
     var saved = localStorage.getItem('doom-drafts-hub-theme');
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    document.documentElement.dataset.theme = saved || (dark ? 'dark' : 'light');
+    document.documentElement.dataset.theme = (saved === 'dark' || saved === 'light') ? saved : (dark ? 'dark' : 'light');
   } catch (e) {}
 })();
 </script>
 <style>
   :root {
     color-scheme: light;
-    --bg: #f6f6f8;
+    --bg: #fafafa;
     --surface: #ffffff;
-    --surface-2: #eeeef2;
-    --ink: #18181c;
-    --muted: #55555f;
-    --border: #dfdfe6;
-    --border-strong: #c4c4cf;
+    --surface-2: #f4f4f5;
+    --ink: #18181b;
+    --muted: #52525b;
+    --border: #e4e4e7;
+    --border-strong: #d4d4d8;
     --accent: #2563eb;
     --accent-soft: #eff6ff;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -32,11 +32,11 @@
     color-scheme: dark;
     --bg: #111215;
     --surface: #181a1f;
-    --surface-2: #21242b;
-    --ink: #f3f4f6;
+    --surface-2: #20232a;
+    --ink: #f4f4f5;
     --muted: #a1a1aa;
-    --border: #2a2d36;
-    --border-strong: #3c404d;
+    --border: #272a33;
+    --border-strong: #3a3e4b;
     --accent: #60a5fa;
     --accent-soft: rgba(96, 165, 250, 0.14);
   }
@@ -61,8 +61,8 @@
     }
   }
 
-  .wrap { max-width: 1180px; margin: 0 auto; padding: 28px 20px 72px; }
-  @media (max-width: 600px) { .wrap { padding: 18px 14px 56px; } }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 36px 20px 72px; }
+  @media (max-width: 600px) { .wrap { padding: 20px 14px 56px; } }
 
   .top-header {
     display: flex;
@@ -70,26 +70,26 @@
     align-items: flex-start;
     justify-content: space-between;
     gap: 16px;
-    padding-bottom: 22px;
+    padding-bottom: 24px;
     border-bottom: 1px solid var(--border);
   }
   .eyebrow {
     font-family: var(--mono);
     font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
     text-transform: uppercase;
     color: var(--muted);
     margin-bottom: 6px;
   }
   h1 {
     margin: 0;
-    font-size: clamp(24px, 3.6vw, 38px);
-    font-weight: 750;
+    font-size: clamp(24px, 3.2vw, 34px);
+    font-weight: 700;
     letter-spacing: -0.028em;
-    line-height: 1.12;
+    line-height: 1.15;
   }
-  .lede { margin: 8px 0 0; color: var(--muted); max-width: 62ch; }
+  .lede { margin: 8px 0 0; color: var(--muted); max-width: 60ch; font-weight: 400; }
   .theme-btn {
     min-height: 44px;
     min-width: 44px;
@@ -106,31 +106,11 @@
   }
   .theme-btn:hover { border-color: var(--ink); }
 
-  .spec-bar {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-    gap: 12px;
-    margin: 20px 0 26px;
-    padding: 14px 16px;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 12px;
-  }
-  .spec-item { font-size: 13px; color: var(--muted); }
-  .spec-item strong {
-    display: block;
-    color: var(--ink);
-    font-family: var(--mono);
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    margin-bottom: 2px;
-  }
-
   .grid {
+    margin-top: 32px;
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
-    gap: 18px;
+    gap: 20px;
   }
   @media (max-width: 380px) { .grid { grid-template-columns: 1fr; } }
 
@@ -141,77 +121,79 @@
     border: 1px solid var(--border);
     border-radius: 14px;
     overflow: hidden;
-    transition: transform 0.16s ease, border-color 0.16s ease;
+    transition: transform 0.14s ease, border-color 0.14s ease;
   }
   .card:hover { transform: translateY(-2px); border-color: var(--accent); }
 
-  /* Live UI Architecture Mini Previews */
+  /* Mini Architecture Previews */
   .preview {
-    height: 174px;
-    padding: 14px;
+    height: 168px;
+    padding: 16px;
     border-bottom: 1px solid var(--border);
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
+    justify-content: center;
     overflow: hidden;
   }
-  /* Draft 1: Astryx Stone AppShell */
-  .p-1 { background: #f8f8fa; color: #25252a; display: grid; grid-template-columns: 74px 1fr; gap: 10px; padding: 12px; }
-  .p-1-sb { background: #ffffff; border: 1px solid #e2e2e8; border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
-  .p-1-nav { height: 8px; border-radius: 4px; background: #e2e2e8; }
-  .p-1-nav.on { background: #2563eb; }
-  .p-1-main { display: flex; flex-direction: column; gap: 8px; }
-  .p-1-top { height: 22px; background: #ffffff; border: 1px solid #e2e2e8; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px; font-size: 10px; font-weight: 700; }
-  .p-1-cards { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; flex: 1; }
-  .p-1-card { background: #ffffff; border: 1px solid #e2e2e8; border-radius: 7px; padding: 7px; font-size: 10px; }
 
-  /* Draft 2: RevisionHub Finding Strip */
-  .p-2 { background: #fafafa; color: #18181b; }
-  .p-2-strip { background: #f3f4f6; border: 1px solid #e5e7eb; border-radius: 7px; padding: 6px; display: flex; gap: 5px; align-items: center; }
-  .p-2-chip { background: #ffffff; border: 1px solid #d1d5db; border-radius: 5px; padding: 2px 7px; font-size: 10px; font-weight: 600; }
-  .p-2-chip.teal { background: #0f766e; color: #ffffff; border-color: #0f766e; }
-  .p-2-tbl { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; padding: 8px; margin-top: 8px; flex: 1; display: flex; flex-direction: column; justify-content: space-around; font-size: 10.5px; }
-  .p-2-row { display: flex; justify-content: space-between; border-bottom: 1px solid #f3f4f6; padding-bottom: 4px; }
-  .p-2-row:last-child { border-bottom: 0; padding-bottom: 0; }
+  /* 1. Things 3 Calm List */
+  .p-1 { background: #fdfdfd; color: #111827; gap: 8px; }
+  .p-1-head { display: flex; justify-content: space-between; align-items: center; }
+  .p-1-btn { background: #2563eb; color: #fff; font-size: 10px; font-weight: 600; padding: 3px 9px; border-radius: 6px; }
+  .p-1-list { border-top: 1px solid #e5e7eb; display: flex; flex-direction: column; }
+  .p-1-row { display: flex; align-items: center; gap: 7px; padding: 5px 0; border-bottom: 1px solid #e5e7eb; font-size: 10px; }
+  .p-1-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
 
-  /* Draft 3: RevisionDojo Mastery Hub */
-  .p-3 { background: #f6f8f4; color: #1c2118; }
-  .p-3-hero { background: #ffffff; border: 1px solid #dce3d5; border-radius: 10px; padding: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-  .p-3-ring { width: 44px; height: 44px; border-radius: 50%; border: 5px solid #dce3d5; border-top-color: #2e6f2b; border-right-color: #2e6f2b; display: grid; place-items: center; font-size: 10px; font-weight: 800; color: #2e6f2b; }
-  .p-3-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-top: 8px; }
-  .p-3-day { height: 20px; border-radius: 5px; background: #e7f4e4; border: 1px solid #2e6f2b; }
-  .p-3-day.off { background: #ffffff; border-color: #dce3d5; }
+  /* 2. Geist / Linear Minimal */
+  .p-2 { background: #ffffff; color: #171717; gap: 10px; }
+  .p-2-top { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eaeaea; padding-bottom: 7px; }
+  .p-2-cta { background: #171717; color: #ffffff; font-size: 10px; font-weight: 500; padding: 3px 9px; border-radius: 5px; }
+  .p-2-rows { display: flex; flex-direction: column; }
+  .p-2-row { display: flex; justify-content: space-between; font-size: 10px; padding: 4px 2px; border-bottom: 1px solid #eaeaea; }
+  .p-2-row:last-child { border-bottom: 0; }
 
-  /* Draft 4: Split Studio */
-  .p-4 { background: #f3f1eb; color: #1e242b; }
-  .p-4-bar { background: #1e242b; color: #eef1f5; border-radius: 6px; padding: 5px 8px; font-size: 10px; font-weight: 700; display: flex; justify-content: space-between; }
-  .p-4-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; margin-top: 8px; }
-  .p-4-pane { background: #fffdfa; border: 1px solid #ddd8cc; border-radius: 7px; padding: 8px; font-size: 10px; }
+  /* 3. Brilliant Centerpiece */
+  .p-3 { background: #f8faf8; color: #18201c; gap: 10px; }
+  .p-3-card { background: #ffffff; border: 1px solid #e2e8e4; border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; }
+  .p-3-dots { display: flex; gap: 5px; }
+  .p-3-dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #cbd5cf; }
+  .p-3-dot.on { background: #0f766e; border-color: #0f766e; }
+  .p-3-cta { align-self: flex-start; background: #0f766e; color: #fff; font-size: 10px; font-weight: 600; padding: 4px 10px; border-radius: 7px; }
+  .p-3-chips { display: flex; gap: 4px; }
+  .p-3-chip { background: #fff; border: 1px solid #e2e8e4; border-radius: 99px; font-size: 9px; padding: 1px 7px; color: #5a6860; }
 
-  /* Draft 5: Midnight Cockpit */
-  .p-5 { background: #0d1117; color: #e6edf3; font-family: var(--mono); }
-  .p-5-top { display: flex; justify-content: space-between; font-size: 10px; color: #7d8590; border-bottom: 1px solid #30363d; padding-bottom: 5px; }
-  .p-5-box { background: #161b22; border: 1px solid #30363d; border-radius: 7px; padding: 8px; margin-top: 8px; flex: 1; font-size: 10.5px; }
+  /* 4. Readwise Paper Studio */
+  .p-4 { background: #fcfaf5; color: #2e2117; gap: 8px; }
+  .p-4-bar { display: flex; justify-content: space-between; font-size: 10px; font-weight: 600; border-bottom: 1px solid #e6e0d2; padding-bottom: 6px; }
+  .p-4-split { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; flex: 1; }
+  .p-4-pane { background: #ffffff; border: 1px solid #e6e0d2; border-radius: 7px; padding: 8px; font-size: 10px; }
 
-  .card-body { padding: 16px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
+  /* 5. RevisionHub Clean */
+  .p-5 { background: #ffffff; color: #18181b; gap: 8px; }
+  .p-5-strip { background: #f4f4f5; border: 1px solid #e4e4e7; border-radius: 7px; padding: 5px 7px; display: flex; gap: 5px; font-size: 9.5px; }
+  .p-5-pill { background: #ffffff; border: 1px solid #d4d4d8; border-radius: 4px; padding: 1px 6px; }
+  .p-5-pill.on { background: #0f766e; color: #fff; border-color: #0f766e; }
+  .p-5-list { border: 1px solid #e4e4e7; border-radius: 7px; padding: 7px 9px; font-size: 10px; display: flex; flex-direction: column; gap: 4px; }
+
+  .card-body { padding: 18px; display: flex; flex-direction: column; gap: 10px; flex: 1; }
   .arch-tag {
     align-self: flex-start;
     font-family: var(--mono);
     font-size: 11px;
-    font-weight: 700;
+    font-weight: 600;
     padding: 3px 8px;
     border-radius: 6px;
     background: var(--accent-soft);
     color: var(--accent);
   }
   .card-title { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.015em; }
-  .card-desc { margin: 0; color: var(--muted); font-size: 13.5px; flex: 1; }
+  .card-desc { margin: 0; color: var(--muted); font-size: 13.5px; flex: 1; font-weight: 400; }
   .card-foot {
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding-top: 10px;
+    padding-top: 12px;
     border-top: 1px solid var(--border);
   }
   .open-btn {
@@ -221,7 +203,7 @@
     background: var(--ink);
     color: var(--bg);
     font-size: 13px;
-    font-weight: 650;
+    font-weight: 600;
     display: inline-flex;
     align-items: center;
     gap: 7px;
@@ -233,9 +215,9 @@
 <div class="wrap">
   <header class="top-header">
     <div>
-      <div class="eyebrow">doom-ed · IBDP Study Platform Prototypes</div>
-      <h1>5 Aesthetic &amp; UX Architecture Drafts</h1>
-      <p class="lede">Compare five standalone, offline-ready web apps sharing full IBDP workflows: Home Briefing, Interactive Drill with switchable stimuli &amp; markscheme, Topics In-Scope tree, and CS Terminle.</p>
+      <div class="eyebrow">doom-ed · Calm IBDP Study Prototypes</div>
+      <h1>5 Focused UI/UX Architecture Drafts</h1>
+      <p class="lede">Progressive-disclosure redesigns eliminating home-screen clutter: one primary action above the fold, generous whitespace, and full Drill, Topics, and CS Terminle workflows.</p>
     </div>
     <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle gallery theme">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
@@ -243,37 +225,29 @@
     </button>
   </header>
 
-  <section class="spec-bar" aria-label="Shared interactive capabilities">
-    <div class="spec-item"><strong>5 Enrolled HL Subjects</strong>Econ, Maths AA, BM, CS, Physics with live scope &amp; clarity sync</div>
-    <div class="spec-item"><strong>Drill &amp; Stimuli</strong>Econ P2 Text A, BM P1 Financials, Physics SVG vector diagram, R-key markscheme</div>
-    <div class="spec-item"><strong>CS Terminle Daily 5</strong>Syntax-highlighted Python, smart normalization, 3 tries &amp; hints</div>
-    <div class="spec-item"><strong>Web.dev Standards</strong>Semantic landmarks, fluid type, 44px touch targets, zero overflow</div>
-  </section>
-
   <main class="grid" aria-label="Draft comparison gallery">
     <!-- Draft 1 -->
     <article class="card">
       <div class="preview p-1" aria-hidden="true">
-        <div class="p-1-sb">
-          <div class="p-1-nav on"></div>
-          <div class="p-1-nav"></div>
-          <div class="p-1-nav"></div>
-          <div class="p-1-nav" style="margin-top:auto"></div>
-        </div>
-        <div class="p-1-main">
-          <div class="p-1-top"><span>Astryx Stone</span><span style="color:#2563eb">SK</span></div>
-          <div class="p-1-cards">
-            <div class="p-1-card"><strong>Scope 14/18</strong><div style="color:#5c5c66;margin-top:3px">Clarity 74%</div></div>
-            <div class="p-1-card"><strong>Queue (5)</strong><div style="color:#2563eb;margin-top:3px">Econ 2.2</div></div>
+        <div class="p-1-head">
+          <div>
+            <div style="font-size:13px;font-weight:700">Today</div>
+            <div style="font-size:9.5px;color:#6b7280">5 questions due in scope</div>
           </div>
+          <span class="p-1-btn">Start Drill</span>
+        </div>
+        <div class="p-1-list">
+          <div class="p-1-row"><span class="p-1-dot" style="background:#2563eb"></span><span style="flex:1;font-weight:500">Elasticity &amp; Tariff</span><span style="color:#6b7280">Econ 2.2</span></div>
+          <div class="p-1-row"><span class="p-1-dot" style="background:#0d9488"></span><span style="flex:1;font-weight:500">Liquidity &amp; Gearing</span><span style="color:#6b7280">BM 3.5</span></div>
+          <div class="p-1-row" style="border-bottom:0"><span class="p-1-dot" style="background:#d97706"></span><span style="flex:1;font-weight:500">Inclined Plane Work</span><span style="color:#6b7280">Phys A1.3</span></div>
         </div>
       </div>
       <div class="card-body">
-        <span class="arch-tag">Draft 1 · AppShell</span>
-        <h2 class="card-title">Astryx Stone · AppShell Workbench</h2>
-        <p class="card-desc">Left 236px collapsible AppShell sidebar + sticky 54px top bar with quick search, cobalt `#2563eb` accents, and crisp hairline stone cards.</p>
+        <span class="arch-tag">Draft 1 · Things 3</span>
+        <h2 class="card-title">Things 3 · Calm Daily List</h2>
+        <p class="card-desc">Centered 680px single-column Today canvas, borderless due checklist, collapsible CS Terminle row, and 720px progressive-reveal Drill with slide-over Resources.</p>
         <div class="card-foot">
-          <span style="font-size:12px;color:var(--muted)">Light &amp; Dark · Mobile Drawer</span>
+          <span style="font-size:12px;color:var(--muted)">#fdfdfd · #2563eb Blue</span>
           <a class="open-btn" href="./draft-1.html">
             <span>Open Draft 1</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
@@ -285,24 +259,24 @@
     <!-- Draft 2 -->
     <article class="card">
       <div class="preview p-2" aria-hidden="true">
-        <div class="p-2-strip">
-          <span class="p-2-chip teal">Econ HL</span>
-          <span class="p-2-chip">Units (14/18)</span>
-          <span class="p-2-chip">Weak</span>
-          <span class="p-2-chip" style="margin-left:auto">Search</span>
+        <div class="p-2-top">
+          <div>
+            <div style="font-size:12px;font-weight:600">5 queued · 14/18 scope</div>
+          </div>
+          <span class="p-2-cta">Begin Session</span>
         </div>
-        <div class="p-2-tbl">
-          <div class="p-2-row"><span><strong>2.2</strong> Elasticities</span><span style="color:#b91c1c;font-weight:700">48%</span></div>
-          <div class="p-2-row"><span><strong>3.5</strong> Liquidity Ratios</span><span style="color:#b45309;font-weight:700">52%</span></div>
-          <div class="p-2-row"><span><strong>A1.3</strong> Work &amp; Energy</span><span style="color:#0f766e;font-weight:700">Drill</span></div>
+        <div class="p-2-rows">
+          <div class="p-2-row"><span style="font-weight:500">Economics HL</span><span style="color:#666">4/5 scope · 66%</span></div>
+          <div class="p-2-row"><span style="font-weight:500">Maths AA HL</span><span style="color:#666">2/3 scope · 76%</span></div>
+          <div class="p-2-row"><span style="font-weight:500">Computer Science HL</span><span style="color:#0070f3">Drill →</span></div>
         </div>
       </div>
       <div class="card-body">
-        <span class="arch-tag">Draft 2 · Topical Finding Strip</span>
-        <h2 class="card-title">RevisionHub · Fast Topical Desk</h2>
-        <p class="card-desc">56px top navbar + RevisionHub Finding Strip with tri-state Units &amp; Subtopics popover, instant search, deep teal `#0f766e` accents, and dense tables.</p>
+        <span class="arch-tag">Draft 2 · Geist / Linear</span>
+        <h2 class="card-title">Vercel Geist / Linear · Minimal</h2>
+        <p class="card-desc">Slim 52px navbar with ⌘K palette, 820px action strip, borderless 5-subject Linear list without loud bars, and collapsible due retests disclosure.</p>
         <div class="card-foot">
-          <span style="font-size:12px;color:var(--muted)">Tri-state Popover · Tables</span>
+          <span style="font-size:12px;color:var(--muted)">#ffffff / #0a0a0a · ⌘K</span>
           <a class="open-btn" href="./draft-2.html">
             <span>Open Draft 2</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
@@ -314,25 +288,24 @@
     <!-- Draft 3 -->
     <article class="card">
       <div class="preview p-3" aria-hidden="true">
-        <div class="p-3-hero">
-          <div>
-            <div style="font-size:12px;font-weight:700">Mastery Briefing</div>
-            <div style="font-size:10px;color:#56614d">Jump back into 5 HL subjects</div>
+        <div class="p-3-card">
+          <div style="font-size:9.5px;color:#5a6860">Today's Mix · 5 questions (~12 min)</div>
+          <div style="font-size:12px;font-weight:700">Econ 2.2 · Elasticity &amp; Tariff</div>
+          <div class="p-3-dots">
+            <span class="p-3-dot on"></span><span class="p-3-dot"></span><span class="p-3-dot"></span><span class="p-3-dot"></span><span class="p-3-dot"></span>
           </div>
-          <div class="p-3-ring">74%</div>
+          <span class="p-3-cta">Start Today's Drill</span>
         </div>
-        <div class="p-3-week">
-          <div class="p-3-day"></div><div class="p-3-day"></div><div class="p-3-day"></div>
-          <div class="p-3-day"></div><div class="p-3-day"></div><div class="p-3-day"></div>
-          <div class="p-3-day off"></div>
+        <div class="p-3-chips">
+          <span class="p-3-chip">Econ</span><span class="p-3-chip">Maths AA</span><span class="p-3-chip">BM</span><span class="p-3-chip">CS</span><span class="p-3-chip">Physics</span>
         </div>
       </div>
       <div class="card-body">
-        <span class="arch-tag">Draft 3 · Mastery Hub</span>
-        <h2 class="card-title">RevisionDojo · Engaging Mastery Hub</h2>
-        <p class="card-desc">Matcha sage palette (`#f6f8f4`, `#2e6f2b`, `#b45309`), SVG readiness ring, 7-day consistency tracker, and 4-step guided drill stepper.</p>
+        <span class="arch-tag">Draft 3 · Brilliant + Mochi</span>
+        <h2 class="card-title">Brilliant · Focused Centerpiece</h2>
+        <p class="card-desc">760px calm off-white canvas with 1 Today's Mix centerpiece card, ○○○○○ progress dots, 5 subject chips, quiet CS Terminle row, and 3-step Mochi drill.</p>
         <div class="card-foot">
-          <span style="font-size:12px;color:var(--muted)">Readiness Ring · Stepper</span>
+          <span style="font-size:12px;color:var(--muted)">#f8faf8 · #0f766e Teal</span>
           <a class="open-btn" href="./draft-3.html">
             <span>Open Draft 3</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
@@ -344,18 +317,18 @@
     <!-- Draft 4 -->
     <article class="card">
       <div class="preview p-4" aria-hidden="true">
-        <div class="p-4-bar"><span>Focus Studio</span><span style="color:#fbbf24">Amber</span></div>
+        <div class="p-4-bar"><span>Readwise Paper Studio</span><span style="color:#b45309">Amber</span></div>
         <div class="p-4-split">
-          <div class="p-4-pane"><strong>Stimulus</strong><div style="color:#737b86;margin-top:4px">Case extract &amp; data</div></div>
-          <div class="p-4-pane"><strong>Response</strong><div style="color:#b45309;margin-top:4px">Markscheme split</div></div>
+          <div class="p-4-pane"><strong>Stimulus</strong><div style="color:#6b5c4e;margin-top:4px">Case extract &amp; data</div></div>
+          <div class="p-4-pane"><strong>Markscheme</strong><div style="color:#b45309;margin-top:4px">Split reading pane</div></div>
         </div>
       </div>
       <div class="card-body">
-        <span class="arch-tag">Draft 4 · Split Studio</span>
-        <h2 class="card-title">Focus Studio · Warm Paper Split</h2>
-        <p class="card-desc">Slate studio header paired with warm stone paper surfaces, amber focus accents, and side-by-side stimulus/response panes.</p>
+        <span class="arch-tag">Draft 4 · Paper Studio</span>
+        <h2 class="card-title">Readwise Paper Studio</h2>
+        <p class="card-desc">Warm paper surfaces with calm editorial typography, focused daily prompt, and side-by-side stimulus and response workspace.</p>
         <div class="card-foot">
-          <span style="font-size:12px;color:var(--muted)">Slate + Warm Paper</span>
+          <span style="font-size:12px;color:var(--muted)">Warm Paper · Split Pane</span>
           <a class="open-btn" href="./draft-4.html">
             <span>Open Draft 4</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>
@@ -367,19 +340,23 @@
     <!-- Draft 5 -->
     <article class="card">
       <div class="preview p-5" aria-hidden="true">
-        <div class="p-5-top"><span>MIDNIGHT LAB</span><span style="color:#3fb950">READY</span></div>
-        <div class="p-5-box">
-          <div style="color:#58a6ff">$ queue --subject=cs_hl</div>
-          <div style="color:#a5b1be;margin-top:4px">5 snippets · 3 tries · R reveal</div>
-          <div style="color:#3fb950;margin-top:6px">[OK] 74% syllabus scope</div>
+        <div class="p-5-strip">
+          <span class="p-5-pill on">All Scope</span>
+          <span class="p-5-pill">Due</span>
+          <span class="p-5-pill">Weak</span>
+        </div>
+        <div class="p-5-list">
+          <div style="display:flex;justify-content:space-between"><strong>2.2 Elasticities</strong><span style="color:#0f766e">Drill →</span></div>
+          <div style="display:flex;justify-content:space-between"><strong>3.5 Liquidity Ratios</strong><span style="color:#52525b">52%</span></div>
+          <div style="display:flex;justify-content:space-between"><strong>B2.1 BST Height</strong><span style="color:#52525b">54%</span></div>
         </div>
       </div>
       <div class="card-body">
-        <span class="arch-tag">Draft 5 · Midnight Cockpit</span>
-        <h2 class="card-title">Midnight Lab · Dark Cockpit</h2>
-        <p class="card-desc">Dark-first monospace command bar aesthetic (`#0d1117`), cyan &amp; mint terminal telemetry, and keyboard-centric navigation.</p>
+        <span class="arch-tag">Draft 5 · RevisionHub Clean</span>
+        <h2 class="card-title">RevisionHub Clean</h2>
+        <p class="card-desc">Clean topical study desk with streamlined filter controls, quiet queue rows, and fast keyboard-driven drill &amp; CS Terminle flow.</p>
         <div class="card-foot">
-          <span style="font-size:12px;color:var(--muted)">Dark-first · Monospace</span>
+          <span style="font-size:12px;color:var(--muted)">Topical Desk · Clean</span>
           <a class="open-btn" href="./draft-5.html">
             <span>Open Draft 5</span>
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg>

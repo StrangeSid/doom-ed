@@ -3,1010 +3,921 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Astryx Stone · AppShell Workbench — doom-ed Draft 1</title>
+<title>Things 3 · Calm Daily List — doom-ed</title>
 <script>
 (function () {
   try {
     var saved = localStorage.getItem('doom-draft1-theme');
     var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-    document.documentElement.dataset.theme = saved || (dark ? 'dark' : 'light');
+    document.documentElement.dataset.theme = (saved === 'dark' || saved === 'light') ? saved : (dark ? 'dark' : 'light');
   } catch (e) {}
 })();
 </script>
 <style>
   :root {
     color-scheme: light;
-    --bg: #f8f8fa;
+    --bg: #fdfdfd;
     --surface: #ffffff;
-    --surface-2: #f1f1f5;
-    --border: #e2e2e8;
-    --border-strong: #c9c9d4;
-    --ink: #25252a;
-    --muted: #5c5c66;
+    --hover: #f6f7f9;
+    --border: #e5e7eb;
+    --border-strong: #d1d5db;
+    --ink: #111827;
+    --muted: #6b7280;
     --accent: #2563eb;
+    --accent-hover: #1d4ed8;
     --accent-soft: #eff6ff;
-    --accent-border: #bfdbfe;
     --accent-ink: #ffffff;
     --good: #15803d;
-    --good-soft: #dcfce7;
+    --good-soft: #ecfdf5;
     --warn: #b45309;
-    --warn-soft: #fef3c7;
+    --warn-soft: #fffbeb;
     --bad: #b91c1c;
-    --bad-soft: #fee2e2;
-    --sidebar-w: 236px;
-    --topbar-h: 54px;
-    --radius: 10px;
+    --bad-soft: #fef2f2;
+    --code-bg: #f6f7f9;
+    --tok-kw: #2563eb;
+    --tok-str: #15803d;
+    --tok-num: #b45309;
+    --tok-fn: #7c3aed;
     --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+    --shadow-drawer: -12px 0 32px rgba(17, 24, 39, 0.12);
   }
+
   [data-theme="dark"] {
     color-scheme: dark;
-    --bg: #141418;
-    --surface: #1c1c22;
-    --surface-2: #24242c;
-    --border: #2d2d36;
-    --border-strong: #3f3f4c;
-    --ink: #f2f2f6;
-    --muted: #a1a1aa;
+    --bg: #141518;
+    --surface: #181a1f;
+    --hover: #1c1e22;
+    --border: #2b2e35;
+    --border-strong: #3b3f4a;
+    --ink: #f3f4f6;
+    --muted: #9ca3af;
     --accent: #60a5fa;
+    --accent-hover: #93c5fd;
     --accent-soft: rgba(96, 165, 250, 0.14);
-    --accent-border: rgba(96, 165, 250, 0.35);
     --accent-ink: #0b1120;
     --good: #4ade80;
-    --good-soft: rgba(74, 222, 128, 0.14);
+    --good-soft: rgba(74, 222, 128, 0.12);
     --warn: #fbbf24;
-    --warn-soft: rgba(251, 191, 36, 0.14);
+    --warn-soft: rgba(251, 191, 36, 0.12);
     --bad: #f87171;
-    --bad-soft: rgba(248, 113, 113, 0.14);
+    --bad-soft: rgba(248, 113, 113, 0.12);
+    --code-bg: #1c1e22;
+    --tok-kw: #93c5fd;
+    --tok-str: #4ade80;
+    --tok-num: #fbbf24;
+    --tok-fn: #c4b5fd;
+    --shadow-drawer: -12px 0 36px rgba(0, 0, 0, 0.55);
   }
+
   *, *::before, *::after { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; max-width: 100%; overflow-x: clip; }
   body {
     background: var(--bg);
     color: var(--ink);
     font-family: var(--sans);
-    font-size: clamp(14px, 0.92rem + 0.1vw, 15px);
-    line-height: 1.55;
+    font-size: clamp(14.5px, 0.94rem + 0.12vw, 15.5px);
+    line-height: 1.6;
     font-variant-numeric: tabular-nums;
     -webkit-font-smoothing: antialiased;
   }
+
   a { color: inherit; text-decoration: none; }
-  button, input, select, textarea { font: inherit; color: inherit; }
-  button { background: none; border: 0; cursor: pointer; }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  input, select, textarea { font: inherit; color: inherit; }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+
   .sr-only {
     position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
     overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
   }
+
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after {
       animation-duration: 0.001ms !important;
       animation-iteration-count: 1 !important;
       transition-duration: 0.001ms !important;
-      scroll-behavior: auto !important;
     }
   }
 
-  /* AppShell layout */
-  .shell { display: flex; min-height: 100vh; width: 100%; }
-  .sidebar {
-    width: var(--sidebar-w);
-    flex-shrink: 0;
-    background: var(--surface);
-    border-right: 1px solid var(--border);
-    display: flex;
-    flex-direction: column;
+  .ico { width: 16px; height: 16px; flex-shrink: 0; display: inline-block; }
+
+  /* Header */
+  .site-header {
     position: sticky;
     top: 0;
-    height: 100vh;
-    z-index: 50;
+    z-index: 30;
+    background: color-mix(in srgb, var(--bg) 92%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
   }
-  .sb-head {
-    height: var(--topbar-h);
-    padding: 0 14px;
+  .header-inner {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 6px 20px;
+    min-height: 54px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    border-bottom: 1px solid var(--border);
+    gap: 12px;
+    flex-wrap: wrap;
   }
-  .brand {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 700;
-    font-size: 14px;
-    letter-spacing: -0.01em;
-  }
-  .brand-badge {
-    width: 24px; height: 24px; border-radius: 6px;
-    background: var(--accent); color: var(--accent-ink);
-    display: grid; place-items: center;
-    font-family: var(--mono); font-size: 11px; font-weight: 800;
-  }
-  .sb-body {
-    flex: 1;
-    overflow-y: auto;
-    padding: 12px 10px 18px;
-    display: flex;
-    flex-direction: column;
-    gap: 16px;
-  }
-  .back-all {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    min-height: 44px;
-    padding: 8px 10px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--muted);
-    background: var(--surface-2);
-    transition: border-color 0.14s ease, color 0.14s ease;
-  }
-  .back-all:hover { color: var(--ink); border-color: var(--border-strong); }
-  .sb-label {
-    font-family: var(--mono);
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-    padding: 0 8px 4px;
-  }
-  .nav-list { display: flex; flex-direction: column; gap: 3px; }
-  .nav-btn {
-    width: 100%;
-    min-height: 44px;
-    padding: 8px 10px;
-    border-radius: 8px;
+  .header-left {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 13.5px;
-    font-weight: 550;
-    color: var(--muted);
-    text-align: left;
-    transition: background 0.12s ease, color 0.12s ease;
+    min-width: 0;
   }
-  .nav-btn:hover { background: var(--surface-2); color: var(--ink); }
-  .nav-btn[aria-current="page"] {
-    background: var(--accent-soft);
-    color: var(--accent);
-    font-weight: 650;
-  }
-  .nav-count {
-    margin-left: auto;
-    font-family: var(--mono);
-    font-size: 11px;
-    padding: 1px 6px;
-    border-radius: 99px;
-    background: var(--surface-2);
-    color: var(--muted);
-    border: 1px solid var(--border);
-  }
-  .nav-btn[aria-current="page"] .nav-count {
-    background: var(--surface);
-    color: var(--accent);
-    border-color: var(--accent-border);
-  }
-  .sb-subjects { display: flex; flex-direction: column; gap: 2px; }
-  .sb-subj-btn {
-    width: 100%;
-    min-height: 40px;
-    padding: 6px 10px;
-    border-radius: 7px;
-    display: flex;
+  .back-link {
+    display: inline-flex;
     align-items: center;
-    gap: 8px;
-    font-size: 12.5px;
-    color: var(--muted);
-    text-align: left;
-  }
-  .sb-subj-btn:hover { background: var(--surface-2); color: var(--ink); }
-  .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
-  .sb-foot {
-    margin-top: auto;
-    padding: 12px;
-    border-top: 1px solid var(--border);
-    background: var(--surface-2);
-    font-size: 12px;
-  }
-  .sb-foot-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
-  .sb-close { display: none; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; border-radius: 8px; }
-
-  .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  .topbar {
-    position: sticky;
-    top: 0;
-    z-index: 40;
-    height: var(--topbar-h);
-    background: color-mix(in srgb, var(--surface) 92%, transparent);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--border);
-    padding: 0 20px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  .menu-btn {
-    display: none;
-    min-width: 44px;
+    gap: 6px;
     min-height: 44px;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--border);
+    padding: 0 10px;
     border-radius: 8px;
-    background: var(--surface);
-  }
-  .crumb { font-size: 13.5px; font-weight: 600; display: flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .crumb span { color: var(--muted); font-weight: 400; }
-  .search-wrap {
-    flex: 1;
-    max-width: 340px;
-    margin-left: auto;
-    position: relative;
-  }
-  .search-wrap svg {
-    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
-    color: var(--muted); pointer-events: none;
-  }
-  .search-input {
-    width: 100%;
-    min-height: 38px;
-    padding: 6px 12px 6px 34px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--surface-2);
     font-size: 13px;
+    color: var(--muted);
+    white-space: nowrap;
   }
-  .search-input:focus { background: var(--surface); border-color: var(--accent); outline: none; }
-  .icon-btn {
+  .back-link:hover { color: var(--ink); background: var(--hover); }
+  .sep-dot { color: var(--border-strong); user-select: none; }
+  .brand-name {
+    font-weight: 650;
+    font-size: 14px;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .main-nav {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex-wrap: wrap;
+  }
+  .nav-btn {
     min-height: 44px;
-    min-width: 44px;
     padding: 0 12px;
     border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--surface);
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+  .nav-btn:hover { color: var(--ink); background: var(--hover); }
+  .nav-btn[aria-current="page"] {
+    color: var(--accent);
+    font-weight: 600;
+    background: var(--accent-soft);
+  }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .quiet-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0 11px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    gap: 7px;
-    font-size: 12.5px;
-    font-weight: 600;
+    gap: 6px;
+    white-space: nowrap;
   }
-  .icon-btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
-  .avatar {
-    width: 34px; height: 34px; border-radius: 99px;
-    background: var(--accent-soft); color: var(--accent);
-    border: 1px solid var(--accent-border);
-    display: grid; place-items: center;
-    font-size: 12px; font-weight: 700; flex-shrink: 0;
-  }
-  .topbar-back { display: none; }
+  .quiet-btn:hover { color: var(--ink); background: var(--hover); }
 
-  .backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(10, 10, 14, 0.45);
-    z-index: 45;
-  }
-  .backdrop.open { display: block; }
-
-  @media (max-width: 840px) {
-    .sidebar {
-      position: fixed;
-      left: 0; top: 0; bottom: 0;
-      transform: translateX(-100%);
-      transition: transform 0.2s ease;
-    }
-    .sidebar.open { transform: translateX(0); }
-    .menu-btn, .sb-close, .topbar-back { display: inline-flex; }
-    .topbar { padding: 0 12px; gap: 8px; }
-    .search-wrap { display: none; }
-    .crumb span { display: none; }
+  @media (max-width: 680px) {
+    .header-inner { padding: 6px 14px; gap: 6px; }
+    .main-nav { order: 3; width: 100%; border-top: 1px solid var(--border); padding-top: 4px; }
+    .nav-btn { flex: 1; justify-content: center; padding: 0 8px; font-size: 13.5px; }
   }
 
-  /* Main content & shared primitives */
-  .content { max-width: 1120px; width: 100%; margin: 0 auto; padding: 24px 20px 64px; }
-  @media (max-width: 600px) { .content { padding: 16px 14px 56px; } }
+  /* Main Container */
+  .page-wrap {
+    padding: 40px 20px 80px;
+  }
+  @media (max-width: 600px) {
+    .page-wrap { padding: 28px 16px 64px; }
+  }
   .view { display: none; }
   .view.active { display: block; }
 
+  .col-680 { max-width: 680px; margin: 0 auto; }
+  .col-720 { max-width: 720px; margin: 0 auto; }
+
+  /* Typography & Shared Controls */
   h1 {
     margin: 0;
-    font-size: clamp(22px, 2.5vw, 30px);
+    font-size: clamp(26px, 3vw, 32px);
     font-weight: 700;
     letter-spacing: -0.025em;
     line-height: 1.2;
   }
   h2 {
     margin: 0;
-    font-size: clamp(16px, 1.5vw, 18px);
+    font-size: clamp(17px, 1.8vw, 20px);
     font-weight: 650;
     letter-spacing: -0.015em;
   }
-  h3 { margin: 0; font-size: 14.5px; font-weight: 650; }
-
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 16px;
+  .muted-line {
+    margin: 6px 0 0;
+    color: var(--muted);
+    font-weight: 400;
+    font-size: 15px;
   }
-  .btn {
+
+  .btn-primary {
     min-height: 44px;
-    padding: 8px 15px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    font-size: 13.5px;
+    padding: 10px 20px;
+    border-radius: 9px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    font-size: 14.5px;
     font-weight: 600;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    transition: border-color 0.12s ease, background 0.12s ease;
+    transition: background-color 0.14s ease, opacity 0.14s ease;
   }
-  .btn:hover { border-color: var(--border-strong); background: var(--surface-2); }
-  .btn-primary {
-    background: var(--accent);
-    color: var(--accent-ink);
-    border-color: var(--accent);
-  }
-  .btn-primary:hover { filter: brightness(0.95); background: var(--accent); border-color: var(--accent); }
-  .btn-sm { min-height: 38px; padding: 6px 11px; font-size: 12.5px; }
-  @media (max-width: 840px) {
-    .btn-sm { min-height: 44px; }
-  }
+  .btn-primary:hover { background: var(--accent-hover); }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
 
-  .badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    padding: 2px 8px;
-    border-radius: 99px;
-    font-size: 11.5px;
-    font-weight: 600;
-    border: 1px solid var(--border);
-    background: var(--surface-2);
-    color: var(--muted);
-    white-space: nowrap;
-  }
-  .badge-accent { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
-  .badge-good { background: var(--good-soft); color: var(--good); border-color: transparent; }
-  .badge-warn { background: var(--warn-soft); color: var(--warn); border-color: transparent; }
-  .badge-bad { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
-
-  .eyebrow {
-    font-family: var(--mono);
-    font-size: 11px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: var(--muted);
-  }
-  .muted { color: var(--muted); }
-  .mono { font-family: var(--mono); }
-
-  /* Home View */
-  .hero {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 18px;
-    padding: 20px;
-    margin-bottom: 20px;
-  }
-  .hero-copy { max-width: 60ch; }
-  .hero-copy p { margin: 6px 0 0; color: var(--muted); }
-  .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-
-  .kpi-row {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-    margin-bottom: 20px;
-  }
-  @media (max-width: 900px) { .kpi-row { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  @media (max-width: 460px) { .kpi-row { grid-template-columns: 1fr; } }
-  .kpi-val { font-size: clamp(22px, 2vw, 26px); font-weight: 700; margin-top: 4px; letter-spacing: -0.02em; }
-
-  .sec-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    margin: 22px 0 12px;
-  }
-  .subj-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-    gap: 12px;
-  }
-  .subj-card {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    cursor: pointer;
-    transition: border-color 0.14s ease;
-  }
-  .subj-card:hover { border-color: var(--accent); }
-  .bar-track {
-    height: 6px;
-    border-radius: 99px;
-    background: var(--surface-2);
-    overflow: hidden;
-  }
-  .bar-fill { height: 100%; border-radius: 99px; background: var(--accent); }
-
-  .home-cols {
-    display: grid;
-    grid-template-columns: 1.25fr 1fr;
-    gap: 16px;
-    margin-top: 20px;
-  }
-  @media (max-width: 940px) { .home-cols { grid-template-columns: 1fr; } }
-
-  .list-stack { display: flex; flex-direction: column; gap: 8px; }
-  .queue-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding: 10px 12px;
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface-2);
-    text-align: left;
+  .btn-secondary {
     min-height: 44px;
-    width: 100%;
-  }
-  .queue-row:hover { border-color: var(--accent); background: var(--surface); }
-
-  /* Drill View */
-  .drill-top {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-  .q-switcher { display: flex; flex-wrap: wrap; gap: 6px; }
-  .q-pill {
-    min-height: 40px;
-    padding: 6px 11px;
+    padding: 8px 14px;
     border-radius: 8px;
     border: 1px solid var(--border);
     background: var(--surface);
-    font-size: 12.5px;
-    font-weight: 600;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+  }
+  .btn-secondary:hover { background: var(--hover); border-color: var(--border-strong); }
+  .btn-secondary[aria-pressed="true"] {
+    border-color: var(--accent);
+    color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .pill-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 99px;
+    font-size: 12px;
+    font-weight: 500;
+    background: var(--hover);
     color: var(--muted);
+    white-space: nowrap;
+  }
+  .pill-tag.accent { background: var(--accent-soft); color: var(--accent); }
+  .pill-tag.good { background: var(--good-soft); color: var(--good); }
+  .pill-tag.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill-tag.bad { background: var(--bad-soft); color: var(--bad); }
+
+  /* HOME: Things 3 Calm Daily List */
+  .today-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 20px;
+  }
+  .section-gap { margin-top: 40px; }
+
+  .checklist {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--border);
+  }
+  .check-row {
+    width: 100%;
+    min-height: 54px;
+    padding: 12px 10px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+    border-radius: 4px;
+    transition: background-color 0.12s ease;
+  }
+  .check-row:hover { background: var(--hover); }
+  .check-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .check-dot.done {
+    background: transparent !important;
+    border: 2px solid var(--good);
+  }
+  .check-title {
+    flex: 1;
+    min-width: 0;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .check-row.is-done .check-title {
+    color: var(--muted);
+    text-decoration: line-through;
+  }
+  .check-meta {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  @media (max-width: 520px) {
+    .check-row { flex-wrap: wrap; gap: 6px 12px; padding: 12px 6px; }
+    .check-meta { padding-left: 21px; }
+  }
+
+  .quiet-disclosure {
+    margin-top: 40px;
+    border-top: 1px solid var(--border);
+    padding-top: 12px;
+  }
+  .quiet-disclosure summary {
+    min-height: 44px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    cursor: pointer;
+    list-style: none;
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .quiet-disclosure summary::-webkit-details-marker { display: none; }
+  .quiet-disclosure summary:hover { background: var(--hover); color: var(--ink); }
+  .disclosure-body {
+    padding: 12px 10px 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  /* DRILL: Spacious 720px Reading Card + Progressive Reveal */
+  .drill-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+  .q-pills {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .q-pill {
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--muted);
+    background: transparent;
+    border: 1px solid transparent;
     display: inline-flex;
     align-items: center;
     gap: 6px;
   }
-  @media (max-width: 840px) { .q-pill { min-height: 44px; } }
+  .q-pill:hover { background: var(--hover); color: var(--ink); }
   .q-pill[aria-pressed="true"] {
-    background: var(--accent-soft);
-    color: var(--accent);
-    border-color: var(--accent-border);
+    background: var(--surface);
+    border-color: var(--border);
+    color: var(--ink);
+    font-weight: 600;
   }
-  .drill-grid {
-    display: grid;
-    grid-template-columns: 1.05fr 1fr;
-    gap: 16px;
-    align-items: start;
-  }
-  @media (max-width: 980px) { .drill-grid { grid-template-columns: 1fr; } }
 
-  .stimulus-box { display: flex; flex-direction: column; gap: 12px; }
-  .stimulus-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
-  .para-num {
-    font-family: var(--mono); font-size: 11px; font-weight: 700;
-    color: var(--accent); margin-right: 6px;
-  }
-  .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--border); border-radius: 8px; }
-  table.data-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  .data-tbl th, .data-tbl td {
-    padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap;
-  }
-  .data-tbl th { background: var(--surface-2); font-weight: 650; color: var(--muted); font-size: 11.5px; }
-  .data-tbl tr:last-child td { border-bottom: 0; }
-
-  .diagram-box {
+  .drill-card {
+    background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 8px;
-    background: var(--surface-2);
-    padding: 12px;
-    overflow-x: auto;
+    border-radius: 14px;
+    padding: 28px;
   }
-  .diagram-box svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+  @media (max-width: 600px) { .drill-card { padding: 18px; } }
 
-  .part-block {
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    padding: 12px;
-    background: var(--surface-2);
+  .drill-meta-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-bottom: 10px;
+    font-size: 13px;
+    color: var(--muted);
   }
+  .stimulus-area {
+    margin-top: 22px;
+    padding: 18px;
+    background: var(--hover);
+    border-radius: 10px;
+    font-size: 14.5px;
+  }
+  .stimulus-title {
+    font-weight: 600;
+    font-size: 14px;
+    margin: 0 0 10px;
+    color: var(--ink);
+  }
+  .table-wrap { overflow-x: auto; max-width: 100%; margin-top: 12px; }
+  .data-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    background: var(--surface);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .data-tbl th, .data-tbl td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    white-space: nowrap;
+  }
+  .data-tbl th { font-weight: 600; color: var(--muted); font-size: 12px; }
+  .diagram-wrap {
+    margin-top: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 12px;
+    display: flex;
+    justify-content: center;
+  }
+  .diagram-wrap svg { max-width: 100%; height: auto; }
+
+  .parts-list { margin-top: 26px; display: flex; flex-direction: column; gap: 18px; }
   .part-label {
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    gap: 8px;
-    font-weight: 600;
-    font-size: 13.5px;
+    gap: 10px;
     margin-bottom: 8px;
+    font-size: 14.5px;
+    font-weight: 500;
   }
-  textarea.ans-box {
+  .ans-area {
     width: 100%;
-    min-height: 74px;
-    padding: 9px 11px;
-    border-radius: 7px;
+    min-height: 78px;
+    padding: 10px 12px;
+    border-radius: 8px;
     border: 1px solid var(--border);
-    background: var(--surface);
+    background: var(--bg);
     resize: vertical;
-    font-size: 13.5px;
+    font-size: 14px;
     line-height: 1.5;
   }
-  textarea.ans-box:focus { border-color: var(--accent); outline: none; }
+  .ans-area:focus { border-color: var(--accent); outline: none; background: var(--surface); }
 
-  .pad-tools { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 6px; }
-  .sym-btn {
-    min-width: 36px; min-height: 36px; padding: 2px 8px;
-    border: 1px solid var(--border); border-radius: 6px;
-    background: var(--surface); font-family: var(--mono); font-size: 13px;
+  .reveal-row {
+    margin-top: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
   }
-  @media (max-width: 840px) { .sym-btn { min-width: 44px; min-height: 44px; } }
-  .sym-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .kbd-hint {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.2);
+  }
 
-  .ms-box {
-    margin-top: 12px;
-    border: 1px solid var(--accent-border);
-    border-radius: 8px;
-    background: var(--accent-soft);
-    padding: 14px;
+  .reveal-section {
+    margin-top: 26px;
+    padding-top: 22px;
+    border-top: 1px solid var(--border);
   }
-  .classify-grid {
-    display: grid;
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 6px;
+  .ms-list {
+    margin: 10px 0 0;
+    padding-left: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    font-size: 14px;
+  }
+  .classify-strip {
+    margin-top: 22px;
+    padding-top: 18px;
+    border-top: 1px solid var(--border);
+  }
+  .classify-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
     margin-top: 10px;
   }
-  @media (max-width: 640px) { .classify-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-  .cls-btn {
+  .cls-pill {
     min-height: 44px;
-    padding: 6px 8px;
+    padding: 0 14px;
     border-radius: 8px;
     border: 1px solid var(--border);
     background: var(--surface);
-    font-size: 12px;
-    font-weight: 600;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
-    text-align: center;
-  }
-  .cls-btn:hover { border-color: var(--accent); }
-  .cls-btn[aria-pressed="true"] {
-    border-color: var(--accent);
-    background: var(--accent-soft);
-    color: var(--accent);
-  }
-  .cls-btn small { font-family: var(--mono); font-size: 11px; color: var(--muted); }
-
-  .subtabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    border-bottom: 1px solid var(--border);
-    padding-bottom: 8px;
-    margin-bottom: 12px;
-  }
-  .subtab {
-    min-height: 40px;
-    padding: 6px 12px;
-    border-radius: 7px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--muted);
-  }
-  .subtab[aria-selected="true"] { background: var(--surface-2); color: var(--ink); }
-
-  /* Topics View */
-  .topics-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 16px;
-  }
-  .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-  .unit-card { margin-bottom: 12px; }
-  .unit-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    padding-bottom: 10px;
-    border-bottom: 1px solid var(--border);
-  }
-  .chk-label {
+    font-size: 13.5px;
+    font-weight: 500;
     display: inline-flex;
     align-items: center;
-    gap: 10px;
-    min-height: 44px;
-    cursor: pointer;
+    gap: 6px;
+  }
+  .cls-pill:hover { background: var(--hover); border-color: var(--border-strong); }
+  .cls-pill[aria-pressed="true"] {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
     font-weight: 600;
   }
-  .chk-label input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--accent); cursor: pointer; }
-  .subtopic-list { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
-  .subtopic-row {
+
+  /* Slide-over Resources Drawer */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(17, 24, 39, 0.36);
+    z-index: 60;
     display: flex;
-    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .drawer-backdrop[hidden] { display: none; }
+  .drawer-panel {
+    width: min(420px, 100vw);
+    height: 100%;
+    background: var(--surface);
+    border-left: 1px solid var(--border);
+    box-shadow: var(--shadow-drawer);
+    padding: 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .drawer-head {
+    display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
   }
-  .meter-inline { display: flex; align-items: center; gap: 8px; min-width: 150px; }
-  .meter-inline .bar-track { flex: 1; min-width: 72px; }
+  .res-block h3 {
+    margin: 0 0 4px;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-family: var(--mono);
+  }
+  .res-block p { margin: 0; font-size: 14px; }
 
-  /* CS Terminle View */
-  .terminle-wrap { max-width: 760px; margin: 0 auto; }
-  .pips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
-  .pip {
+  /* TOPICS */
+  .topics-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px;
+    flex-wrap: wrap;
+    margin-bottom: 24px;
+  }
+  .topics-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .input-field {
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    font-size: 14px;
+    min-width: 0;
+  }
+  .input-field:focus { border-color: var(--accent); outline: none; }
+  .unit-group { margin-bottom: 28px; }
+  .unit-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .chk-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    cursor: pointer;
+    font-size: 14.5px;
+  }
+  .chk-wrap input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: var(--accent);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .subtopic-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 6px 4px 6px 14px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .subtopic-item:hover { background: var(--hover); }
+  .subtopic-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-left: auto;
+  }
+  .code-tag {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--accent);
+    margin-right: 6px;
+  }
+
+  /* CS TERMINLE */
+  .term-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+  }
+  @media (max-width: 600px) { .term-card { padding: 16px; } }
+  .pips-row {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin: 18px 0;
+  }
+  .pip-btn {
     min-width: 44px;
     min-height: 44px;
     border-radius: 8px;
     border: 1px solid var(--border);
     background: var(--surface);
     font-family: var(--mono);
-    font-weight: 700;
-    font-size: 13px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 5px;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--muted);
   }
-  .pip.active { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-  .pip.solved { background: var(--good-soft); color: var(--good); border-color: transparent; }
-  .pip.failed { background: var(--bad-soft); color: var(--bad); border-color: transparent; }
-  .tries-row { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
-  .try-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
-  .try-dot.used { background: var(--border-strong); }
+  .pip-btn[aria-current="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+  .pip-btn.solved { border-color: var(--good); color: var(--good); background: var(--good-soft); }
+  .pip-btn.failed { border-color: var(--bad); color: var(--bad); background: var(--bad-soft); }
 
-  pre.code-block {
-    margin: 12px 0;
-    padding: 14px;
-    border-radius: 8px;
-    background: #15171e;
-    color: #e5e7eb;
-    border: 1px solid #2b2f3c;
+  .code-pre {
+    margin: 16px 0;
+    padding: 16px;
+    border-radius: 10px;
+    background: var(--code-bg);
+    border: 1px solid var(--border);
     font-family: var(--mono);
     font-size: 13px;
-    line-height: 1.6;
+    line-height: 1.65;
     overflow-x: auto;
+    max-width: 100%;
   }
-  .tok-kw { color: #93c5fd; font-weight: 600; }
-  .tok-fn { color: #fcd34d; }
-  .tok-str { color: #86efac; }
-  .tok-cm { color: #9ca3af; font-style: italic; }
-  .tok-num { color: #f9a8d4; }
+  .tok-kw { color: var(--tok-kw); font-weight: 600; }
+  .tok-str { color: var(--tok-str); }
+  .tok-num { color: var(--tok-num); }
+  .tok-fn { color: var(--tok-fn); }
   .tok-blank {
     display: inline-block;
-    padding: 0 8px;
+    padding: 0 6px;
     border-radius: 4px;
-    background: rgba(96, 165, 250, 0.22);
-    border: 1px dashed #60a5fa;
-    color: #ffffff;
+    background: var(--accent-soft);
+    color: var(--accent);
     font-weight: 700;
   }
-  .term-form { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
-  .term-input {
-    flex: 1;
-    min-width: 210px;
-    min-height: 44px;
+
+  .tries-dots { display: inline-flex; align-items: center; gap: 5px; }
+  .try-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent); }
+  .try-dot.used { background: var(--border-strong); }
+
+  .term-form {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 14px;
+  }
+  .term-form .input-field { flex: 1; min-width: 200px; font-family: var(--mono); }
+  .guess-log { margin-top: 14px; display: flex; flex-direction: column; gap: 6px; }
+  .guess-row {
     padding: 8px 12px;
     border-radius: 8px;
-    border: 1px solid var(--border-strong);
-    background: var(--surface);
-    font-family: var(--mono);
-    font-size: 13.5px;
-  }
-  .guess-log { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
-  .guess-item {
-    padding: 8px 10px;
-    border-radius: 7px;
-    background: var(--bad-soft);
-    color: var(--bad);
+    background: var(--hover);
     font-family: var(--mono);
     font-size: 12.5px;
     display: flex;
     justify-content: space-between;
-    gap: 8px;
-    flex-wrap: wrap;
+    color: var(--muted);
   }
+
   .toast {
     position: fixed;
-    right: 18px;
-    bottom: 18px;
+    bottom: 20px;
+    right: 20px;
     z-index: 80;
-    padding: 10px 14px;
-    border-radius: 8px;
     background: var(--ink);
     color: var(--bg);
-    font-size: 13px;
-    font-weight: 600;
-    box-shadow: 0 8px 24px rgba(0,0,0,0.18);
-    display: none;
+    padding: 10px 16px;
+    border-radius: 9px;
+    font-size: 13.5px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(8px);
+    transition: opacity 0.16s ease, transform 0.16s ease;
   }
-  .toast.show { display: block; }
-  kbd {
-    font-family: var(--mono);
-    font-size: 11px;
-    padding: 1px 5px;
-    border-radius: 4px;
-    border: 1px solid var(--border-strong);
-    background: var(--surface-2);
-  }
+  .toast.show { opacity: 1; transform: translateY(0); }
 </style>
 </head>
 <body>
-<div class="shell">
-  <div class="backdrop" id="sb-backdrop" aria-hidden="true"></div>
-  <aside class="sidebar" id="sidebar" aria-label="Workspace navigation">
-    <div class="sb-head">
-      <div class="brand">
-        <span class="brand-badge">d1</span>
-        <span>Astryx Stone</span>
-      </div>
-      <button type="button" class="sb-close" id="sb-close-btn" aria-label="Close navigation menu">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-      </button>
-    </div>
-    <div class="sb-body">
-      <a class="back-all" href="./index.html">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="header-left">
+      <a class="back-link" href="./index.html">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
         <span>All 5 Drafts</span>
       </a>
+      <span class="sep-dot" aria-hidden="true">·</span>
+      <span class="brand-name">doom-ed</span>
+    </div>
 
-      <nav aria-label="Primary sections">
-        <div class="sb-label">Workbench</div>
-        <div class="nav-list">
-          <button type="button" class="nav-btn" data-view="home" aria-current="page">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
-            <span>Home</span>
-          </button>
-          <button type="button" class="nav-btn" data-view="drill">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
-            <span>Drill</span>
-            <span class="nav-count" id="sb-queue-count">5</span>
-          </button>
-          <button type="button" class="nav-btn" data-view="topics">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 6h18M3 12h12M3 18h16"/></svg>
-            <span>Topics</span>
-            <span class="nav-count" id="sb-scope-count">14/18</span>
-          </button>
-          <button type="button" class="nav-btn" data-view="terminle">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-            <span>CS Terminle</span>
-            <span class="nav-count" id="sb-term-count">0/5</span>
-          </button>
+    <nav class="main-nav" aria-label="Primary navigation">
+      <button type="button" class="nav-btn" data-view="home" aria-current="page">Today</button>
+      <button type="button" class="nav-btn" data-view="drill" aria-current="false">Drill</button>
+      <button type="button" class="nav-btn" data-view="topics" aria-current="false">Topics</button>
+      <button type="button" class="nav-btn" data-view="terminle" aria-current="false">Terminle</button>
+    </nav>
+
+    <div class="header-right">
+      <button type="button" class="quiet-btn" id="header-scope-btn">Scope</button>
+      <button type="button" class="quiet-btn" id="theme-toggle" aria-label="Toggle light or dark theme">
+        <svg class="ico" id="theme-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
+        <span class="sr-only" id="theme-label">Theme</span>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main class="page-wrap">
+  <!-- HOME: Things 3 Calm Daily List -->
+  <section class="view active" id="view-home" aria-labelledby="home-title">
+    <div class="col-680">
+      <div class="today-hero">
+        <div>
+          <h1 id="home-title">Today</h1>
+          <p class="muted-line" id="home-due-line">5 questions due in your school scope</p>
         </div>
-      </nav>
-
-      <div>
-        <div class="sb-label">Enrolled HL</div>
-        <div class="sb-subjects" id="sb-subject-list"></div>
+        <button type="button" class="btn-primary" id="home-start-drill">Start Drill</button>
       </div>
 
-      <div class="sb-foot">
-        <div class="sb-foot-row"><span class="muted">Session Reviewed</span><strong id="sb-reviewed-count">0 / 5</strong></div>
-        <div class="sb-foot-row"><span class="muted">Today Clarity</span><strong id="sb-clarity-avg">74%</strong></div>
+      <div class="section-gap">
+        <ul class="checklist" id="home-checklist" aria-label="Due questions for today"></ul>
+      </div>
+
+      <details class="quiet-disclosure" id="home-terminle-disclosure">
+        <summary>
+          <span>CS Terminle · 5 Python traces</span>
+          <span id="home-term-summary">0/5 solved</span>
+        </summary>
+        <div class="disclosure-body">
+          <span>Daily IBDP Python trace &amp; completion challenge (3 tries per snippet).</span>
+          <button type="button" class="btn-secondary" id="home-open-terminle">Open CS Terminle</button>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <!-- DRILL: Spacious 720px Reading Card -->
+  <section class="view" id="view-drill" aria-labelledby="drill-title">
+    <div class="col-720">
+      <div class="drill-bar">
+        <div class="q-pills" id="drill-switcher" role="group" aria-label="Select question"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn-secondary" id="drill-shuffle-btn" aria-pressed="false">AI Shuffle</button>
+          <button type="button" class="btn-secondary" id="drill-resources-btn" aria-expanded="false" aria-controls="resources-drawer">Resources</button>
+        </div>
+      </div>
+
+      <article class="drill-card">
+        <div class="drill-meta-row" id="drill-meta"></div>
+        <h1 id="drill-title" style="font-size:clamp(21px,2.2vw,25px)">Question</h1>
+
+        <div class="stimulus-area" id="drill-stimulus"></div>
+
+        <div class="parts-list" id="drill-parts"></div>
+
+        <div class="reveal-row">
+          <button type="button" class="btn-primary" id="reveal-btn">
+            <span id="reveal-btn-text">Reveal Markscheme</span>
+            <kbd class="kbd-hint">R</kbd>
+          </button>
+          <button type="button" class="btn-secondary" id="drill-next-btn">Next Question</button>
+        </div>
+
+        <div class="reveal-section" id="drill-reveal-area" hidden>
+          <h2 style="font-size:15px;color:var(--accent)">Official Markscheme</h2>
+          <ol class="ms-list" id="drill-ms-list"></ol>
+
+          <div class="classify-strip">
+            <div style="font-size:13.5px;color:var(--muted)">How did this go?</div>
+            <div class="classify-row" id="drill-classify-row"></div>
+          </div>
+        </div>
+      </article>
+    </div>
+  </section>
+
+  <!-- TOPICS: Clean Unit -> Subtopic Checkboxes -->
+  <section class="view" id="view-topics" aria-labelledby="topics-title">
+    <div class="col-720">
+      <div class="topics-head">
+        <div>
+          <h1 id="topics-title">Topics</h1>
+          <p class="muted-line" id="topics-scope-summary">14 of 18 subtopics in school scope</p>
+        </div>
+      </div>
+
+      <div class="topics-controls">
+        <label class="sr-only" for="topics-subject-select">Filter by subject</label>
+        <select id="topics-subject-select" name="topicsSubject" class="input-field"></select>
+        <label class="sr-only" for="topics-search">Search subtopics</label>
+        <input id="topics-search" name="topicsSearch" type="search" class="input-field" style="flex:1;min-width:180px" placeholder="Filter by code or topic...">
+      </div>
+
+      <div id="topics-tree"></div>
+    </div>
+  </section>
+
+  <!-- CS TERMINLE: Daviderbb 5-Snippet x 3-Try Python Terminal Card -->
+  <section class="view" id="view-terminle" aria-labelledby="terminle-title">
+    <div class="col-720">
+      <div class="term-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+          <div>
+            <h1 id="terminle-title" style="font-size:clamp(22px,2.4vw,26px)">CS Terminle</h1>
+            <p class="muted-line" style="margin-top:4px">5 IBDP Python snippets · 3 tries each</p>
+          </div>
+          <button type="button" class="btn-secondary" id="term-share-btn">Copy Summary</button>
+        </div>
+
+        <div class="pips-row" id="term-pips" role="group" aria-label="Snippet selector"></div>
+        <div id="term-body"></div>
       </div>
     </div>
+  </section>
+</main>
+
+<!-- Slide-over Resources Drawer -->
+<div class="drawer-backdrop" id="resources-backdrop" hidden>
+  <aside class="drawer-panel" id="resources-drawer" role="dialog" aria-modal="true" aria-labelledby="resources-drawer-title">
+    <div class="drawer-head">
+      <h2 id="resources-drawer-title">Resources</h2>
+      <button type="button" class="btn-secondary" id="close-resources-btn">Close</button>
+    </div>
+    <div id="resources-drawer-body" style="display:flex;flex-direction:column;gap:18px"></div>
   </aside>
-
-  <div class="main-col">
-    <header class="topbar">
-      <button type="button" class="menu-btn" id="sb-open-btn" aria-label="Open navigation menu" aria-expanded="false" aria-controls="sidebar">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
-      </button>
-      <a class="icon-btn topbar-back" href="./index.html" aria-label="All 5 Drafts">&larr; All 5 Drafts</a>
-      <div class="crumb">
-        <span>doom-ed /</span>
-        <strong id="topbar-title">Home</strong>
-      </div>
-      <div class="search-wrap">
-        <label class="sr-only" for="quick-search">Quick search topics or questions</label>
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="quick-search" name="quickSearch" class="search-input" type="search" placeholder="Search topic or code (e.g. 2.2, A1.3)...">
-      </div>
-      <button type="button" class="icon-btn" id="theme-toggle" aria-label="Toggle color theme">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
-        <span id="theme-label">Light</span>
-      </button>
-      <div class="avatar" title="Sid K · IBDP May 2027">SK</div>
-    </header>
-
-    <main class="content">
-      <!-- VIEW 1: HOME -->
-      <section class="view active" id="view-home" aria-labelledby="home-heading">
-        <div class="card hero">
-          <div class="hero-copy">
-            <div class="eyebrow">IBDP May 2027 · Daily Briefing</div>
-            <h1 id="home-heading">Sharp, zero-fluff IB exam readiness</h1>
-            <p>Your queue focuses on high-yield HL weak spots inside your learned school syllabus scope. Five structured items ready today.</p>
-          </div>
-          <div class="hero-actions">
-            <button type="button" class="btn btn-primary" id="hero-start-btn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>
-              <span>Start Today's Drill</span>
-            </button>
-            <button type="button" class="btn" id="hero-topics-btn">Adjust Scope</button>
-          </div>
-        </div>
-
-        <div class="kpi-row" id="home-kpis"></div>
-
-        <div class="sec-head">
-          <h2>Enrolled Subjects (5 HL)</h2>
-          <span class="muted" style="font-size:12.5px">Click a subject to inspect syllabus scope</span>
-        </div>
-        <div class="subj-grid" id="home-subjects"></div>
-
-        <div class="home-cols">
-          <div class="card">
-            <div class="sec-head" style="margin-top:0">
-              <h2>Today's Queue</h2>
-              <button type="button" class="btn btn-sm" id="home-open-drill">Open Workspace</button>
-            </div>
-            <div class="list-stack" id="home-queue"></div>
-          </div>
-
-          <div class="list-stack" style="gap:16px">
-            <div class="card">
-              <div class="sec-head" style="margin-top:0">
-                <h2>Weakest Topics Repair</h2>
-                <span class="badge badge-warn">Priority</span>
-              </div>
-              <div class="list-stack" id="home-weak"></div>
-            </div>
-
-            <div class="card" id="home-terminle-card">
-              <div class="sec-head" style="margin-top:0">
-                <div>
-                  <div class="eyebrow">CS HL Enrolled</div>
-                  <h2>CS Terminle · Daily 5</h2>
-                </div>
-                <span class="badge badge-accent" id="home-term-badge">0 / 5 solved</span>
-              </div>
-              <p class="muted" style="margin:6px 0 12px;font-size:13px">Fill the missing line in 5 IBDP CS 2027 Python snippets. Three tries per snippet.</p>
-              <button type="button" class="btn btn-primary btn-sm" id="home-play-terminle">Open CS Terminle</button>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- VIEW 2: DRILL -->
-      <section class="view" id="view-drill" aria-labelledby="drill-heading">
-        <div class="drill-top">
-          <div>
-            <div class="eyebrow" id="drill-meta-eyebrow">IBDP Past Paper · Queue</div>
-            <h1 id="drill-heading">Active Drill Workspace</h1>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-            <button type="button" class="btn btn-sm" id="ai-shuffle-btn">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
-              <span>AI Shuffle</span>
-            </button>
-            <button type="button" class="btn btn-sm btn-primary" id="reveal-ms-btn">
-              <span>Reveal Markscheme</span>
-              <kbd>R</kbd>
-            </button>
-          </div>
-        </div>
-
-        <div class="q-switcher" id="drill-switcher" role="group" aria-label="Question queue"></div>
-
-        <div class="drill-grid" style="margin-top:14px">
-          <div class="card stimulus-box">
-            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center" id="drill-badges"></div>
-            <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px">
-              <h2 id="drill-stim-title">Case Study / Stimulus</h2>
-              <div class="stimulus-tabs" id="stim-preview-tabs" aria-label="Switch stimulus type"></div>
-            </div>
-            <div id="drill-stimulus-body"></div>
-          </div>
-
-          <div class="card">
-            <div class="subtabs" role="tablist" aria-label="Workspace panels">
-              <button type="button" class="subtab" role="tab" aria-selected="true" data-dtab="answer">Answer &amp; Working</button>
-              <button type="button" class="subtab" role="tab" aria-selected="false" data-dtab="resources">Resources</button>
-            </div>
-
-            <div id="dtab-answer">
-              <div id="drill-parts"></div>
-              <div class="part-block">
-                <div class="part-label">
-                  <label for="working-pad">Working Pad</label>
-                  <span class="muted" style="font-size:11.5px">Scratch calculations &amp; outline</span>
-                </div>
-                <div class="pad-tools" aria-label="Insert math symbols">
-                  <button type="button" class="sym-btn" data-sym="Δ">Δ</button>
-                  <button type="button" class="sym-btn" data-sym="→">→</button>
-                  <button type="button" class="sym-btn" data-sym="θ">θ</button>
-                  <button type="button" class="sym-btn" data-sym="≥">≥</button>
-                  <button type="button" class="sym-btn" data-sym="∫">∫</button>
-                  <button type="button" class="sym-btn" data-sym="∴">∴</button>
-                </div>
-                <textarea id="working-pad" name="workingPad" class="ans-box" placeholder="Jot elasticities, F = ma decompositions, or evaluation points..."></textarea>
-              </div>
-
-              <div id="markscheme-panel" class="ms-box" hidden></div>
-
-              <div style="margin-top:14px">
-                <div class="eyebrow">5-Way Classification (updates live counts)</div>
-                <div class="classify-grid" id="classify-grid"></div>
-              </div>
-            </div>
-
-            <div id="dtab-resources" hidden></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- VIEW 3: TOPICS -->
-      <section class="view" id="view-topics" aria-labelledby="topics-heading">
-        <div class="topics-bar">
-          <div>
-            <div class="eyebrow">Syllabus Scope &amp; Clarity</div>
-            <h1 id="topics-heading">Topics &amp; School Coverage</h1>
-          </div>
-          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
-            <label class="sr-only" for="topics-subj-select">Filter by subject</label>
-            <select id="topics-subj-select" name="topicsSubject" class="btn btn-sm"></select>
-            <div class="filter-pills" id="topics-status-filters" role="group" aria-label="Filter by mastery status"></div>
-          </div>
-        </div>
-        <div id="topics-tree"></div>
-      </section>
-
-      <!-- VIEW 4: CS TERMINLE -->
-      <section class="view" id="view-terminle" aria-labelledby="terminle-heading">
-        <div class="terminle-wrap">
-          <div class="card">
-            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px">
-              <div>
-                <div class="eyebrow">IBDP CS 2027 · Python Daily</div>
-                <h1 id="terminle-heading">CS Terminle</h1>
-              </div>
-              <button type="button" class="btn btn-sm" id="term-share-btn">
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
-                <span>Copy Share Summary</span>
-              </button>
-            </div>
-
-            <div class="pips" id="term-pips" role="group" aria-label="Daily snippet selector"></div>
-            <div id="term-body"></div>
-          </div>
-        </div>
-      </section>
-    </main>
-  </div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -1019,7 +930,7 @@
     { id: 'econ', name: 'Economics HL', short: 'Econ', color: '#2563eb' },
     { id: 'math', name: 'Maths AA HL', short: 'Maths AA', color: '#7c3aed' },
     { id: 'bm', name: 'Business Management HL', short: 'BM', color: '#0d9488' },
-    { id: 'cs', name: 'Computer Science HL', short: 'CS', color: '#0284c7', enrolled: true },
+    { id: 'cs', name: 'Computer Science HL', short: 'CS', color: '#0284c7' },
     { id: 'phys', name: 'Physics HL', short: 'Physics', color: '#d97706' }
   ];
 
@@ -1076,16 +987,14 @@
 
   var STIMULI = {
     econ: {
-      label: 'Econ P2 Text A',
       title: 'Text A — Veridian Robusta Coffee Export Tariff',
       kind: 'text_table',
       paragraphs: [
         'Veridian exports 78% of its washed robusta coffee harvest to European roasters. Following consecutive dry seasons in 2023 and 2024, farmgate supply tightened while global specialty demand remained price inelastic (estimated PED = -0.35).',
-        'In January 2025, the Ministry of Trade introduced a 12% ad valorem export tariff on raw green beans to encourage domestic roasting capacity. Smallholder cooperatives warned that buyers could not absorb higher landed prices without shifting toward Brazilian arabica.',
-        'Simultaneously, input subsidies for drip-irrigation kits lowered marginal production costs for medium-sized estates by 9%, partially offsetting the upward pressure on export FOB prices.'
+        'In January 2025, the Ministry of Trade introduced a 12% ad valorem export tariff on raw green beans to encourage domestic roasting capacity. Smallholder cooperatives warned that buyers could not absorb higher landed prices without shifting toward Brazilian arabica.'
       ],
       tableTitle: 'Table 1: Veridian Coffee Sector Indicators (2022–2025)',
-      headers: ['Year', 'Export Price ($/kg)', 'Volume (k tonnes)', 'Export Tariff (%)', 'Producer Rev ($M)'],
+      headers: ['Year', 'Export Price ($/kg)', 'Volume (k tonnes)', 'Tariff (%)', 'Producer Rev ($M)'],
       rows: [
         ['2022', '2.40', '145', '0%', '348.0'],
         ['2023', '2.75', '138', '0%', '379.5'],
@@ -1094,15 +1003,14 @@
       ]
     },
     bm: {
-      label: 'BM P1 Case Study',
       title: 'Case Study — Kestrel Mobility Ltd (E-Cargo Fleets)',
       kind: 'text_table',
       paragraphs: [
         'Kestrel Mobility Ltd manufactures urban electric cargo bikes in Bristol. After securing a municipal logistics contract in Q1, revenue expanded 28% year-on-year, yet trade payables stretched to 74 days.',
-        'Operations Director Maya Lin proposes automating frame welding with a $420,000 robotic cell financed via a 5-year bank loan at 8.5% fixed interest. Current shareholders are cautious because gearing already sits near industry thresholds.'
+        'Operations Director Maya Lin proposes automating frame welding with a $420,000 robotic cell financed via a 5-year bank loan at 8.5% fixed interest.'
       ],
       tableTitle: 'Table 2: Kestrel Mobility Financial Extract ($000s)',
-      headers: ['Metric', 'FY 2024', 'FY 2025', 'Industry Benchmark'],
+      headers: ['Metric', 'FY 2024', 'FY 2025', 'Benchmark'],
       rows: [
         ['Sales Revenue', '2,150', '2,752', '+12% YoY'],
         ['Gross Profit Margin', '38.0%', '34.5%', '37.0%'],
@@ -1111,132 +1019,131 @@
       ]
     },
     phys: {
-      label: 'Physics SVG Diagram',
       title: 'Diagram 1 — Block on Rough Inclined Plane (θ = 30°)',
       kind: 'svg_diagram',
-      caption: 'A block of mass m = 4.0 kg rests on a rough ramp inclined at θ = 30° to the horizontal. Kinetic friction coefficient μk = 0.25. A light inextensible cord pulls parallel up the ramp with tension T = 34 N.'
+      caption: 'A block of mass m = 4.0 kg rests on a rough ramp inclined at θ = 30° to the horizontal. Kinetic friction coefficient μk = 0.25. A light cord pulls parallel up the ramp with tension T = 34 N.'
+    },
+    math: {
+      title: 'Paper 1 Non-Calculator Prompt — Integration by Parts',
+      kind: 'text_only',
+      paragraphs: [
+        'Consider the curve y = x·e^(2x) for x ≥ 0. No graphing calculator is permitted on Paper 1.',
+        'Recall the product rule derivative d/dx(u·v) = u·dv/dx + v·du/dx and LIATE priority when selecting u.'
+      ]
+    },
+    cs: {
+      title: 'Paper 2 Trace — Binary Search Tree Node Height',
+      kind: 'text_only',
+      paragraphs: [
+        'A binary search tree stores integer keys in nodes with attributes `left`, `right`, and `val`. Empty child pointers are `None`.',
+        'Edge height of a single-node tree is defined as 0, and an empty subtree returns -1.'
+      ]
     }
   };
 
   var QUESTIONS = [
     {
-      id: 'q-econ', subj: 'econ', topic: '2.2', title: 'Elasticity & Export Tariff Incidence',
-      provenance: 'IBDP May 2024 TZ2 · Paper 2', difficulty: 'Medium', marks: 10, stimKey: 'econ',
+      id: 'q-econ', subj: 'econ', topic: '2.2', title: 'Elasticity & Tariff Incidence',
+      paper: 'Paper 2', provenance: 'May 2024 TZ2 · Paper 2', marks: 10, stimKey: 'econ',
       parts: [
         { label: '(a) Calculate the price elasticity of supply (PES) between 2023 and 2024 using Table 1, and state what it indicates.', marks: 2 },
         { label: '(b) Using Text A and Table 1, explain why producer revenue fell in 2025 despite higher export prices.', marks: 4 },
-        { label: '(c) Evaluate the Ministry of Trade decision to impose a 12% export tariff while subsidizing drip irrigation.', marks: 4 }
+        { label: '(c) Evaluate the decision to impose a 12% export tariff while subsidizing drip irrigation.', marks: 4 }
       ],
-      variant: {
-        badge: 'Variant #2 · Mutated Parameters',
-        note: 'Swapped export tariff to 15% and global PED to -0.45; 2025 est. volume adjusted to 112k tonnes ($354.0M producer rev).'
-      },
+      variant: 'Swapped export tariff to 15% and global PED to -0.45; 2025 est. volume adjusted to 112k tonnes.',
       markscheme: [
-        '(a) %ΔP = (3.20 - 2.75)/2.75 = +16.36%; %ΔQ = (126 - 138)/138 = -8.70%. Note: supply fell due to drought shift, not movement along S; award [1] for correct % formula and [1] for noting non-price supply shock.',
-        '(b) Because PED = -0.35 (inelastic) initially, price rises normally raise total expenditure; however, the 12% export tariff wedges between buyer price and net farmgate price received ($3.48 × 0.88 = $3.06/kg), reducing net producer revenue to $361.4M.',
-        '(c) Weigh short-term fiscal revenue and domestic roasting incentive against smallholder income loss, smuggling incentives, and irrigation subsidy deadweight/opportunity cost. Clear justified conclusion required for top band.'
+        '(a) %ΔP = +16.36%; %ΔQ = -8.70%. Supply fell due to a drought shift rather than a movement along S [2].',
+        '(b) The 12% export tariff wedges between buyer price and net farmgate price ($3.48 × 0.88 = $3.06/kg), reducing producer revenue to $361.4M [4].',
+        '(c) Weigh fiscal revenue and domestic roasting incentives against smallholder income loss and irrigation subsidy opportunity cost [4].'
       ],
       resources: {
-        notes: 'PED = %ΔQd / %ΔP. Ad valorem tax rotates supply upward vertically by t%. Producer incidence increases when demand is relatively more elastic than supply.',
-        textbook: 'Tragakes Economics for the IB Diploma (3rd ed.), Ch. 2.2 (pp. 44–56) & Ch. 4.2 Trade Protection.',
-        examiner: 'May 2024 TZ2 Report: Many candidates confused a drought-induced inward supply shift with a movement along a static supply curve in part (a).'
+        notes: 'PED = %ΔQd / %ΔP. Ad valorem tax rotates supply upward vertically by t%.',
+        textbook: 'Tragakes Economics for the IB Diploma (3rd ed.), Ch. 2.2 & Ch. 4.2.',
+        examiner: 'May 2024 TZ2: Distinguish an inward supply shift from a movement along a static supply curve.'
       }
     },
     {
-      id: 'q-bm', subj: 'bm', topic: '3.5', title: 'Liquidity Squeeze & Loan Gearing Decision',
-      provenance: 'IBDP Nov 2024 · Paper 1', difficulty: 'Hard', marks: 10, stimKey: 'bm',
+      id: 'q-bm', subj: 'bm', topic: '3.5', title: 'Liquidity Squeeze & Loan Gearing',
+      paper: 'Paper 1', provenance: 'Nov 2024 · Paper 1', marks: 10, stimKey: 'bm',
       parts: [
         { label: '(a) Comment on the trend in Kestrel Mobility’s Current Ratio between FY 2024 and FY 2025.', marks: 2 },
         { label: '(b) Explain two reasons why Gross Profit Margin declined despite a 28% rise in revenue.', marks: 4 },
         { label: '(c) Recommend whether Kestrel should finance the $420,000 welding cell via the bank loan.', marks: 4 }
       ],
-      variant: {
-        badge: 'Variant #2 · Mutated Parameters',
-        note: 'Loan amount mutated to $350,000 at 7.2% fixed interest; FY 2025 Current Ratio adjusted to 1.15 : 1.'
-      },
+      variant: 'Loan amount mutated to $350,000 at 7.2% fixed interest; FY 2025 Current Ratio adjusted to 1.15 : 1.',
       markscheme: [
-        '(a) Current ratio fell from 1.42:1 to 1.08:1, below the 1.50:1 benchmark, signaling tighter short-term liquidity and overtrading risk as payables rose to 74 days.',
-        '(b) [2+2] Rising battery/component COGS or discounted municipal bulk pricing lowered unit margin; overtime/expedited freight costs during rapid 28% expansion.',
-        '(c) Gearing is already 46.5% (>45% benchmark). Adding $420k debt raises interest burden and default risk while liquidity is tight (1.08:1). Consider leasing or equity injection first.'
+        '(a) Current ratio fell from 1.42:1 to 1.08:1, below the 1.50:1 benchmark, signaling overtrading risk [2].',
+        '(b) Higher component COGS or municipal bulk discounts lowered unit margin; overtime/expedited freight during expansion [4].',
+        '(c) Gearing is already 46.5% (>45%). Adding $420k debt increases default risk while liquidity is tight; evaluate leasing or equity [4].'
       ],
       resources: {
-        notes: 'Current Ratio = Current Assets / Current Liabilities (ideal 1.5–2.0). Gearing = Non-current Liabilities / Capital Employed × 100.',
-        textbook: 'Hoang Business Management (5th ed.), Unit 3.5 Profitability & Liquidity Ratios.',
-        examiner: 'Nov 2024 Report: Top responses linked overtrading (28% sales growth + stretched payables) directly to working capital strain.'
+        notes: 'Current Ratio = Current Assets / Current Liabilities. Gearing = Non-current Liabilities / Capital Employed × 100.',
+        textbook: 'Hoang Business Management (5th ed.), Unit 3.5 Ratios.',
+        examiner: 'Nov 2024: Top responses linked 28% sales growth and 74-day payables directly to overtrading.'
       }
     },
     {
       id: 'q-phys', subj: 'phys', topic: 'A1.3', title: 'Inclined Plane Dynamics & Work-Energy',
-      provenance: 'IBDP Specimen 2025 · Paper 2', difficulty: 'Medium', marks: 8, stimKey: 'phys',
+      paper: 'Paper 2', provenance: 'Specimen 2025 · Paper 2', marks: 8, stimKey: 'phys',
       parts: [
-        { label: '(a) Calculate the magnitude of the kinetic friction force acting on the 4.0 kg block (g = 9.81 m s⁻²).', marks: 3 },
+        { label: '(a) Calculate the kinetic friction force acting on the 4.0 kg block (g = 9.81 m s⁻²).', marks: 3 },
         { label: '(b) Determine the net acceleration of the block up the ramp.', marks: 3 },
         { label: '(c) State the work done against friction as the block moves 2.5 m up the ramp.', marks: 2 }
       ],
-      variant: {
-        badge: 'Variant #2 · Mutated Parameters',
-        note: 'Ramp angle changed to θ = 25°, mass m = 5.0 kg, tension T = 40 N.'
-      },
+      variant: 'Ramp angle changed to θ = 25°, mass m = 5.0 kg, tension T = 40 N.',
       markscheme: [
-        '(a) Normal force N = mg cos(30°) = 4.0 × 9.81 × 0.866 = 33.98 N. Friction fk = μk N = 0.25 × 33.98 = 8.50 N.',
-        '(b) Component down ramp: mg sin(30°) = 4.0 × 9.81 × 0.5 = 19.62 N. Fnet = T - mg sin(30°) - fk = 34 - 19.62 - 8.50 = 5.88 N. a = 5.88 / 4.0 = 1.47 m s⁻².',
-        '(c) Wf = fk × d = 8.50 × 2.5 = 21.25 J (21 J to 2 s.f.).'
+        '(a) N = mg cos(30°) = 33.98 N. Friction fk = 0.25 × 33.98 = 8.50 N [3].',
+        '(b) mg sin(30°) = 19.62 N. Fnet = 34 - 19.62 - 8.50 = 5.88 N; a = 5.88 / 4.0 = 1.47 m s⁻² [3].',
+        '(c) Wf = fk × d = 8.50 × 2.5 = 21.25 J (21 J to 2 s.f.) [2].'
       ],
       resources: {
-        notes: 'Resolve weight parallel (mg sinθ) and perpendicular (mg cosθ) to the incline. Kinetic friction always opposes velocity.',
-        textbook: 'Tsokos Physics for the IB Diploma (7th ed.), Topic A.1.2 Forces & A.1.3 Work and Energy.',
-        examiner: 'Specimen Report: Always verify calculator is in degree mode before evaluating cos(30°) and sin(30°).'
+        notes: 'Resolve weight parallel (mg sinθ) and perpendicular (mg cosθ) to the incline.',
+        textbook: 'Tsokos Physics for the IB Diploma (7th ed.), Topic A1.2 & A1.3.',
+        examiner: 'Specimen Report: Verify degree mode before evaluating sin(30°) and cos(30°).'
       }
     },
     {
       id: 'q-math', subj: 'math', topic: '5.11', title: 'Integration by Parts & Area Bounded',
-      provenance: 'IBDP May 2024 TZ1 · Paper 1', difficulty: 'Hard', marks: 7, stimKey: 'econ',
+      paper: 'Paper 1', provenance: 'May 2024 TZ1 · Paper 1', marks: 7, stimKey: 'math',
       parts: [
         { label: '(a) Find ∫ x·e^(2x) dx using integration by parts.', marks: 4 },
         { label: '(b) Hence evaluate the exact definite integral from x = 0 to x = 1.', marks: 3 }
       ],
-      variant: {
-        badge: 'Variant #2 · Mutated Parameters',
-        note: 'Integrand mutated to ∫ x·e^(3x) dx from x = 0 to x = 1.'
-      },
+      variant: 'Integrand mutated to ∫ x·e^(3x) dx from x = 0 to x = 1.',
       markscheme: [
-        '(a) Let u = x, dv = e^(2x) dx => du = dx, v = (1/2)e^(2x). Integral = (x/2)e^(2x) - ∫ (1/2)e^(2x) dx = (x/2)e^(2x) - (1/4)e^(2x) + C.',
-        '(b) At x = 1: (1/2)e² - (1/4)e² = (1/4)e². At x = 0: 0 - 1/4 = -1/4. Exact value = (e² + 1)/4.'
+        '(a) Let u = x, dv = e^(2x) dx => v = (1/2)e^(2x). Integral = (x/2)e^(2x) - (1/4)e^(2x) + C [4].',
+        '(b) At x = 1: (1/4)e². At x = 0: -1/4. Exact value = (e² + 1)/4 [3].'
       ],
       resources: {
-        notes: 'LIATE rule for choosing u: Logs, Inverse trig, Algebraic (x), Trig, Exponential. Remember + C for indefinite integrals.',
+        notes: 'LIATE priority for u: Logs, Inverse trig, Algebraic (x), Trig, Exponential.',
         textbook: 'Haese Mathematics AA HL, Ch. 20 Integration Techniques.',
-        examiner: 'TZ1 Report: Sign errors when subtracting the lower limit x = 0 cost the final accuracy mark.'
+        examiner: 'TZ1 Report: Sign errors when subtracting the lower limit x = 0 cost the final mark.'
       }
     },
     {
-      id: 'q-cs', subj: 'cs', topic: 'B2.1', title: 'Recursive Binary Search Tree Height',
-      provenance: 'IBDP CS 2027 Specimen · Paper 2', difficulty: 'Medium', marks: 6, stimKey: 'phys',
+      id: 'q-cs', subj: 'cs', topic: 'B2.1', title: 'Recursive BST Height & Complexity',
+      paper: 'Paper 2', provenance: 'CS 2027 Specimen · Paper 2', marks: 6, stimKey: 'cs',
       parts: [
-        { label: '(a) Trace the base case and recursive step for a function height(node) returning edge height.', marks: 3 },
+        { label: '(a) Trace the base case and recursive step for height(node) returning edge height.', marks: 3 },
         { label: '(b) State the worst-case time complexity of searching an unbalanced BST of N nodes.', marks: 3 }
       ],
-      variant: {
-        badge: 'Variant #2 · Mutated Parameters',
-        note: 'Modified function to count leaf nodes instead of edge height.'
-      },
+      variant: 'Modified function to count leaf nodes instead of edge height.',
       markscheme: [
-        '(a) Base case: if node is None return -1 (or 0 for node-count height). Recursive step: return 1 + max(height(node.left), height(node.right)).',
-        '(b) O(N) because sequential sorted insertions degenerate the BST into a singly linked chain of depth N.'
+        '(a) Base case: if node is None return -1. Recursive step: return 1 + max(height(node.left), height(node.right)) [3].',
+        '(b) O(N) because sorted insertions degenerate the BST into a singly linked chain of depth N [3].'
       ],
       resources: {
-        notes: 'Always distinguish node-height vs edge-height base cases clearly in pseudocode/Python.',
+        notes: 'Distinguish node-height (base 0) vs edge-height (base -1) clearly.',
         textbook: 'IB CS 2027 Guide, Topic B2.1 Recursion & Dynamic Data Structures.',
-        examiner: 'Specimen Note: State both the Big-O bound and the structural cause (skewed tree).'
+        examiner: 'Specimen Note: State both Big-O bound and structural cause (skewed tree).'
       }
     }
   ];
 
   var SNIPPETS = [
     {
-      id: 1,
-      topic: 'B2.1 · Binary Search',
-      prompt: 'Complete the midpoint update when target is greater than arr[mid]:',
+      id: 1, topic: 'B2.1 · Binary Search',
+      prompt: 'Complete the midpoint update when target > arr[mid]:',
       code: [
         'def binary_search(arr, target):',
         '    low, high = 0, len(arr) - 1',
@@ -1250,15 +1157,11 @@
         '            high = mid - 1',
         '    return -1'
       ],
-      answers: ['low = mid + 1', 'low=mid+1'],
-      hints: [
-        'Target is strictly larger than arr[mid], so discard the left half including mid.',
-        'Assign low to one index past mid: low = mid + 1'
-      ]
+      answers: ['low = mid + 1'],
+      hints: ['Discard the left half including mid.', 'Assign low = mid + 1']
     },
     {
-      id: 2,
-      topic: 'B2.2 · Stack Pop Guard',
+      id: 2, topic: 'B2.2 · Stack Pop Guard',
       prompt: 'Return None safely if the stack is empty before popping:',
       code: [
         'def safe_pop(stack):',
@@ -1267,15 +1170,11 @@
         '    return stack.pop()'
       ],
       answers: ['len(stack) == 0', 'not stack', 'stack == []'],
-      hints: [
-        'Check whether the list has zero elements or is falsy.',
-        'Either `not stack` or `len(stack) == 0` works cleanly in Python.'
-      ]
+      hints: ['Check whether the list is empty or falsy.', 'Use `not stack` or `len(stack) == 0`.']
     },
     {
-      id: 3,
-      topic: 'B2.1 · Recursive Factorial',
-      prompt: 'Write the recursive return expression for n!:',
+      id: 3, topic: 'B2.1 · Recursive Factorial',
+      prompt: 'Write the recursive return statement for n!:',
       code: [
         'def factorial(n):',
         '    if n <= 1:',
@@ -1283,30 +1182,22 @@
         '    ____'
       ],
       answers: ['return n * factorial(n - 1)'],
-      hints: [
-        'Multiply n by the function called on n - 1.',
-        'Exact syntax: return n * factorial(n - 1)'
-      ]
+      hints: ['Multiply n by factorial(n - 1).', 'Exact: return n * factorial(n - 1)']
     },
     {
-      id: 4,
-      topic: 'B1.2 · Dictionary Frequency',
-      prompt: 'Increment frequency count with a default of 0 using dict.get():',
+      id: 4, topic: 'B1.2 · Dictionary Frequency',
+      prompt: 'Increment frequency count with default 0 using dict.get():',
       code: [
         'counts = {}',
         'for word in tokens:',
         '    ____'
       ],
-      answers: ["counts[word] = counts.get(word, 0) + 1", 'counts[word] = counts.get(word, 0) + 1'],
-      hints: [
-        'Use counts.get(word, 0) on the right-hand side and add 1.',
-        'Form: counts[word] = counts.get(word, 0) + 1'
-      ]
+      answers: ['counts[word] = counts.get(word, 0) + 1'],
+      hints: ['Use counts.get(word, 0) + 1 on the right-hand side.', 'Form: counts[word] = counts.get(word, 0) + 1']
     },
     {
-      id: 5,
-      topic: 'B2.3 · 2D Matrix Diagonal',
-      prompt: 'Accumulate the main diagonal elements grid[i][i] in an n x n matrix:',
+      id: 5, topic: 'B2.3 · 2D Matrix Diagonal',
+      prompt: 'Accumulate main diagonal elements grid[i][i]:',
       code: [
         'total = 0',
         'for i in range(len(grid)):',
@@ -1314,10 +1205,7 @@
         'print("Done")'
       ],
       answers: ['total += grid[i][i]', 'total = total + grid[i][i]'],
-      hints: [
-        'Main diagonal elements share identical row and column index i.',
-        'Use augmented assignment: total += grid[i][i]'
-      ]
+      hints: ['Main diagonal shares row and column index i.', 'Use total += grid[i][i]']
     }
   ];
 
@@ -1332,16 +1220,11 @@
   var state = {
     view: 'home',
     activeQ: 'q-econ',
-    stimOverride: null,
     variantActive: {},
     revealed: {},
     answers: {},
-    workingPad: '',
-    dtab: 'answer',
-    classifications: { got_it: 0, careless: 0, concept_gap: 0, command_term: 0, no_clue: 0 },
     qClass: {},
     topicSubj: 'all',
-    topicStatus: 'all',
     search: '',
     termIdx: 0,
     termState: SNIPPETS.map(function () { return { tries: 3, guesses: [], solved: false, failed: false, hintLevel: 0 }; })
@@ -1361,19 +1244,6 @@
     showToast._t = setTimeout(function () { el.classList.remove('show'); }, 2200);
   }
 
-  function getScopeStats(subjId) {
-    var inScope = 0, total = 0, claritySum = 0;
-    TOPIC_UNITS.forEach(function (u) {
-      if (subjId && u.subj !== subjId) return;
-      u.subtopics.forEach(function (s) {
-        total++;
-        claritySum += s.clarity;
-        if (s.inScope) inScope++;
-      });
-    });
-    return { inScope: inScope, total: total, avgClarity: total ? Math.round(claritySum / total) : 0 };
-  }
-
   function setView(v) {
     state.view = v;
     document.querySelectorAll('.view').forEach(function (el) { el.classList.remove('active'); });
@@ -1381,143 +1251,54 @@
     document.querySelectorAll('.nav-btn').forEach(function (b) {
       b.setAttribute('aria-current', b.dataset.view === v ? 'page' : 'false');
     });
-    var titles = { home: 'Home', drill: 'Drill', topics: 'Topics', terminle: 'CS Terminle' };
-    document.getElementById('topbar-title').textContent = titles[v] || 'Home';
-    closeSidebar();
     renderAll();
   }
 
-  function closeSidebar() {
-    document.getElementById('sidebar').classList.remove('open');
-    document.getElementById('sb-backdrop').classList.remove('open');
-    document.getElementById('sb-open-btn').setAttribute('aria-expanded', 'false');
-  }
-
-  function renderSidebar() {
-    var overall = getScopeStats(null);
-    document.getElementById('sb-scope-count').textContent = overall.inScope + '/' + overall.total;
-    var solvedCount = state.termState.filter(function (t) { return t.solved; }).length;
-    document.getElementById('sb-term-count').textContent = solvedCount + '/5';
-    var reviewed = Object.keys(state.qClass).length;
-    document.getElementById('sb-reviewed-count').textContent = reviewed + ' / ' + QUESTIONS.length;
-    document.getElementById('sb-clarity-avg').textContent = overall.avgClarity + '%';
-
-    var sbList = document.getElementById('sb-subject-list');
-    sbList.innerHTML = SUBJECTS.map(function (s) {
-      var st = getScopeStats(s.id);
-      return '<button type="button" class="sb-subj-btn" data-jump-subj="' + s.id + '">' +
-        '<span class="dot" style="background:' + s.color + '"></span>' +
-        '<span style="flex:1">' + esc(s.short) + '</span>' +
-        '<span class="mono" style="font-size:11px">' + st.avgClarity + '%</span>' +
-        '</button>';
-    }).join('');
-    sbList.querySelectorAll('[data-jump-subj]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        state.topicSubj = btn.dataset.jumpSubj;
-        setView('topics');
-      });
-    });
-  }
-
   function renderHome() {
-    var overall = getScopeStats(null);
-    var totalCls = Object.keys(state.qClass).length;
-    var solvedTerm = state.termState.filter(function (t) { return t.solved; }).length;
+    var remaining = QUESTIONS.filter(function (q) { return !state.qClass[q.id]; }).length;
+    document.getElementById('home-due-line').textContent =
+      remaining === 0 ? 'All 5 questions reviewed for today' : remaining + ' question' + (remaining === 1 ? '' : 's') + ' due in your school scope';
 
-    document.getElementById('home-kpis').innerHTML = [
-      { k: 'Syllabus In-Scope', v: overall.inScope + ' / ' + overall.total + ' topics', sub: 'Synced with school pacing' },
-      { k: 'Mean Clarity', v: overall.avgClarity + '%', sub: 'Across 5 HL subjects' },
-      { k: 'Reviewed Today', v: totalCls + ' / ' + QUESTIONS.length, sub: state.classifications.got_it + ' Got it · ' + (totalCls - state.classifications.got_it) + ' flagged' },
-      { k: 'CS Terminle', v: solvedTerm + ' / 5', sub: 'Daily IBDP Python' }
-    ].map(function (item) {
-      return '<div class="card"><div class="eyebrow">' + esc(item.k) + '</div><div class="kpi-val">' + esc(item.v) + '</div><div class="muted" style="font-size:12px;margin-top:2px">' + esc(item.sub) + '</div></div>';
-    }).join('');
-
-    var subjHtml = SUBJECTS.map(function (s) {
-      var st = getScopeStats(s.id);
-      return '<button type="button" class="card subj-card" data-subj-card="' + s.id + '" style="text-align:left">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;width:100%">' +
-        '<span style="display:inline-flex;align-items:center;gap:7px;font-weight:650"><span class="dot" style="background:' + s.color + '"></span>' + esc(s.name) + '</span>' +
-        '<span class="mono" style="font-size:12px;font-weight:700">' + st.avgClarity + '%</span></div>' +
-        '<div class="bar-track"><div class="bar-fill" style="width:' + st.avgClarity + '%;background:' + s.color + '"></div></div>' +
-        '<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>Scope: ' + st.inScope + '/' + st.total + '</span><span>HL Core</span></div>' +
-        '</button>';
-    }).join('');
-    var hs = document.getElementById('home-subjects');
-    hs.innerHTML = subjHtml;
-    hs.querySelectorAll('[data-subj-card]').forEach(function (el) {
-      el.addEventListener('click', function () {
-        state.topicSubj = el.dataset.subjCard;
-        setView('topics');
-      });
-    });
-
-    var qHtml = QUESTIONS.map(function (q) {
+    var list = document.getElementById('home-checklist');
+    list.innerHTML = QUESTIONS.map(function (q) {
       var s = SUBJECTS.find(function (x) { return x.id === q.subj; });
-      var cls = state.qClass[q.id];
-      return '<button type="button" class="queue-row" data-open-q="' + q.id + '">' +
-        '<div style="min-width:0"><div style="font-weight:600;font-size:13.5px">' + esc(s.short) + ' ' + esc(q.topic) + ' · ' + esc(q.title) + '</div>' +
-        '<div class="muted" style="font-size:12px">' + esc(q.provenance) + ' · ' + q.marks + ' marks</div></div>' +
-        '<span class="badge ' + (cls === 'got_it' ? 'badge-good' : cls ? 'badge-warn' : '') + '">' + (cls ? esc(cls.replace('_', ' ')) : esc(q.difficulty)) + '</span>' +
-        '</button>';
+      var done = !!state.qClass[q.id];
+      return '<li><button type="button" class="check-row' + (done ? ' is-done' : '') + '" data-open-q="' + q.id + '">' +
+        '<span class="check-dot' + (done ? ' done' : '') + '" style="background:' + s.color + '" aria-hidden="true"></span>' +
+        '<span class="check-title">' + esc(q.title) + '</span>' +
+        '<span class="check-meta">' + esc(s.short) + ' ' + esc(q.topic) + ' · ' + esc(q.paper) + '</span>' +
+        '</button></li>';
     }).join('');
-    var hq = document.getElementById('home-queue');
-    hq.innerHTML = qHtml;
-    hq.querySelectorAll('[data-open-q]').forEach(function (b) {
+
+    list.querySelectorAll('[data-open-q]').forEach(function (b) {
       b.addEventListener('click', function () {
         state.activeQ = b.dataset.openQ;
-        state.stimOverride = null;
         setView('drill');
       });
     });
 
-    var weakItems = [];
-    TOPIC_UNITS.forEach(function (u) {
-      u.subtopics.forEach(function (sub) {
-        if (sub.status === 'weak' && sub.inScope) weakItems.push({ subj: u.subj, sub: sub });
-      });
-    });
-    var hw = document.getElementById('home-weak');
-    hw.innerHTML = weakItems.slice(0, 3).map(function (w) {
-      var s = SUBJECTS.find(function (x) { return x.id === w.subj; });
-      return '<button type="button" class="queue-row" data-repair-q="' + w.sub.qid + '">' +
-        '<div><div style="font-weight:600;font-size:13px">' + esc(s.short) + ' ' + esc(w.sub.code) + ' · ' + esc(w.sub.name) + '</div>' +
-        '<div class="muted" style="font-size:12px">Clarity ' + w.sub.clarity + '% · Needs repair</div></div>' +
-        '<span class="badge badge-accent">Repair</span></button>';
-    }).join('');
-    hw.querySelectorAll('[data-repair-q]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        state.activeQ = b.dataset.repairQ;
-        state.stimOverride = null;
-        setView('drill');
-      });
-    });
-
-    var csEnrolled = SUBJECTS.some(function (s) { return s.id === 'cs' && s.enrolled; });
-    document.getElementById('home-terminle-card').hidden = !csEnrolled;
-    document.getElementById('home-term-badge').textContent = solvedTerm + ' / 5 solved';
+    var solved = state.termState.filter(function (t) { return t.solved; }).length;
+    document.getElementById('home-term-summary').textContent = solved + '/5 solved';
   }
 
   function renderStimulus(stimKey) {
     var st = STIMULI[stimKey];
-    document.getElementById('drill-stim-title').textContent = st.title;
-    var body = document.getElementById('drill-stimulus-body');
+    var box = document.getElementById('drill-stimulus');
     if (st.kind === 'text_table') {
-      var paras = st.paragraphs.map(function (p, i) {
-        return '<p style="margin:0 0 10px"><span class="para-num">[' + (i + 1) + ']</span>' + esc(p) + '</p>';
-      }).join('');
+      var paras = st.paragraphs.map(function (p) { return '<p style="margin:0 0 10px">' + esc(p) + '</p>'; }).join('');
       var ths = st.headers.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('');
       var trs = st.rows.map(function (r) {
         return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>';
       }).join('');
-      body.innerHTML = paras +
-        '<div class="eyebrow" style="margin:12px 0 6px">' + esc(st.tableTitle) + '</div>' +
+      box.innerHTML = '<div class="stimulus-title">' + esc(st.title) + '</div>' + paras +
+        '<div style="font-size:12.5px;font-weight:600;color:var(--muted);margin-top:12px">' + esc(st.tableTitle) + '</div>' +
         '<div class="table-wrap"><table class="data-tbl"><thead><tr>' + ths + '</tr></thead><tbody>' + trs + '</tbody></table></div>';
-    } else {
-      body.innerHTML = '<p style="margin:0 0 10px;font-size:13.5px">' + esc(st.caption) + '</p>' +
-        '<div class="diagram-box">' +
-        '<svg viewBox="0 0 420 220" width="420" height="220" role="img" aria-label="Physics vector diagram of a block on a 30 degree inclined plane">' +
-        '<line x1="36" y1="185" x2="380" y2="185" stroke="currentColor" stroke-width="2" opacity="0.5"/>' +
+    } else if (st.kind === 'svg_diagram') {
+      box.innerHTML = '<div class="stimulus-title">' + esc(st.title) + '</div>' +
+        '<p style="margin:0 0 10px">' + esc(st.caption) + '</p>' +
+        '<div class="diagram-wrap">' +
+        '<svg viewBox="0 0 420 220" width="420" height="220" role="img" aria-label="Physics vector diagram of a 4 kg block on a 30 degree inclined plane">' +
+        '<line x1="36" y1="185" x2="380" y2="185" stroke="currentColor" stroke-width="2" opacity="0.45"/>' +
         '<polygon points="60,185 330,185 330,55" fill="var(--accent-soft)" stroke="currentColor" stroke-width="2"/>' +
         '<path d="M 105 185 A 45 45 0 0 0 98 166" fill="none" stroke="var(--accent)" stroke-width="2"/>' +
         '<text x="114" y="176" fill="currentColor" font-size="13" font-family="ui-monospace, monospace">θ=30°</text>' +
@@ -1538,6 +1319,9 @@
         '<polygon points="205,183 200,173 210,173" fill="var(--warn)"/>' +
         '<text x="212" y="170" fill="var(--warn)" font-size="12" font-weight="700">mg</text>' +
         '</svg></div>';
+    } else {
+      box.innerHTML = '<div class="stimulus-title">' + esc(st.title) + '</div>' +
+        st.paragraphs.map(function (p) { return '<p style="margin:0 0 8px">' + esc(p) + '</p>'; }).join('');
     }
   }
 
@@ -1548,120 +1332,95 @@
     document.getElementById('drill-switcher').innerHTML = QUESTIONS.map(function (item) {
       var s = SUBJECTS.find(function (x) { return x.id === item.subj; });
       return '<button type="button" class="q-pill" data-qpick="' + item.id + '" aria-pressed="' + (item.id === q.id) + '">' +
-        '<span>' + esc(s.short) + ' ' + esc(item.topic) + '</span>' +
-        (state.qClass[item.id] ? '<span class="dot" style="background:var(--good)"></span>' : '') +
-        '</button>';
+        '<span class="check-dot' + (state.qClass[item.id] ? ' done' : '') + '" style="background:' + s.color + '"></span>' +
+        '<span>' + esc(s.short) + ' ' + esc(item.topic) + '</span></button>';
     }).join('');
+
     document.getElementById('drill-switcher').querySelectorAll('[data-qpick]').forEach(function (b) {
       b.addEventListener('click', function () {
         state.activeQ = b.dataset.qpick;
-        state.stimOverride = null;
         renderDrill();
       });
     });
-
-    document.getElementById('drill-meta-eyebrow').textContent = subj.name + ' · ' + q.provenance;
-    document.getElementById('drill-heading').textContent = q.title;
 
     var isVar = !!state.variantActive[q.id];
-    document.getElementById('drill-badges').innerHTML =
-      '<span class="badge badge-accent">' + esc(subj.short) + ' · ' + esc(q.topic) + '</span>' +
-      '<span class="badge">' + esc(q.difficulty) + '</span>' +
-      '<span class="badge">' + q.marks + ' marks</span>' +
-      (isVar ? '<span class="badge badge-warn">' + esc(q.variant.badge) + '</span>' : '');
+    var shuffleBtn = document.getElementById('drill-shuffle-btn');
+    shuffleBtn.setAttribute('aria-pressed', String(isVar));
 
-    var stimKeys = ['econ', 'bm', 'phys'];
-    var activeStim = state.stimOverride || q.stimKey;
-    document.getElementById('stim-preview-tabs').innerHTML = stimKeys.map(function (k) {
-      return '<button type="button" class="btn btn-sm" data-stim="' + k + '" style="' + (activeStim === k ? 'border-color:var(--accent);color:var(--accent)' : '') + '">' + esc(STIMULI[k].label) + '</button>';
-    }).join('');
-    document.getElementById('stim-preview-tabs').querySelectorAll('[data-stim]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        state.stimOverride = b.dataset.stim;
-        renderDrill();
-      });
-    });
+    document.getElementById('drill-meta').innerHTML =
+      '<span class="pill-tag accent">' + esc(subj.name) + ' · ' + esc(q.topic) + '</span>' +
+      '<span>' + esc(q.provenance) + '</span>' +
+      '<span>· ' + q.marks + ' marks</span>' +
+      (isVar ? '<span class="pill-tag warn">Variant Active</span>' : '');
+    document.getElementById('drill-title').textContent = q.title;
 
-    renderStimulus(activeStim);
+    renderStimulus(q.stimKey);
     if (isVar) {
-      document.getElementById('drill-stimulus-body').insertAdjacentHTML('afterbegin',
-        '<div class="badge badge-warn" style="margin-bottom:10px;white-space:normal">' + esc(q.variant.note) + '</div>');
+      document.getElementById('drill-stimulus').insertAdjacentHTML('afterbegin',
+        '<div class="pill-tag warn" style="margin-bottom:10px;white-space:normal">' + esc(q.variant) + '</div>');
     }
 
     var partsEl = document.getElementById('drill-parts');
     partsEl.innerHTML = q.parts.map(function (p, idx) {
-      var ansKey = q.id + '-' + idx;
-      var val = state.answers[ansKey] || '';
-      var inputId = 'ans-' + q.id + '-' + idx;
-      return '<div class="part-block">' +
-        '<div class="part-label"><label for="' + inputId + '">' + esc(p.label) + '</label><span class="badge">' + p.marks + 'm</span></div>' +
-        '<textarea id="' + inputId + '" name="' + inputId + '" class="ans-box" data-anskey="' + ansKey + '" placeholder="Type your structured response...">' + esc(val) + '</textarea>' +
+      var k = q.id + '-' + idx;
+      var id = 'ans-' + k;
+      return '<div>' +
+        '<div class="part-label"><label for="' + id + '">' + esc(p.label) + '</label><span class="pill-tag">' + p.marks + 'm</span></div>' +
+        '<textarea id="' + id + '" name="' + id + '" class="ans-area" data-ans="' + k + '" placeholder="Write your response...">' + esc(state.answers[k] || '') + '</textarea>' +
         '</div>';
     }).join('');
     partsEl.querySelectorAll('textarea').forEach(function (ta) {
-      ta.addEventListener('input', function () { state.answers[ta.dataset.anskey] = ta.value; });
+      ta.addEventListener('input', function () { state.answers[ta.dataset.ans] = ta.value; });
     });
-
-    document.getElementById('working-pad').value = state.workingPad;
 
     var isRev = !!state.revealed[q.id];
-    var msEl = document.getElementById('markscheme-panel');
-    msEl.hidden = !isRev;
-    document.getElementById('reveal-ms-btn').innerHTML = '<span>' + (isRev ? 'Hide Markscheme' : 'Reveal Markscheme') + '</span><kbd>R</kbd>';
+    document.getElementById('reveal-btn-text').textContent = isRev ? 'Hide Markscheme' : 'Reveal Markscheme';
+    var revArea = document.getElementById('drill-reveal-area');
+    revArea.hidden = !isRev;
+
     if (isRev) {
-      msEl.innerHTML = '<div class="eyebrow" style="color:var(--accent);margin-bottom:6px">Official Markscheme Points</div>' +
-        q.markscheme.map(function (m) { return '<p style="margin:0 0 8px;font-size:13.5px">' + esc(m) + '</p>'; }).join('');
+      document.getElementById('drill-ms-list').innerHTML = q.markscheme.map(function (m) {
+        return '<li>' + esc(m) + '</li>';
+      }).join('');
+
+      var clsRow = document.getElementById('drill-classify-row');
+      clsRow.innerHTML = CLASSIFICATIONS.map(function (c) {
+        var active = state.qClass[q.id] === c.id;
+        return '<button type="button" class="cls-pill" data-cls="' + c.id + '" aria-pressed="' + active + '">' + esc(c.label) + '</button>';
+      }).join('');
+      clsRow.querySelectorAll('[data-cls]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var next = b.dataset.cls;
+          if (state.qClass[q.id] === next) delete state.qClass[q.id];
+          else {
+            state.qClass[q.id] = next;
+            showToast('Logged: ' + b.textContent);
+          }
+          renderHome();
+          renderDrill();
+        });
+      });
     }
 
-    var clsEl = document.getElementById('classify-grid');
-    clsEl.innerHTML = CLASSIFICATIONS.map(function (c) {
-      var pressed = state.qClass[q.id] === c.id;
-      return '<button type="button" class="cls-btn" data-cls="' + c.id + '" aria-pressed="' + pressed + '">' +
-        '<span>' + esc(c.label) + '</span><small>' + state.classifications[c.id] + '</small></button>';
-    }).join('');
-    clsEl.querySelectorAll('[data-cls]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var next = b.dataset.cls;
-        var prev = state.qClass[q.id];
-        if (prev && state.classifications[prev] > 0) state.classifications[prev]--;
-        if (prev === next) {
-          delete state.qClass[q.id];
-        } else {
-          state.qClass[q.id] = next;
-          state.classifications[next]++;
-          showToast('Classified as "' + next.replace('_', ' ') + '"');
-        }
-        renderSidebar();
-        renderHome();
-        renderDrill();
-      });
-    });
-
-    document.getElementById('dtab-resources').innerHTML =
-      '<div class="part-block"><div class="eyebrow">Syllabus Notes</div><p style="margin:6px 0 0;font-size:13.5px">' + esc(q.resources.notes) + '</p></div>' +
-      '<div class="part-block"><div class="eyebrow">Textbook References</div><p style="margin:6px 0 0;font-size:13.5px">' + esc(q.resources.textbook) + '</p></div>' +
-      '<div class="part-block"><div class="eyebrow">Examiner Report</div><p style="margin:6px 0 0;font-size:13.5px">' + esc(q.resources.examiner) + '</p></div>';
+    document.getElementById('resources-drawer-body').innerHTML =
+      '<div class="res-block"><h3>Syllabus Notes</h3><p>' + esc(q.resources.notes) + '</p></div>' +
+      '<div class="res-block"><h3>Textbook</h3><p>' + esc(q.resources.textbook) + '</p></div>' +
+      '<div class="res-block"><h3>Examiner Report</h3><p>' + esc(q.resources.examiner) + '</p></div>';
   }
 
   function renderTopics() {
-    var sel = document.getElementById('topics-subj-select');
+    var inScope = 0, total = 0;
+    TOPIC_UNITS.forEach(function (u) {
+      u.subtopics.forEach(function (s) { total++; if (s.inScope) inScope++; });
+    });
+    document.getElementById('topics-scope-summary').textContent = inScope + ' of ' + total + ' subtopics in school scope';
+
+    var sel = document.getElementById('topics-subject-select');
     if (!sel.options.length) {
       sel.innerHTML = '<option value="all">All 5 Subjects</option>' +
         SUBJECTS.map(function (s) { return '<option value="' + s.id + '">' + esc(s.name) + '</option>'; }).join('');
     }
     sel.value = state.topicSubj;
-
-    var statuses = ['all', 'weak', 'due', 'mastered'];
-    document.getElementById('topics-status-filters').innerHTML = statuses.map(function (st) {
-      return '<button type="button" class="btn btn-sm" data-tstatus="' + st + '" style="' + (state.topicStatus === st ? 'border-color:var(--accent);background:var(--accent-soft);color:var(--accent)' : '') + '">' +
-        st.charAt(0).toUpperCase() + st.slice(1) + '</button>';
-    }).join('');
-    document.getElementById('topics-status-filters').querySelectorAll('[data-tstatus]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        state.topicStatus = b.dataset.tstatus;
-        renderTopics();
-      });
-    });
 
     var q = state.search.trim().toLowerCase();
     var units = TOPIC_UNITS.filter(function (u) {
@@ -1670,72 +1429,58 @@
 
     var html = units.map(function (u) {
       var subj = SUBJECTS.find(function (x) { return x.id === u.subj; });
-      var filteredSubs = u.subtopics.filter(function (sub) {
-        var matchStatus = state.topicStatus === 'all' || sub.status === state.topicStatus;
-        var matchSearch = !q || sub.code.toLowerCase().indexOf(q) >= 0 || sub.name.toLowerCase().indexOf(q) >= 0 || subj.name.toLowerCase().indexOf(q) >= 0;
-        return matchStatus && matchSearch;
+      var subs = u.subtopics.filter(function (sub) {
+        return !q || sub.code.toLowerCase().indexOf(q) >= 0 || sub.name.toLowerCase().indexOf(q) >= 0 || subj.name.toLowerCase().indexOf(q) >= 0;
       });
-      if (!filteredSubs.length) return '';
+      if (!subs.length) return '';
       var allIn = u.subtopics.every(function (s) { return s.inScope; });
       var someIn = u.subtopics.some(function (s) { return s.inScope; });
+      var uid = 'u-' + u.id;
 
-      var rows = filteredSubs.map(function (sub) {
-        var cid = 'scope-' + u.id + '-' + sub.code.replace(/\./g, '_');
-        var badgeCls = sub.status === 'mastered' ? 'badge-good' : sub.status === 'weak' ? 'badge-bad' : 'badge-warn';
-        return '<div class="subtopic-row">' +
-          '<label class="chk-label" for="' + cid + '" style="flex:1;min-width:210px">' +
+      var rows = subs.map(function (sub) {
+        var cid = 's-' + u.id + '-' + sub.code.replace(/\./g, '_');
+        return '<div class="subtopic-item">' +
+          '<label class="chk-wrap" for="' + cid + '" style="flex:1;min-width:210px">' +
           '<input type="checkbox" id="' + cid + '" name="' + cid + '" data-uid="' + u.id + '" data-scode="' + sub.code + '" ' + (sub.inScope ? 'checked' : '') + '>' +
-          '<span><span class="mono" style="font-size:12px;color:var(--accent);margin-right:6px">' + esc(sub.code) + '</span>' + esc(sub.name) + '</span>' +
+          '<span><span class="code-tag">' + esc(sub.code) + '</span>' + esc(sub.name) + '</span>' +
           '</label>' +
-          '<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">' +
-          '<div class="meter-inline"><div class="bar-track"><div class="bar-fill" style="width:' + sub.clarity + '%"></div></div><span class="mono" style="font-size:12px">' + sub.clarity + '%</span></div>' +
-          '<span class="badge ' + badgeCls + '">' + esc(sub.status) + '</span>' +
-          '<button type="button" class="btn btn-sm" data-drill-qid="' + sub.qid + '">Drill Topic</button>' +
+          '<div class="subtopic-right">' +
+          '<span style="font-size:13px;color:var(--muted)">' + sub.clarity + '%</span>' +
+          '<button type="button" class="btn-secondary" style="min-height:38px;padding:4px 12px;font-size:13px" data-drill-qid="' + sub.qid + '">Drill Topic</button>' +
           '</div></div>';
       }).join('');
 
-      var uid = 'unit-' + u.id;
-      return '<div class="card unit-card">' +
-        '<div class="unit-head">' +
-        '<label class="chk-label" for="' + uid + '">' +
+      return '<div class="unit-group">' +
+        '<div class="unit-header">' +
+        '<label class="chk-wrap" for="' + uid + '" style="font-weight:600">' +
         '<input type="checkbox" id="' + uid + '" name="' + uid + '" data-unit-toggle="' + u.id + '" data-indet="' + (!allIn && someIn) + '" ' + (allIn ? 'checked' : '') + '>' +
-        '<span><span class="badge" style="margin-right:6px">' + esc(subj.short) + ' Unit ' + esc(u.code) + '</span>' + esc(u.title) + '</span>' +
+        '<span>' + esc(subj.short) + ' Unit ' + esc(u.code) + ' · ' + esc(u.title) + '</span>' +
         '</label>' +
-        '<span class="muted" style="font-size:12px">' + u.subtopics.filter(function (s) { return s.inScope; }).length + '/' + u.subtopics.length + ' in scope</span>' +
-        '</div>' +
-        '<div class="subtopic-list">' + rows + '</div></div>';
+        '<span style="font-size:13px;color:var(--muted)">' + u.subtopics.filter(function (s) { return s.inScope; }).length + '/' + u.subtopics.length + '</span>' +
+        '</div>' + rows + '</div>';
     }).join('');
 
     var tree = document.getElementById('topics-tree');
-    tree.innerHTML = html || '<div class="card muted">No topics match your current filter.</div>';
-
+    tree.innerHTML = html || '<p class="muted-line">No topics match your search.</p>';
     tree.querySelectorAll('[data-indet="true"]').forEach(function (cb) { cb.indeterminate = true; });
-
     tree.querySelectorAll('[data-unit-toggle]').forEach(function (cb) {
       cb.addEventListener('change', function () {
         var unit = TOPIC_UNITS.find(function (u) { return u.id === cb.dataset.unitToggle; });
         unit.subtopics.forEach(function (s) { s.inScope = cb.checked; });
-        renderSidebar();
-        renderHome();
         renderTopics();
       });
     });
-
     tree.querySelectorAll('[data-scode]').forEach(function (cb) {
       cb.addEventListener('change', function () {
         var unit = TOPIC_UNITS.find(function (u) { return u.id === cb.dataset.uid; });
         var sub = unit.subtopics.find(function (s) { return s.code === cb.dataset.scode; });
         sub.inScope = cb.checked;
-        renderSidebar();
-        renderHome();
         renderTopics();
       });
     });
-
     tree.querySelectorAll('[data-drill-qid]').forEach(function (b) {
       b.addEventListener('click', function () {
         state.activeQ = b.dataset.drillQid;
-        state.stimOverride = null;
         setView('drill');
       });
     });
@@ -1754,20 +1499,17 @@
   }
 
   function normalizePy(s) {
-    return s.trim()
-      .replace(/"/g, "'")
-      .replace(/\s*([=+\-*/<>(),:\[\]])\s*/g, '$1')
-      .replace(/\s+/g, ' ');
+    return s.trim().replace(/"/g, "'").replace(/\s*([=+\-*/<>(),:\[\]])\s*/g, '$1').replace(/\s+/g, ' ');
   }
 
   function renderTerminle() {
-    var pipsEl = document.getElementById('term-pips');
-    pipsEl.innerHTML = SNIPPETS.map(function (sn, i) {
+    var pips = document.getElementById('term-pips');
+    pips.innerHTML = SNIPPETS.map(function (sn, i) {
       var st = state.termState[i];
-      var cls = 'pip' + (i === state.termIdx ? ' active' : '') + (st.solved ? ' solved' : st.failed ? ' failed' : '');
-      return '<button type="button" class="' + cls + '" data-pip="' + i + '" aria-label="Snippet ' + (i + 1) + '">' + (i + 1) + '</button>';
+      var cls = 'pip-btn' + (st.solved ? ' solved' : st.failed ? ' failed' : '');
+      return '<button type="button" class="' + cls + '" data-pip="' + i + '" aria-current="' + (i === state.termIdx) + '" aria-label="Snippet ' + (i + 1) + '">' + (i + 1) + '</button>';
     }).join('');
-    pipsEl.querySelectorAll('[data-pip]').forEach(function (b) {
+    pips.querySelectorAll('[data-pip]').forEach(function (b) {
       b.addEventListener('click', function () { state.termIdx = Number(b.dataset.pip); renderTerminle(); });
     });
 
@@ -1778,62 +1520,52 @@
       dots += '<span class="try-dot' + (i >= st.tries ? ' used' : '') + '"></span>';
     }
     var codeHtml = sn.code.map(function (ln, idx) {
-      var num = '<span style="color:#6b7280;user-select:none;margin-right:12px">' + (idx + 1) + '</span>';
-      if (st.solved && ln.indexOf('____') >= 0) {
-        return num + esc(ln.replace('____', sn.answers[0]));
-      }
+      var num = '<span style="color:var(--muted);user-select:none;margin-right:12px">' + (idx + 1) + '</span>';
+      if (st.solved && ln.indexOf('____') >= 0) return num + esc(ln.replace('____', sn.answers[0]));
       return num + highlightPy(ln);
     }).join('\n');
 
-    var hintHtml = '';
-    if (st.hintLevel > 0) {
-      hintHtml = '<div class="ms-box" style="margin-top:10px">' +
-        '<div class="eyebrow" style="color:var(--accent)">Progressive Hint (' + st.hintLevel + '/2)</div>' +
-        '<p style="margin:4px 0 0;font-size:13px">' + esc(sn.hints[st.hintLevel - 1]) + '</p></div>';
-    }
+    var status = '';
+    if (st.solved) status = '<div class="pill-tag good" style="margin-top:12px">Solved</div>';
+    else if (st.failed) status = '<div class="pill-tag bad" style="margin-top:12px">Answer: ' + esc(sn.answers[0]) + '</div>';
 
-    var statusBanner = '';
-    if (st.solved) {
-      statusBanner = '<div class="badge badge-good" style="margin-top:10px">Solved in ' + (3 - st.tries + 1) + ' attempt(s)</div>';
-    } else if (st.failed) {
-      statusBanner = '<div class="badge badge-bad" style="margin-top:10px">Out of tries · Answer: ' + esc(sn.answers[0]) + '</div>';
-    }
+    var hintHtml = st.hintLevel > 0
+      ? '<div style="margin-top:12px;font-size:13.5px;color:var(--muted)">Hint ' + st.hintLevel + '/2: ' + esc(sn.hints[st.hintLevel - 1]) + '</div>'
+      : '';
 
-    var guessesHtml = st.guesses.length ? '<div class="guess-log">' + st.guesses.map(function (g, idx) {
-      return '<div class="guess-item"><span>Attempt ' + (idx + 1) + ': ' + esc(g) + '</span><span>Mismatch</span></div>';
-    }).join('') + '</div>' : '';
+    var logHtml = st.guesses.length
+      ? '<div class="guess-log">' + st.guesses.map(function (g, i) {
+          return '<div class="guess-row"><span>' + (i + 1) + '. ' + esc(g) + '</span><span>Mismatch</span></div>';
+        }).join('') + '</div>'
+      : '';
 
     document.getElementById('term-body').innerHTML =
-      '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:8px">' +
-      '<div><span class="badge badge-accent">' + esc(sn.topic) + '</span> <strong style="margin-left:6px;font-size:14px">' + esc(sn.prompt) + '</strong></div>' +
-      '<div class="tries-row"><span>Tries left:</span>' + dots + '</div></div>' +
-      '<pre class="code-block"><code>' + codeHtml + '</code></pre>' +
+      '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">' +
+      '<div><span class="pill-tag accent">' + esc(sn.topic) + '</span> <span style="margin-left:6px;font-weight:500">' + esc(sn.prompt) + '</span></div>' +
+      '<div class="tries-dots" aria-label="' + st.tries + ' tries remaining">' + dots + '</div></div>' +
+      '<pre class="code-pre"><code>' + codeHtml + '</code></pre>' +
       '<form class="term-form" id="term-form">' +
-      '<label class="sr-only" for="term-guess-input">Enter missing Python line</label>' +
-      '<input id="term-guess-input" name="termGuess" class="term-input" type="text" autocomplete="off" spellcheck="false" placeholder="Type missing Python statement..." ' + (st.solved || st.failed ? 'disabled' : '') + '>' +
-      '<button type="submit" class="btn btn-primary" ' + (st.solved || st.failed ? 'disabled' : '') + '>Submit</button>' +
-      '<button type="button" class="btn" id="term-hint-btn" ' + (st.hintLevel >= 2 ? 'disabled' : '') + '>Hint (' + st.hintLevel + '/2)</button>' +
-      '</form>' +
-      statusBanner + hintHtml + guessesHtml;
+      '<label class="sr-only" for="term-input">Missing Python statement</label>' +
+      '<input id="term-input" name="termInput" type="text" class="input-field" autocomplete="off" spellcheck="false" placeholder="Type Python statement..." ' + (st.solved || st.failed ? 'disabled' : '') + '>' +
+      '<button type="submit" class="btn-primary" ' + (st.solved || st.failed ? 'disabled' : '') + '>Submit</button>' +
+      '<button type="button" class="btn-secondary" id="term-hint-btn" ' + (st.hintLevel >= 2 ? 'disabled' : '') + '>Hint (' + st.hintLevel + '/2)</button>' +
+      '</form>' + status + hintHtml + logHtml;
 
-    var form = document.getElementById('term-form');
-    form.addEventListener('submit', function (ev) {
+    document.getElementById('term-form').addEventListener('submit', function (ev) {
       ev.preventDefault();
       if (st.solved || st.failed) return;
-      var raw = document.getElementById('term-guess-input').value;
+      var raw = document.getElementById('term-input').value;
       if (!raw.trim()) return;
-      var norm = normalizePy(raw);
-      var ok = sn.answers.some(function (a) { return normalizePy(a) === norm; });
+      var ok = sn.answers.some(function (a) { return normalizePy(a) === normalizePy(raw); });
       if (ok) {
         st.solved = true;
-        showToast('Snippet ' + (state.termIdx + 1) + ' solved!');
+        showToast('Snippet ' + (state.termIdx + 1) + ' solved');
       } else {
         st.guesses.push(raw.trim());
         st.tries--;
         if (st.tries <= 0) st.failed = true;
         else if (st.hintLevel < 2) st.hintLevel++;
       }
-      renderSidebar();
       renderHome();
       renderTerminle();
     });
@@ -1844,97 +1576,75 @@
   }
 
   function renderAll() {
-    renderSidebar();
     renderHome();
     renderDrill();
     renderTopics();
     renderTerminle();
   }
 
-  // Event wiring
+  // Wiring
   document.querySelectorAll('.nav-btn').forEach(function (b) {
     b.addEventListener('click', function () { setView(b.dataset.view); });
   });
-  document.getElementById('hero-start-btn').addEventListener('click', function () { setView('drill'); });
-  document.getElementById('home-open-drill').addEventListener('click', function () { setView('drill'); });
-  document.getElementById('hero-topics-btn').addEventListener('click', function () { setView('topics'); });
-  document.getElementById('home-play-terminle').addEventListener('click', function () { setView('terminle'); });
-
-  document.getElementById('sb-open-btn').addEventListener('click', function () {
-    document.getElementById('sidebar').classList.add('open');
-    document.getElementById('sb-backdrop').classList.add('open');
-    document.getElementById('sb-open-btn').setAttribute('aria-expanded', 'true');
-  });
-  document.getElementById('sb-close-btn').addEventListener('click', closeSidebar);
-  document.getElementById('sb-backdrop').addEventListener('click', closeSidebar);
+  document.getElementById('header-scope-btn').addEventListener('click', function () { setView('topics'); });
+  document.getElementById('home-start-drill').addEventListener('click', function () { setView('drill'); });
+  document.getElementById('home-open-terminle').addEventListener('click', function () { setView('terminle'); });
 
   document.getElementById('theme-toggle').addEventListener('click', function () {
     var next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem('doom-draft1-theme', next); } catch (e) {}
-    document.getElementById('theme-label').textContent = next === 'dark' ? 'Dark' : 'Light';
-  });
-  document.getElementById('theme-label').textContent = document.documentElement.dataset.theme === 'dark' ? 'Dark' : 'Light';
-
-  document.getElementById('quick-search').addEventListener('input', function (e) {
-    state.search = e.target.value;
-    if (state.view !== 'topics' && state.search.trim().length > 0) setView('topics');
-    else renderTopics();
   });
 
-  document.getElementById('topics-subj-select').addEventListener('change', function (e) {
-    state.topicSubj = e.target.value;
-    renderTopics();
-  });
-
-  document.getElementById('reveal-ms-btn').addEventListener('click', function () {
+  document.getElementById('reveal-btn').addEventListener('click', function () {
     state.revealed[state.activeQ] = !state.revealed[state.activeQ];
     renderDrill();
   });
-
-  document.getElementById('ai-shuffle-btn').addEventListener('click', function () {
+  document.getElementById('drill-shuffle-btn').addEventListener('click', function () {
     state.variantActive[state.activeQ] = !state.variantActive[state.activeQ];
-    showToast(state.variantActive[state.activeQ] ? 'AI Shuffle variant applied' : 'Reverted to original question');
+    showToast(state.variantActive[state.activeQ] ? 'AI Shuffle variant applied' : 'Original stimulus restored');
+    renderDrill();
+  });
+  document.getElementById('drill-next-btn').addEventListener('click', function () {
+    var idx = QUESTIONS.findIndex(function (x) { return x.id === state.activeQ; });
+    state.activeQ = QUESTIONS[(idx + 1) % QUESTIONS.length].id;
     renderDrill();
   });
 
-  document.getElementById('working-pad').addEventListener('input', function (e) {
-    state.workingPad = e.target.value;
-  });
+  // Resources drawer
+  var resBackdrop = document.getElementById('resources-backdrop');
+  function openDrawer() {
+    resBackdrop.hidden = false;
+    document.getElementById('drill-resources-btn').setAttribute('aria-expanded', 'true');
+    document.getElementById('close-resources-btn').focus();
+  }
+  function closeDrawer() {
+    resBackdrop.hidden = true;
+    document.getElementById('drill-resources-btn').setAttribute('aria-expanded', 'false');
+  }
+  document.getElementById('drill-resources-btn').addEventListener('click', openDrawer);
+  document.getElementById('close-resources-btn').addEventListener('click', closeDrawer);
+  resBackdrop.addEventListener('click', function (e) { if (e.target === resBackdrop) closeDrawer(); });
 
-  document.querySelectorAll('.sym-btn').forEach(function (b) {
-    b.addEventListener('click', function () {
-      var pad = document.getElementById('working-pad');
-      pad.value += b.dataset.sym;
-      state.workingPad = pad.value;
-      pad.focus();
-    });
+  document.getElementById('topics-subject-select').addEventListener('change', function (e) {
+    state.topicSubj = e.target.value;
+    renderTopics();
   });
-
-  document.querySelectorAll('[data-dtab]').forEach(function (b) {
-    b.addEventListener('click', function () {
-      state.dtab = b.dataset.dtab;
-      document.querySelectorAll('[data-dtab]').forEach(function (x) {
-        x.setAttribute('aria-selected', x.dataset.dtab === state.dtab ? 'true' : 'false');
-      });
-      document.getElementById('dtab-answer').hidden = state.dtab !== 'answer';
-      document.getElementById('dtab-resources').hidden = state.dtab !== 'resources';
-    });
+  document.getElementById('topics-search').addEventListener('input', function (e) {
+    state.search = e.target.value;
+    renderTopics();
   });
 
   document.getElementById('term-share-btn').addEventListener('click', function () {
     var solved = state.termState.filter(function (t) { return t.solved; }).length;
-    var row = state.termState.map(function (t, i) {
-      return (i + 1) + ':' + (t.solved ? '[OK]' : t.failed ? '[X]' : '[.]');
-    }).join(' ');
-    var txt = 'IBDP CS Terminle ' + solved + '/5 | ' + row;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(txt).catch(function () {});
-    }
-    showToast('Copied summary: ' + txt);
+    var row = state.termState.map(function (t, i) { return (i + 1) + ':' + (t.solved ? '[OK]' : t.failed ? '[X]' : '[.]'); }).join(' ');
+    var txt = 'CS Terminle ' + solved + '/5 | ' + row;
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).catch(function () {});
+    showToast('Copied: ' + txt);
   });
 
   document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && !resBackdrop.hidden) closeDrawer();
     var tag = document.activeElement && document.activeElement.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
     if ((e.key === 'r' || e.key === 'R') && state.view === 'drill') {
