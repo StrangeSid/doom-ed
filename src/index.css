@@ -1300,6 +1300,150 @@ button, input, textarea, select {
   white-space: nowrap;
 }
 
+/* ib-questionbank style Units & Topics Tri-State Scope Selector */
+.ut-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.ut-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg);
+}
+
+.ut-count {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.ut-linkbtn {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.ut-linkbtn:hover:not(:disabled) {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+.ut-linkbtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ut-search-wrap {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.ut-list {
+  overflow-y: auto;
+  padding: 6px 8px 10px;
+}
+
+.ut-unit {
+  margin-bottom: 6px;
+}
+
+.ut-unitrow {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-subtle);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 650;
+  transition: background-color 0.12s ease;
+}
+
+.ut-unitrow.has-checked {
+  background: color-mix(in srgb, var(--accent) 16%, var(--surface));
+}
+
+.ut-topicrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 7px 10px 7px 38px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.88rem;
+  transition: background-color 0.12s ease;
+}
+
+.ut-unitrow:hover,
+.ut-topicrow:hover {
+  background: var(--surface-hover);
+}
+
+.ut-topicrow.is-checked {
+  background: var(--accent-soft);
+}
+
+.ut-uname {
+  font-size: 0.9rem;
+  color: var(--ink);
+}
+
+.ut-ucount {
+  margin-left: auto;
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.ut-tcode {
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  min-width: 44px;
+  flex: 0 0 auto;
+}
+
+.ut-ttitle {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--ink-2);
+}
+
+.ut-tcount {
+  font-family: var(--mono);
+  font-size: 0.74rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.ut-card input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
 /* TERMINLE VIEW (Clean Original-Style, Unnumbered Pips, Two-Column Split) */
 .terminle-measure {
   max-width: 880px;

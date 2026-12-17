@@ -4,11 +4,10 @@ import type {
   Manifest,
   SubjectSummary,
   TopicClarityRow,
-  TopicInfo,
   UserSubject,
 } from "../types.ts";
 import { saveSubjects } from "../lib/api.ts";
-import { getTopicColorTier, getUnitInfo } from "../lib/format.ts";
+import { ScopeSelector } from "./ScopeSelector.tsx";
 
 export type OnboardingStep = "subjects" | "scope";
 
@@ -58,29 +57,24 @@ export function OnboardingModal({
     initialSubjects.some((s) => s.includeLegacyEras),
   );
   const [search, setSearch] = useState("");
-  const [topicSearch, setTopicSearch] = useState("");
   const [scopeSubjectId, setScopeSubjectId] = useState<string>(
     () => initialSubjects[0]?.subjectId ?? "",
   );
-  const [scopeModes, setScopeModes] = useState<Record<string, "full" | "custom">>(() => {
-    const modes: Record<string, "full" | "custom"> = {};
-    for (const s of initialSubjects) {
-      modes[s.subjectId] = (s.focusTopics?.length ?? 0) > 0 ? "custom" : "full";
-    }
-    return modes;
-  });
+  const [customModeBySubj, setCustomModeBySubj] = useState<Record<string, boolean>>(
+    () => {
+      const m: Record<string, boolean> = {};
+      for (const s of initialSubjects) {
+        m[s.subjectId] = (s.focusTopics?.length ?? 0) > 0;
+      }
+      return m;
+    },
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setStep(initialStep);
   }, [initialStep]);
-
-  const clarityMap = useMemo(
-    () =>
-      new Map(topicClarity.map((c) => [`${c.subjectId}::${c.topicCode}`, c])),
-    [topicClarity],
-  );
 
   const selectedSubjectIds = useMemo(() => Object.keys(drafts), [drafts]);
 
@@ -128,47 +122,17 @@ export function OnboardingModal({
     });
   };
 
-  const setSubjectScopeMode = (subjectId: string, mode: "full" | "custom") => {
-    setScopeModes((prev) => ({ ...prev, [subjectId]: mode }));
-    if (mode === "full") {
-      setDrafts((prev) => {
-        const cur = prev[subjectId];
-        if (!cur) return prev;
-        return { ...prev, [subjectId]: { ...cur, focusTopics: [] } };
-      });
-    }
-  };
-
-  const toggleFocusTopic = (subjectId: string, topicCode: string) => {
-    setScopeModes((prev) => ({ ...prev, [subjectId]: "custom" }));
-    setDrafts((prev) => {
-      const cur = prev[subjectId];
-      if (!cur) return prev;
-      const exists = cur.focusTopics.includes(topicCode);
-      const focusTopics = exists
-        ? cur.focusTopics.filter((c) => c !== topicCode)
-        : [...cur.focusTopics, topicCode];
-      return { ...prev, [subjectId]: { ...cur, focusTopics } };
-    });
-  };
-
-  const toggleUnitTopics = (
+  const handleScopeChange = (
     subjectId: string,
-    unitCodes: string[],
-    selectAll: boolean,
+    nextFocusTopics: string[],
+    nextCustomMode: boolean,
   ) => {
-    setScopeModes((prev) => ({ ...prev, [subjectId]: "custom" }));
+    setError(null);
+    setCustomModeBySubj((prev) => ({ ...prev, [subjectId]: nextCustomMode }));
     setDrafts((prev) => {
       const cur = prev[subjectId];
       if (!cur) return prev;
-      const unitSet = new Set(unitCodes);
-      const focusTopics = selectAll
-        ? [
-            ...cur.focusTopics,
-            ...unitCodes.filter((c) => !cur.focusTopics.includes(c)),
-          ]
-        : cur.focusTopics.filter((c) => !unitSet.has(c));
-      return { ...prev, [subjectId]: { ...cur, focusTopics } };
+      return { ...prev, [subjectId]: { ...cur, focusTopics: nextFocusTopics } };
     });
   };
 
@@ -185,11 +149,25 @@ export function OnboardingModal({
   };
 
   const handleSave = async () => {
+    const emptyCustom = Object.values(drafts).find(
+      (s) => customModeBySubj[s.subjectId] && s.focusTopics.length === 0,
+    );
+    if (emptyCustom) {
+      const subName =
+        manifest.subjects.find((m) => m.id === emptyCustom.subjectId)?.name ??
+        emptyCustom.subjectId;
+      setScopeSubjectId(emptyCustom.subjectId);
+      setError(
+        `Pick at least one topic for ${subName}, or click Select all.`,
+      );
+      return;
+    }
+
     const list = Object.values(drafts).map((s) => ({
       ...s,
       dailyGoal,
       includeLegacyEras,
-      focusTopics: scopeModes[s.subjectId] === "full" ? [] : s.focusTopics,
+      focusTopics: customModeBySubj[s.subjectId] ? s.focusTopics : [],
     }));
     if (list.length === 0) {
       setError("Select at least one IBDP subject to start.");
@@ -213,42 +191,6 @@ export function OnboardingModal({
   const scopeSubjectDraft = activeScopeSubjectId
     ? drafts[activeScopeSubjectId]
     : undefined;
-  const activeScopeMode =
-    scopeModes[activeScopeSubjectId] ??
-    ((scopeSubjectDraft?.focusTopics.length ?? 0) > 0 ? "custom" : "full");
-
-  const visibleScopeTopics = useMemo(() => {
-    if (!scopeSubjectMeta) return [];
-    const allowed = scopeSubjectMeta.topics.filter(
-      (t) => !scopeSubjectDraft || scopeSubjectDraft.level === "HL" || !t.hl,
-    );
-    const tq = topicSearch.trim().toLowerCase();
-    return tq
-      ? allowed.filter(
-          (t) =>
-            t.code.toLowerCase().includes(tq) ||
-            t.title.toLowerCase().includes(tq) ||
-            getUnitInfo(t.code).unitLabel.toLowerCase().includes(tq),
-        )
-      : allowed;
-  }, [scopeSubjectMeta, scopeSubjectDraft, topicSearch]);
-
-  const groupedUnits = useMemo(() => {
-    const unitMap = new Map<string, { unitLabel: string; topics: TopicInfo[] }>();
-    for (const topic of visibleScopeTopics) {
-      const { unitKey, unitLabel } = getUnitInfo(topic.code);
-      let entry = unitMap.get(unitKey);
-      if (!entry) {
-        entry = { unitLabel, topics: [] };
-        unitMap.set(unitKey, entry);
-      }
-      entry.topics.push(topic);
-    }
-    return Array.from(unitMap.entries()).map(([unitKey, entry]) => ({
-      unitKey,
-      ...entry,
-    }));
-  }, [visibleScopeTopics]);
 
   return (
     <div
@@ -277,7 +219,7 @@ export function OnboardingModal({
             <p className="muted" style={{ margin: "2px 0 0", fontSize: 13 }}>
               {step === "subjects"
                 ? "Select your IBDP subjects, SL/HL levels, and daily drill target."
-                : "Drill only what you have covered in class so far, or keep the full syllabus open."}
+                : "Check whole units or individual subtopics to limit drills to what you've covered."}
             </p>
           </div>
           {canDismiss && (
@@ -291,7 +233,6 @@ export function OnboardingModal({
           )}
         </div>
 
-        {/* Clean 2-step switcher */}
         <div className="tab-bar" role="tablist" aria-label="Setup steps" style={{ marginBottom: 4 }}>
           <button
             type="button"
@@ -431,216 +372,58 @@ export function OnboardingModal({
           </>
         ) : (
           <>
-            {/* Subject tabs inside Step 2 */}
-            <div className="row" style={{ gap: 6 }}>
-              {selectedSubjectIds.map((id) => {
-                const subMeta = manifest.subjects.find((m) => m.id === id);
-                const d = drafts[id];
-                const mode = scopeModes[id] ?? ((d?.focusTopics.length ?? 0) > 0 ? "custom" : "full");
-                return (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`btn btn-sm ${
-                      id === activeScopeSubjectId ? "btn-primary" : ""
-                    }`}
-                    onClick={() => {
-                      setTopicSearch("");
-                      setScopeSubjectId(id);
-                    }}
-                  >
-                    <span>{subMeta?.name ?? id}</span>
-                    <span className="pill mono" style={{ padding: "0 6px" }}>
-                      {mode === "full" || d.focusTopics.length === 0
-                        ? "Full"
-                        : `${d.focusTopics.length}`}
-                    </span>
-                  </button>
-                );
-              })}
+            {/* Subject switcher tabs in Step 2 */}
+            <div className="row-between">
+              <div className="row" style={{ gap: 6 }}>
+                {selectedSubjectIds.map((id) => {
+                  const subMeta = manifest.subjects.find((m) => m.id === id);
+                  const d = drafts[id];
+                  const isCust = Boolean(customModeBySubj[id]);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      className={`btn btn-sm ${
+                        id === activeScopeSubjectId ? "btn-primary" : ""
+                      }`}
+                      onClick={() => setScopeSubjectId(id)}
+                    >
+                      <span>{subMeta?.name ?? id}</span>
+                      <span className="pill mono" style={{ padding: "0 6px" }}>
+                        {!isCust ? "All" : d.focusTopics.length}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              {!isFirstTime && (
+                <div className="scope-legend" style={{ marginTop: 0 }}>
+                  <span className="legend-item">
+                    <span className="topic-dot tier-mastered" /> Mastered
+                  </span>
+                  <span className="legend-item">
+                    <span className="topic-dot tier-reviewing" /> Reviewing
+                  </span>
+                  <span className="legend-item">
+                    <span className="topic-dot tier-needs_work" /> Needs work
+                  </span>
+                </div>
+              )}
             </div>
 
             {scopeSubjectMeta && scopeSubjectDraft && (
-              <div className="stack-sm">
-                <div className="row-between">
-                  <div className="row" style={{ gap: 8 }}>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${
-                        activeScopeMode === "full" ? "btn-primary" : ""
-                      }`}
-                      onClick={() =>
-                        setSubjectScopeMode(scopeSubjectMeta.id, "full")
-                      }
-                    >
-                      Full syllabus (all topics)
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn btn-sm ${
-                        activeScopeMode === "custom" ? "btn-primary" : ""
-                      }`}
-                      onClick={() =>
-                        setSubjectScopeMode(scopeSubjectMeta.id, "custom")
-                      }
-                    >
-                      Covered units only
-                      {scopeSubjectDraft.focusTopics.length > 0
-                        ? ` (${scopeSubjectDraft.focusTopics.length} selected)`
-                        : ""}
-                    </button>
-                  </div>
-
-                  {!isFirstTime && (
-                    <div className="scope-legend" style={{ marginTop: 0 }}>
-                      <span className="legend-item">
-                        <span className="topic-dot tier-mastered" /> Mastered
-                      </span>
-                      <span className="legend-item">
-                        <span className="topic-dot tier-reviewing" /> Reviewing
-                      </span>
-                      <span className="legend-item">
-                        <span className="topic-dot tier-needs_work" /> Needs work
-                      </span>
-                    </div>
-                  )}
-                </div>
-
-                {activeScopeMode === "full" ? (
-                  <div className="banner">
-                    All {visibleScopeTopics.length} subtopics in{" "}
-                    <strong>
-                      {scopeSubjectMeta.name} {scopeSubjectDraft.level}
-                    </strong>{" "}
-                    are in scope for your drills. Switch to{" "}
-                    <strong>Covered units only</strong> if your class hasn&apos;t
-                    finished the syllabus yet.
-                  </div>
-                ) : (
-                  <div className="stack-sm">
-                    <input
-                      id={`onboarding-topic-search-${scopeSubjectMeta.id}`}
-                      name={`topicSearch-${scopeSubjectMeta.id}`}
-                      className="input"
-                      type="search"
-                      placeholder="Filter subtopics e.g. 2.1, A1.2..."
-                      value={topicSearch}
-                      onChange={(e) => setTopicSearch(e.target.value)}
-                    />
-
-                    <div
-                      className="stack-sm"
-                      style={{ maxHeight: 280, overflowY: "auto" }}
-                    >
-                      {groupedUnits.map((unit) => {
-                        const unitCodes = unit.topics.map((t) => t.code);
-                        const selectedInUnit = unitCodes.filter((c) =>
-                          scopeSubjectDraft.focusTopics.includes(c),
-                        ).length;
-                        const allUnitSelected =
-                          unitCodes.length > 0 &&
-                          selectedInUnit === unitCodes.length;
-
-                        return (
-                          <div
-                            key={unit.unitKey}
-                            className="unit-picker-group stack-sm"
-                          >
-                            <div className="row-between">
-                              <div className="row" style={{ gap: 6 }}>
-                                <span
-                                  className="mono"
-                                  style={{ fontSize: 12.5, fontWeight: 600 }}
-                                >
-                                  {unit.unitLabel}
-                                </span>
-                                {selectedInUnit > 0 && (
-                                  <span className="pill pill-accent mono">
-                                    {selectedInUnit}/{unit.topics.length}
-                                  </span>
-                                )}
-                              </div>
-                              <button
-                                type="button"
-                                className="btn btn-ghost btn-sm"
-                                onClick={() =>
-                                  toggleUnitTopics(
-                                    scopeSubjectMeta.id,
-                                    unitCodes,
-                                    !allUnitSelected,
-                                  )
-                                }
-                              >
-                                {allUnitSelected ? "Clear Unit" : "Select Unit"}
-                              </button>
-                            </div>
-
-                            <div className="unit-picker-grid">
-                              {unit.topics.map((topic) => {
-                                const active =
-                                  scopeSubjectDraft.focusTopics.includes(
-                                    topic.code,
-                                  );
-                                const clarity = clarityMap.get(
-                                  `${scopeSubjectMeta.id}::${topic.code}`,
-                                );
-                                const tier = getTopicColorTier(clarity);
-                                const inputId = `onboarding-topic-${scopeSubjectMeta.id}-${topic.code}`;
-                                return (
-                                  <label
-                                    key={topic.code}
-                                    htmlFor={inputId}
-                                    className={`subtopic-check tier-${tier} ${
-                                      active ? "active" : ""
-                                    }`}
-                                  >
-                                    <input
-                                      id={inputId}
-                                      name={`topic-${scopeSubjectMeta.id}-${topic.code}`}
-                                      type="checkbox"
-                                      checked={active}
-                                      onChange={() =>
-                                        toggleFocusTopic(
-                                          scopeSubjectMeta.id,
-                                          topic.code,
-                                        )
-                                      }
-                                    />
-                                    <span
-                                      className={`topic-dot tier-${tier}`}
-                                      aria-hidden="true"
-                                    />
-                                    <span
-                                      className="mono"
-                                      style={{ fontWeight: 600, fontSize: 12 }}
-                                    >
-                                      {topic.code}
-                                    </span>
-                                    <span className="subtopic-title">
-                                      {topic.title}
-                                    </span>
-                                    <span
-                                      className="muted mono"
-                                      style={{
-                                        fontSize: 11,
-                                        marginLeft: "auto",
-                                      }}
-                                    >
-                                      {clarity && clarity.attemptsCount > 0
-                                        ? `${Math.round(clarity.clarityScore)}%`
-                                        : `${topic.total}Q`}
-                                    </span>
-                                  </label>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
+              <ScopeSelector
+                subject={scopeSubjectMeta}
+                level={scopeSubjectDraft.level}
+                focusTopics={scopeSubjectDraft.focusTopics}
+                isCustomMode={Boolean(customModeBySubj[scopeSubjectMeta.id])}
+                topicClarity={topicClarity}
+                maxHeight={320}
+                onChange={(nextFocus, nextCustom) =>
+                  handleScopeChange(scopeSubjectMeta.id, nextFocus, nextCustom)
+                }
+              />
             )}
 
             <div

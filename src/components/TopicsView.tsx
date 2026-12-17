@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type {
   Manifest,
   QuestionRecord,
@@ -10,6 +10,36 @@ import type {
 import { saveSubjects } from "../lib/api.ts";
 import { topicKey } from "../lib/drillPlanner.ts";
 import { getTopicStatus, getUnitInfo } from "../lib/format.ts";
+
+function UnitCheckbox({
+  checked,
+  indeterminate,
+  disabled,
+  label,
+  onChange,
+}: {
+  checked: boolean;
+  indeterminate: boolean;
+  disabled?: boolean;
+  label: string;
+  onChange: () => void;
+}) {
+  const ref = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate;
+  }, [indeterminate]);
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      aria-label={label}
+      style={{ width: 18, height: 18, accentColor: "var(--accent)", cursor: "pointer" }}
+      checked={checked}
+      disabled={disabled}
+      onChange={onChange}
+    />
+  );
+}
 
 export type TopicFilterKind = "all" | "weak" | "due" | "unseen";
 
@@ -168,7 +198,6 @@ export function TopicsView({
   };
 
   const toggleTopicScope = (topicCode: string) => {
-    // When empty (= all topics enabled), clicking unchecks that one topic from full syllabus
     const baseSet =
       focusTopicSet.size === 0
         ? new Set(allowedSubjectTopicCodes)
@@ -182,6 +211,27 @@ export function TopicsView({
       baseSet.delete(topicCode);
     } else {
       baseSet.add(topicCode);
+    }
+
+    const next =
+      baseSet.size === allowedSubjectTopicCodes.length ? [] : Array.from(baseSet);
+    void persistFocusTopics(next);
+  };
+
+  const toggleUnitScope = (unitCodes: string[], currentlyAllSelected: boolean) => {
+    const baseSet =
+      focusTopicSet.size === 0
+        ? new Set(allowedSubjectTopicCodes)
+        : new Set(focusTopicSet);
+
+    if (currentlyAllSelected) {
+      for (const c of unitCodes) baseSet.delete(c);
+      if (baseSet.size === 0) {
+        setScopeError("Keep at least one topic in scope for this subject.");
+        return;
+      }
+    } else {
+      for (const c of unitCodes) baseSet.add(c);
     }
 
     const next =
@@ -306,32 +356,60 @@ export function TopicsView({
         <div className="stack-md">
           {groupedUnits.map(({ unitKey, unitLabel, topics }) => {
             const isCollapsed = Boolean(collapsedUnits[unitKey]);
+            const unitCodes = topics.map((t) => t.code);
+            const selectedInUnit = unitCodes.filter(
+              (c) => !hasScope || focusTopicSet.has(c),
+            ).length;
+            const unitAll = unitCodes.length > 0 && selectedInUnit === unitCodes.length;
+            const unitPartial = selectedInUnit > 0 && selectedInUnit < unitCodes.length;
+
             return (
               <div key={unitKey} className="unit-group stack-sm">
-                <button
-                  type="button"
+                <div
                   className="row-between"
                   style={{
-                    background: "transparent",
-                    border: 0,
                     borderBottom: "1px solid var(--border)",
                     padding: "6px 2px 10px",
-                    cursor: "pointer",
-                    textAlign: "left",
-                    width: "100%",
                   }}
-                  onClick={() => toggleUnit(unitKey)}
                 >
-                  <div className="row" style={{ gap: 8 }}>
-                    <span className="mono" style={{ fontWeight: 650 }}>
-                      {unitLabel}
-                    </span>
-                    <span className="pill">{topics.length} topics</span>
+                  <div className="row" style={{ gap: 10 }}>
+                    {activeUserSubject && (
+                      <UnitCheckbox
+                        checked={unitAll}
+                        indeterminate={unitPartial}
+                        disabled={savingScope}
+                        label={`Include all topics in ${unitLabel}`}
+                        onChange={() => toggleUnitScope(unitCodes, unitAll)}
+                      />
+                    )}
+                    <button
+                      type="button"
+                      className="row"
+                      style={{
+                        background: "transparent",
+                        border: 0,
+                        padding: 0,
+                        gap: 8,
+                        cursor: "pointer",
+                      }}
+                      onClick={() => toggleUnit(unitKey)}
+                    >
+                      <span className="mono" style={{ fontWeight: 650 }}>
+                        {unitLabel}
+                      </span>
+                      <span className="pill">
+                        {selectedInUnit}/{topics.length} in scope
+                      </span>
+                    </button>
                   </div>
-                  <span className="muted" style={{ fontSize: 13 }}>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    onClick={() => toggleUnit(unitKey)}
+                  >
                     {isCollapsed ? "Expand +" : "Collapse -"}
-                  </span>
-                </button>
+                  </button>
+                </div>
 
                 {!isCollapsed && (
                   <div className="stack-sm">
