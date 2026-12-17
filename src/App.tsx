@@ -28,7 +28,7 @@ import {
   type PlannedQuestion,
 } from "./lib/drillPlanner.ts";
 import { AuthScreen } from "./components/AuthScreen.tsx";
-import { OnboardingModal } from "./components/OnboardingModal.tsx";
+import { OnboardingModal, type OnboardingStep } from "./components/OnboardingModal.tsx";
 import { TodayView } from "./components/TodayView.tsx";
 import { DrillView } from "./components/DrillView.tsx";
 import { TopicsView, type TopicFilterKind } from "./components/TopicsView.tsx";
@@ -102,7 +102,8 @@ export function App() {
   const [todayPlays, setTodayPlays] = useState<CsGamePlayRow[]>([]);
   const [gameStreak, setGameStreak] = useState(0);
 
-  const [subjectsModalOpen, setSubjectsModalOpen] = useState(false);
+  const [subjectsModalStep, setSubjectsModalStep] = useState<OnboardingStep | null>(null);
+  const subjectsModalOpen = subjectsModalStep !== null;
   const [customDrill, setCustomDrill] = useState<{
     title: string;
     items: PlannedQuestion[];
@@ -202,7 +203,7 @@ export function App() {
       setSummary(sumRes.value);
       setSummaryLoaded(true);
       if (sumRes.value.subjects.length === 0) {
-        setSubjectsModalOpen(true);
+        setSubjectsModalStep("subjects");
       }
     } else {
       setLoadError(
@@ -298,7 +299,7 @@ export function App() {
 
   const handleSubjectsSaved = (subjects: UserSubject[]) => {
     setSummary((prev) => ({ ...prev, subjects }));
-    setSubjectsModalOpen(false);
+    setSubjectsModalStep(null);
     setCustomDrill(null);
   };
 
@@ -521,7 +522,7 @@ export function App() {
             type="button"
             className="nav-tab"
             aria-selected={subjectsModalOpen}
-            onClick={() => setSubjectsModalOpen(true)}
+            onClick={() => setSubjectsModalStep("subjects")}
           >
             <svg
               className="ico"
@@ -624,7 +625,7 @@ export function App() {
               setTopicsFilter("all");
               navigate("topics");
             }}
-            onEditScope={() => setSubjectsModalOpen(true)}
+            onEditScope={() => setSubjectsModalStep("scope")}
           />
         )}
 
@@ -690,9 +691,10 @@ export function App() {
         <OnboardingModal
           manifest={manifest}
           initialSubjects={summary.subjects}
+          initialStep={subjectsModalStep ?? "subjects"}
           topicClarity={summary.topicClarity}
           canDismiss={!needsOnboarding}
-          onClose={() => setSubjectsModalOpen(false)}
+          onClose={() => setSubjectsModalStep(null)}
           onSaved={handleSubjectsSaved}
         />
       )}

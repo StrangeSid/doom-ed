@@ -1,64 +1,33 @@
 # doom-ed
 
-Daily adaptive IB practice, error classification & spaced retesting, curated topic learning resources, and an IBDP Computer Science (Python) Terminle game.
+**You're not doomed.**
 
-> Clean-slate rebuild on `v2` (previous `main` branch is frozen as an inactive archive).
+Use it at [doomed.sidevv.xyz](https://doomed.sidevv.xyz).
 
-## Features
+Most IB revision tools either dump every past paper question on your screen at once or bury you in setup before you answer a single prompt. `doom-ed` is built for getting a little done every day so exams don't creep up on you.
 
-- **Accounts & sync (Cloudflare Pages + D1)**: Email + password, 6-digit email OTP (Resend in production, local dev helper via `ALLOW_DEV_OTP=1`), and optional Google OAuth 2.0. All progress is strictly scoped by `user_id` from server-verified `HttpOnly` session cookies.
-- **Daily Drill Engine**: Prioritizes due spaced-retest items, low-clarity topics (`<65%`), and fresh syllabus coverage across your enrolled IB subjects (`SL`/`HL`) and focus topics.
-- **5-way Classification & Topic Clarity**: After revealing the official markscheme, classify each question as `Got it`, `Careless`, `Concept gap`, `Command term`, or `No clue`. Updates per-question spaced intervals and per-topic `clarityScore` (`0–100`).
-- **Offline IB Resource Catalog**: Built from the local `ib-resource-scraping` SQLite index (`notes`, `textbook`, `syllabus`, `report`, `boundary`, `specimen`, `markscheme`) + `ib-questionbank` question chunks (`29,747` questions across `19` subjects) — zero runtime calls to Vercel.
-- **IBDP CS (2027 Python) Terminle**: Daily puzzle and topic-filtered practice mode (`A1.2`, `B2.1`–`B2.5`, `B3.1`–`B3.2`, `B4.1`) where students trace Python snippets and predict exact stdout or exception names with Wordle-style tile feedback and progressive trace hints.
-- **Optional LLM Layer**: When `LLM_API_KEY` is configured, generates `AI Variant` shuffled/synthesized IB-style questions and markscheme-grounded mistake explanations driven by classification & topic clarity.
+## How it works
 
-## Local Setup
+1. **Pick your subjects and your exam scope.**
+   When you make an account, choose the IBDP subjects you take, SL or HL, how many questions you want per day, and how much of the syllabus is actually on your next test. If you haven't covered Unit 4 in class yet, leave it out of scope so drills stay relevant.
 
-### 1. Install & generate data
+2. **Do your daily drill.**
+   Hit **Start Drill** on your Today page. Case studies, tables, and diagrams sit on the left while your answer boxes sit on the right. Write your answer and hit **Review** to get a short AI check against the official IB marking scheme, or open **Show Markscheme** directly to check yourself.
+   - If the AI grades something unfairly or misses an acceptable alternative, click **Report AI mistake** right inside the review card so I can fix it.
+   - Any question you've seen before automatically shuffles into a fresh variation next time so you aren't just recognizing old answers from memory.
 
-Requires Node.js, Python 3.10+, and local sibling data repos (`../ib-questionbank` and `~/ib-resource-scraping`).
+3. **Tag what actually went wrong.**
+   After checking, mark the question as **Got it**, **Careless**, **Concept gap**, **Command term**, or **No clue**. Your weak topics show up at the top of your **Today** page, and your **Topics** tab colour-codes every subtopic green, teal, amber, or grey so you can see where you stand at a glance.
 
-```bash
-npm install
-npm run data:build
-```
+4. **Read the right notes when you get stuck.**
+   Hit **Resources** inside a drill or next to any topic to pull up matching IB syllabus guides, revision notes, textbooks, and examiner reports without leaving the page.
 
-### 2. Initialize local D1 & dev secrets
+5. **Terminle (if you take Computer Science).**
+   A Python output-tracing mini-game for the IBDP CS syllabus. Read the snippet and predict exact stdout or exception in 3 tries, with progressive hints if you miss.
 
-```bash
-cp .env.example .dev.vars
-npx wrangler d1 execute doom-ed-db --local --file=./schema.sql
-```
+6. **Tell me what's missing.**
+   Use the **Feature Requests** tab to suggest anything you want improved or upvote requests from other students.
 
-### 3. Run locally
+---
 
-```bash
-npm run cf:dev
-```
-
-For Vite hot reload alongside the local Pages Functions API:
-
-```bash
-# Terminal 1
-npm run cf:dev
-
-# Terminal 2
-npm run dev
-```
-
-## Verification
-
-```bash
-npm run lint
-npx tsc -p tsconfig.functions.json --noEmit
-npm run test:unit
-npm run build
-```
-
-## Deploying to Cloudflare Pages
-
-1. Create a D1 database (`npx wrangler d1 create doom-ed-db`) and set `database_id` in `wrangler.toml`.
-2. Apply schema remotely (`npm run db:init:remote`).
-3. Set secrets (`SESSION_SECRET`, optional `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`, `RESEND_API_KEY`, `EMAIL_FROM`, `LLM_BASE_URL`, `LLM_API_KEY`, `LLM_MODEL`) via `wrangler pages secret put`.
-4. Build data & bundle, then deploy: `npm run data:build && npm run build && npx wrangler pages deploy dist --project-name doom-ed`.
+Interested in the codebase, D1 schema, or self-hosting? See [ARCHITECTURE.md](./ARCHITECTURE.md).
