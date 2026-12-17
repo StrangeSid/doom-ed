@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>doom-ed — 5 Calm UI/UX Architecture Drafts</title>
+<title>doom-ed — 5 Left-Aligned UI/UX Architecture Drafts</title>
 <script>
 (function () {
   try {
@@ -89,7 +89,7 @@
     letter-spacing: -0.028em;
     line-height: 1.15;
   }
-  .lede { margin: 8px 0 0; color: var(--muted); max-width: 62ch; font-weight: 400; }
+  .lede { margin: 8px 0 0; color: var(--muted); max-width: 68ch; font-weight: 400; }
   .theme-btn {
     min-height: 44px;
     min-width: 44px;
@@ -127,55 +127,130 @@
 
   /* Mini Architecture Previews */
   .preview {
-    height: 168px;
-    padding: 16px;
+    height: 176px;
     border-bottom: 1px solid var(--border);
+    overflow: hidden;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    overflow: hidden;
   }
 
-  /* 1. Segmented Scope Bar */
-  .p-1 { background: #fdfdfd; color: #111827; gap: 8px; }
-  .p-1-head { display: flex; justify-content: space-between; align-items: center; }
-  .p-1-btn { background: #2563eb; color: #fff; font-size: 10px; font-weight: 600; padding: 3px 9px; border-radius: 6px; }
-  .p-1-seg { display: flex; gap: 2px; height: 7px; border-radius: 99px; overflow: hidden; margin-top: 2px; }
-  .p-1-list { border-top: 1px solid #e5e7eb; display: flex; flex-direction: column; }
-  .p-1-row { display: flex; align-items: center; gap: 7px; padding: 4px 0; border-bottom: 1px solid #e5e7eb; font-size: 10px; }
-  .p-1-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
+  /* Shared mini shell helpers */
+  .pv-shell {
+    display: grid;
+    grid-template-columns: 62px 1fr;
+    height: 100%;
+  }
+  .pv-rail {
+    padding: 10px 7px;
+    border-right: 1px solid #e5e7eb;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 8px;
+  }
+  .pv-rail-brand { font-weight: 700; font-size: 9px; margin-bottom: 4px; }
+  .pv-rail-item {
+    padding: 3px 5px;
+    border-radius: 4px;
+    color: #6b7280;
+    font-weight: 500;
+  }
+  .pv-rail-foot {
+    margin-top: auto;
+    font-family: var(--mono);
+    font-size: 7px;
+    color: #6b7280;
+  }
+  .pv-main {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    min-width: 0;
+  }
+  .pv-2col {
+    display: grid;
+    grid-template-columns: 1.3fr 0.9fr;
+    gap: 8px;
+    align-items: start;
+  }
+  .pv-box {
+    background: #ffffff;
+    border: 1px solid #e5e7eb;
+    border-radius: 6px;
+    padding: 6px 7px;
+  }
+  .pv-track {
+    display: block;
+    width: 100%;
+    height: 4px;
+    background: #e5e7eb;
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .pv-fill {
+    display: block;
+    height: 100%;
+    border-radius: 99px;
+  }
 
-  /* 2. 7-Day Clarity Graph */
-  .p-2 { background: #f8faf8; color: #18201c; gap: 9px; }
-  .p-2-card { background: #ffffff; border: 1px solid #e2e8e4; border-radius: 10px; padding: 10px 12px; display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 10px; align-items: center; }
-  .p-2-dots { display: flex; gap: 4px; margin: 4px 0 6px; }
-  .p-2-dot { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid #cbd5cf; }
+  /* 1. 232px Cobalt Left Sidebar + Scope & Clarity */
+  .p-1 { background: #fdfdfd; color: #111827; }
+  .p-1 .pv-rail { background: #ffffff; }
+  .p-1 .pv-rail-item.on { background: #eff6ff; color: #2563eb; font-weight: 700; }
+  .p-1-btn { background: #2563eb; color: #fff; font-size: 8px; font-weight: 600; padding: 2px 7px; border-radius: 4px; display: inline-block; }
+  .p-1-seg { display: flex; gap: 1.5px; height: 5px; border-radius: 99px; overflow: hidden; margin-top: 3px; }
+  .p-1-seg span { display: block; height: 100%; }
+  .p-1-row { display: flex; align-items: center; gap: 5px; padding: 3px 0; border-bottom: 1px solid #e5e7eb; font-size: 8px; }
+  .p-1-dot { width: 5px; height: 5px; border-radius: 50%; flex-shrink: 0; }
+
+  /* 2. Flush-Left Underline Topbar + Editorial Mix (Emerald) */
+  .p-2 { background: #f8faf8; color: #18201c; }
+  .p-2-top {
+    padding: 7px 12px 0;
+    background: #ffffff;
+    border-bottom: 1px solid #e2e8e4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 8px;
+  }
+  .p-2-tabs { display: flex; gap: 10px; align-items: center; }
+  .p-2-tab { padding: 4px 0 5px; color: #5a6860; border-bottom: 2px solid transparent; }
+  .p-2-tab.on { color: #0f766e; border-bottom-color: #0f766e; font-weight: 700; }
+  .p-2-body { padding: 10px 12px; display: grid; grid-template-columns: 1.35fr 0.85fr; gap: 9px; align-items: start; }
+  .p-2-banner { background: #ffffff; border: 1px solid #e2e8e4; border-radius: 7px; padding: 7px 9px; }
+  .p-2-dots { display: flex; gap: 3px; margin: 4px 0 5px; }
+  .p-2-dot { width: 6px; height: 6px; border-radius: 50%; border: 1.2px solid #c7d3cc; }
   .p-2-dot.on { background: #0f766e; border-color: #0f766e; }
-  .p-2-cta { display: inline-block; background: #0f766e; color: #fff; font-size: 9.5px; font-weight: 600; padding: 3px 8px; border-radius: 6px; }
-  .p-2-chips { display: flex; gap: 4px; flex-wrap: wrap; }
-  .p-2-chip { background: #fff; border: 1px solid #e2e8e4; border-radius: 99px; font-size: 9px; padding: 1px 7px; color: #5a6860; }
+  .p-2-cta { display: inline-block; background: #0f766e; color: #fff; font-size: 7.5px; font-weight: 600; padding: 2px 7px; border-radius: 4px; }
 
-  /* 3. Top Missed Topics Spotlight */
-  .p-3 { background: #fafbfc; color: #121417; gap: 7px; }
-  .p-3-head { display: flex; justify-content: space-between; align-items: center; }
-  .p-3-cta { background: #0d9488; color: #fff; font-size: 9.5px; font-weight: 600; padding: 3px 9px; border-radius: 6px; }
-  .p-3-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 7px; padding: 5px 8px; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 9.5px; }
-  .p-3-bar { height: 4px; width: 76px; background: #e2e8f0; border-radius: 99px; overflow: hidden; margin-top: 3px; }
-  .p-3-fill { height: 100%; background: #0d9488; }
+  /* 3. Slim 216px Teal Left Rail + Spotlight & Trend */
+  .p-3 { background: #fafbfc; color: #121417; }
+  .p-3 .pv-rail { background: #ffffff; border-right-color: #e2e8f0; }
+  .p-3 .pv-rail-item { position: relative; padding-left: 7px; }
+  .p-3 .pv-rail-item.on { background: #f1f5f9; color: #121417; font-weight: 700; }
+  .p-3 .pv-rail-item.on::before { content: ""; position: absolute; left: 0; top: 3px; bottom: 3px; width: 2.5px; background: #0d9488; border-radius: 0 2px 2px 0; }
+  .p-3-cta { background: #0d9488; color: #fff; font-size: 8px; font-weight: 600; padding: 2px 7px; border-radius: 4px; }
+  .p-3-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 5px; padding: 4px 6px; display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 8px; }
 
-  /* 4. Daily Ring + Subject Bars */
-  .p-4 { background: #f8faf8; color: #101513; gap: 8px; }
-  .p-4-top { display: flex; align-items: center; gap: 12px; }
-  .p-4-bars { display: flex; flex-direction: column; gap: 5px; }
-  .p-4-bar-row { display: flex; align-items: center; gap: 6px; font-size: 9.5px; }
-  .p-4-track { flex: 1; height: 5px; background: #e1e8e4; border-radius: 99px; overflow: hidden; }
-  .p-4-fill { height: 100%; background: #0f766e; }
+  /* 4. Dual-Row Underline Topbar + Combined Summary Strip */
+  .p-4 { background: #f8faf8; color: #18201c; }
+  .p-4-top { background: #ffffff; border-bottom: 1px solid #e2e8e4; padding: 5px 12px 0; }
+  .p-4-row1 { display: flex; justify-content: space-between; font-size: 8px; color: #5a6860; padding-bottom: 3px; }
+  .p-4-row2 { display: flex; gap: 10px; font-size: 8px; border-top: 1px solid #eef2ef; }
+  .p-4-tab { padding: 4px 0; color: #5a6860; border-bottom: 2px solid transparent; }
+  .p-4-tab.on { color: #0f766e; border-bottom-color: #0f766e; font-weight: 700; }
+  .p-4-body { padding: 9px 12px; display: flex; flex-direction: column; gap: 7px; }
+  .p-4-strip { background: #ffffff; border: 1px solid #e2e8e4; border-radius: 7px; padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 
-  /* 5. 28-Day Retention Grid */
-  .p-5 { background: #fdfdfd; color: #141518; gap: 8px; }
-  .p-5-top { display: flex; justify-content: space-between; font-size: 10px; font-weight: 600; }
-  .p-5-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; }
-  .p-5-cell { height: 14px; border-radius: 3px; background: #e2e8f0; }
+  /* 5. Left Sidebar w/ Inline Subject Quick-Switch + Retention Heatmap */
+  .p-5 { background: #fdfdfd; color: #111827; }
+  .p-5 .pv-rail { background: #ffffff; }
+  .p-5 .pv-rail-item.on { background: #eff6ff; color: #2563eb; font-weight: 700; }
+  .p-5-subjs { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; padding-top: 4px; border-top: 1px solid #e5e7eb; font-size: 7px; color: #6b7280; }
+  .p-5-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2.5px; margin-top: 4px; }
+  .p-5-cell { height: 9px; border-radius: 2px; background: #e5e7eb; }
   .p-5-cell.l1 { background: #bfdbfe; }
   .p-5-cell.l2 { background: #60a5fa; }
   .p-5-cell.l3 { background: #2563eb; }
@@ -220,9 +295,9 @@
 <div class="wrap">
   <header class="top-header">
     <div>
-      <div class="eyebrow">doom-ed · IBDP Study Architecture Iteration</div>
-      <h1>5 Focused UI/UX Architecture Drafts</h1>
-      <p class="lede">Clean sans typography, one calm homepage focus signal per draft, split-pane Drill with progressive markscheme reveal, synced Unit &rarr; Subtopic scope, and 5-snippet CS Terminle.</p>
+      <div class="eyebrow">doom-ed &middot; Left-Aligned Sidebar vs Topbar Iteration</div>
+      <h1>5 Left-Aligned UI/UX Architecture Drafts</h1>
+      <p class="lede">Left-aligned two-column Home layouts comparing sticky Left Sidebars vs flush-left Underline Topbars, combining segmented scope, clarity sparklines, Top Missed bars, daily rings, and retention heatmaps alongside split-pane Drill, Topics scope, and CS Terminle.</p>
     </div>
     <button type="button" class="theme-btn" id="theme-toggle" aria-label="Toggle gallery theme">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2"/></svg>
@@ -234,28 +309,51 @@
     <!-- Draft 1 -->
     <article class="card">
       <div class="preview p-1" aria-hidden="true">
-        <div class="p-1-head">
-          <div>
-            <div style="font-size:13px;font-weight:700">Today</div>
-            <div style="font-size:9px;color:#6b7280">5 questions due in your school scope</div>
+        <div class="pv-shell">
+          <div class="pv-rail">
+            <div class="pv-rail-brand">doom-ed</div>
+            <div class="pv-rail-item on">Today</div>
+            <div class="pv-rail-item">Drill</div>
+            <div class="pv-rail-item">Topics</div>
+            <div class="pv-rail-item">Terminle</div>
+            <div class="pv-rail-foot">Scope 14/18</div>
           </div>
-          <span class="p-1-btn">Start Drill</span>
-        </div>
-        <div class="p-1-seg">
-          <span style="width:33%;background:#15803d"></span>
-          <span style="width:28%;background:#2563eb"></span>
-          <span style="width:17%;background:#d97706"></span>
-          <span style="width:22%;background:#d1d5db"></span>
-        </div>
-        <div class="p-1-list">
-          <div class="p-1-row"><span class="p-1-dot" style="background:#d97706"></span><span style="flex:1;font-weight:500">Econ 2.2 &middot; Elasticity &amp; Tariff</span><span style="color:#6b7280">12h</span></div>
-          <div class="p-1-row" style="border-bottom:0"><span class="p-1-dot" style="background:#2563eb"></span><span style="flex:1;font-weight:500">BM 3.5 &middot; Kestrel Ratios</span><span style="color:#6b7280">1d</span></div>
+          <div class="pv-main">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong style="font-size:11px">Today</strong>
+              <span class="p-1-btn">Start Drill</span>
+            </div>
+            <div class="pv-2col">
+              <div style="display:flex;flex-direction:column;gap:5px">
+                <div class="pv-box" style="padding:5px">
+                  <div style="font-size:7px;color:#6b7280;font-weight:600">SCOPE 14/18</div>
+                  <div class="p-1-seg">
+                    <span style="width:34%;background:#15803d"></span>
+                    <span style="width:28%;background:#2563eb"></span>
+                    <span style="width:16%;background:#d97706"></span>
+                    <span style="width:22%;background:#d1d5db"></span>
+                  </div>
+                </div>
+                <div>
+                  <div class="p-1-row"><span class="p-1-dot" style="background:#d97706"></span><span style="flex:1;font-weight:600">Econ 2.2</span><span style="color:#6b7280">12h</span></div>
+                  <div class="p-1-row" style="border-bottom:0"><span class="p-1-dot" style="background:#2563eb"></span><span style="flex:1;font-weight:600">BM 3.5</span><span style="color:#6b7280">1d</span></div>
+                </div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:5px">
+                <div class="pv-box">
+                  <div style="display:flex;justify-content:space-between;font-size:7px;color:#2563eb;font-weight:700"><span>7d</span><span>58&rarr;71%</span></div>
+                  <svg viewBox="0 0 80 28" width="100%" height="26"><polyline points="4,24 18,21 32,18 46,15 60,11 76,6" fill="none" stroke="#2563eb" stroke-width="2" stroke-linecap="round"/><circle cx="76" cy="6" r="2.2" fill="#2563eb"/></svg>
+                </div>
+                <div class="pv-box" style="font-size:7.5px;display:flex;justify-content:space-between"><strong>Terminle</strong><span style="color:#6b7280">0/5</span></div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       <div class="card-body">
-        <span class="arch-tag">Draft 1 &middot; Draft 1 Look</span>
-        <h2 class="card-title">Segmented Scope Bar</h2>
-        <p class="card-desc">680px Today canvas with one crisp segmented scope bar (14/18 in scope: Mastered 6 &middot; Reviewing 5 &middot; Needs work 3 &middot; Out 4), 5 quiet queue rows, and split-pane Drill + Terminle.</p>
+        <span class="arch-tag">Draft 1 &middot; Left Sidebar &middot; Cobalt</span>
+        <h2 class="card-title">232px Left Sidebar + Scope &amp; Clarity</h2>
+        <p class="card-desc">Sticky 232px left sidebar with cobalt active pill and live scope footer, paired with a left-aligned 2-column Home combining the Segmented Scope Bar and Due Queue with a 7-Day Clarity sparkline and CS Terminle.</p>
         <div class="card-foot">
           <span style="font-size:12px;color:var(--muted)">#fdfdfd / #141518 &middot; #2563eb</span>
           <a class="open-btn" href="./draft-1.html">
@@ -269,31 +367,49 @@
     <!-- Draft 2 -->
     <article class="card">
       <div class="preview p-2" aria-hidden="true">
-        <div class="p-2-card">
-          <div>
-            <div style="font-size:9px;color:#0f766e;font-weight:600">Today's Mix &middot; 5</div>
-            <div style="font-size:11px;font-weight:700;line-height:1.25">Econ 2.2 &middot; Elasticity</div>
-            <div class="p-2-dots">
-              <span class="p-2-dot on"></span><span class="p-2-dot"></span><span class="p-2-dot"></span><span class="p-2-dot"></span><span class="p-2-dot"></span>
-            </div>
-            <span class="p-2-cta">Start Today's Drill &rarr;</span>
+        <div class="p-2-top">
+          <div class="p-2-tabs">
+            <strong style="font-size:9px">doom-ed</strong>
+            <span class="p-2-tab on">Today</span>
+            <span class="p-2-tab">Drill</span>
+            <span class="p-2-tab">Topics</span>
+            <span class="p-2-tab">Terminle</span>
           </div>
-          <div style="background:#f8faf8;border:1px solid #e2e8e4;border-radius:7px;padding:6px">
-            <div style="display:flex;justify-content:space-between;font-size:8px;color:#0f766e;font-weight:700"><span>7d</span><span>58&rarr;71%</span></div>
-            <svg viewBox="0 0 90 34" width="100%" height="34">
-              <polyline points="4,28 18,25 32,22 46,19 60,14 74,11 86,8" fill="none" stroke="#0f766e" stroke-width="2" stroke-linecap="round"/>
-              <circle cx="86" cy="8" r="2.5" fill="#0f766e"/>
-            </svg>
-          </div>
+          <span style="font-family:var(--mono);font-size:7.5px;color:#5a6860">6d &middot; 14/18</span>
         </div>
-        <div class="p-2-chips">
-          <span class="p-2-chip">Econ</span><span class="p-2-chip">Maths AA</span><span class="p-2-chip">BM</span><span class="p-2-chip">CS</span><span class="p-2-chip">Physics</span>
+        <div class="p-2-body">
+          <div style="display:flex;flex-direction:column;gap:6px">
+            <div class="p-2-banner">
+              <div style="font-size:7.5px;color:#0f766e;font-weight:700">Today's Mix &middot; 5</div>
+              <div style="font-size:9.5px;font-weight:700">Econ 2.2 &middot; Elasticity</div>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px">
+                <div class="p-2-dots" style="margin:0"><span class="p-2-dot on"></span><span class="p-2-dot"></span><span class="p-2-dot"></span><span class="p-2-dot"></span><span class="p-2-dot"></span></div>
+                <span class="p-2-cta">Start &rarr;</span>
+              </div>
+            </div>
+            <div style="font-size:7.5px;display:flex;flex-direction:column;gap:3px">
+              <div style="display:flex;align-items:center;gap:6px"><strong>Econ 2.2</strong><span class="pv-track" style="flex:1"><span class="pv-fill" style="width:48%;background:#0f766e"></span></span><span style="color:#5a6860">48%</span></div>
+              <div style="display:flex;align-items:center;gap:6px"><strong>Phys A1.3</strong><span class="pv-track" style="flex:1"><span class="pv-fill" style="width:44%;background:#0f766e"></span></span><span style="color:#5a6860">44%</span></div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:5px">
+            <div class="pv-box" style="display:flex;align-items:center;gap:6px;border-color:#e2e8e4">
+              <svg viewBox="0 0 36 36" width="24" height="24"><circle cx="18" cy="18" r="13" fill="none" stroke="#e2e8e4" stroke-width="4"/><circle cx="18" cy="18" r="13" fill="none" stroke="#0f766e" stroke-width="4" stroke-dasharray="58 100" transform="rotate(-90 18 18)"/></svg>
+              <div style="font-size:7.5px"><strong>0/5 today</strong><div style="color:#5a6860">71% avg</div></div>
+            </div>
+            <div class="pv-box" style="border-color:#e2e8e4;display:flex;flex-direction:column;gap:4px;font-size:7.5px">
+              <div style="display:flex;justify-content:space-between"><span>Econ</span><span>63%</span></div>
+              <span class="pv-track"><span class="pv-fill" style="width:63%;background:#0f766e"></span></span>
+              <div style="display:flex;justify-content:space-between"><span>CS</span><span>76%</span></div>
+              <span class="pv-track"><span class="pv-fill" style="width:76%;background:#0f766e"></span></span>
+            </div>
+          </div>
         </div>
       </div>
       <div class="card-body">
-        <span class="arch-tag">Draft 2 &middot; Draft 3 Look</span>
-        <h2 class="card-title">7-Day Clarity Graph</h2>
-        <p class="card-desc">740px Today's Mix centerpiece card with 5 progress dots and an inline Mon&ndash;Sun clarity sparkline (58% &rarr; 71%), 5 subject chips, quiet CS Terminle row, and split-pane Drill.</p>
+        <span class="arch-tag">Draft 2 &middot; Underline Topbar &middot; Emerald</span>
+        <h2 class="card-title">Flush-Left Underline Topbar + Editorial Mix</h2>
+        <p class="card-desc">Flush-left underline topbar aligned directly above a 2-column emerald Home combining Today's Mix and Top Missed Topics on the left with the Daily Ring, Subject Progress bars, and CS Terminle on the right.</p>
         <div class="card-foot">
           <span style="font-size:12px;color:var(--muted)">#f8faf8 / #101513 &middot; #0f766e</span>
           <a class="open-btn" href="./draft-2.html">
@@ -307,26 +423,50 @@
     <!-- Draft 3 -->
     <article class="card">
       <div class="preview p-3" aria-hidden="true">
-        <div class="p-3-head">
-          <div>
-            <div style="font-size:12.5px;font-weight:700">Today</div>
-            <div style="font-size:9px;color:#64748b">5 drills queued across HL</div>
+        <div class="pv-shell" style="grid-template-columns:58px 1fr">
+          <div class="pv-rail">
+            <div class="pv-rail-brand">doom-ed</div>
+            <div class="pv-rail-item on">Today</div>
+            <div class="pv-rail-item">Drill</div>
+            <div class="pv-rail-item">Topics</div>
+            <div class="pv-rail-item">Terminle</div>
+            <div class="pv-rail-foot">Streak 6d</div>
           </div>
-          <span class="p-3-cta">Start Drill</span>
-        </div>
-        <div class="p-3-item">
-          <div><strong>Econ 2.2</strong> <span style="color:#d97706">3 concept gaps</span><div class="p-3-bar"><div class="p-3-fill" style="width:48%"></div></div></div>
-          <span style="color:#0d9488;font-weight:600">Drill</span>
-        </div>
-        <div class="p-3-item">
-          <div><strong>Physics A1.3</strong> <span style="color:#d97706">2 concept gaps</span><div class="p-3-bar"><div class="p-3-fill" style="width:44%"></div></div></div>
-          <span style="color:#0d9488;font-weight:600">Drill</span>
+          <div class="pv-main">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <strong style="font-size:11px">Today &middot; 5 queued</strong>
+              <span class="p-3-cta">Start Drill</span>
+            </div>
+            <div class="pv-2col">
+              <div style="display:flex;flex-direction:column;gap:4px">
+                <div class="p-3-item">
+                  <div style="flex:1"><strong>Econ 2.2</strong> <span style="color:#d97706">3 gaps</span><span class="pv-track" style="margin-top:2px"><span class="pv-fill" style="width:48%;background:#0d9488"></span></span></div>
+                  <span style="color:#0d9488;font-weight:700">Drill</span>
+                </div>
+                <div class="p-3-item">
+                  <div style="flex:1"><strong>Physics A1.3</strong> <span style="color:#d97706">2 gaps</span><span class="pv-track" style="margin-top:2px"><span class="pv-fill" style="width:44%;background:#0d9488"></span></span></div>
+                  <span style="color:#0d9488;font-weight:700">Drill</span>
+                </div>
+                <div class="p-3-item" style="font-size:7.5px"><strong>CS Terminle</strong><span style="color:#64748b">0/5</span></div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:5px">
+                <div class="pv-box" style="border-color:#e2e8f0">
+                  <div style="display:flex;justify-content:space-between;font-size:7px;color:#0d9488;font-weight:700"><span>7d</span><span>58&rarr;71%</span></div>
+                  <svg viewBox="0 0 80 26" width="100%" height="24"><polyline points="4,22 20,19 36,16 52,13 68,8 76,5" fill="none" stroke="#0d9488" stroke-width="2" stroke-linecap="round"/><circle cx="76" cy="5" r="2.2" fill="#0d9488"/></svg>
+                </div>
+                <div class="pv-box" style="border-color:#e2e8f0">
+                  <div style="font-size:7px;color:#64748b;font-weight:600">SCOPE 14/18</div>
+                  <div class="p-1-seg" style="margin-top:3px"><span style="width:36%;background:#15803d"></span><span style="width:28%;background:#0d9488"></span><span style="width:14%;background:#d97706"></span><span style="width:22%;background:#cbd5e1"></span></div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
       <div class="card-body">
-        <span class="arch-tag">Draft 3 &middot; Hybrid D1/D3</span>
-        <h2 class="card-title">Top Missed Topics Spotlight</h2>
-        <p class="card-desc">700px Today canvas featuring one focused 3-item Top Missed Topics spotlight (4px clarity bars, mistake tags, 1-click Drill), quiet CS Terminle link, and split-pane Drill.</p>
+        <span class="arch-tag">Draft 3 &middot; Slim Left Rail &middot; Teal</span>
+        <h2 class="card-title">216px Left Rail + Spotlight &amp; Trend</h2>
+        <p class="card-desc">Slim 216px Notion/Raycast-style navigation rail with a 3px teal active bar, pairing Top Missed Topics and CS Terminle on the left with a 7-Day Clarity sparkline and Segmented Scope Bar on the right.</p>
         <div class="card-foot">
           <span style="font-size:12px;color:var(--muted)">#fafbfc / #121417 &middot; #0d9488</span>
           <a class="open-btn" href="./draft-3.html">
@@ -341,25 +481,33 @@
     <article class="card">
       <div class="preview p-4" aria-hidden="true">
         <div class="p-4-top">
-          <svg viewBox="0 0 42 42" width="42" height="42">
-            <circle cx="21" cy="21" r="16" fill="none" stroke="#e1e8e4" stroke-width="5"/>
-            <circle cx="21" cy="21" r="16" fill="none" stroke="#0f766e" stroke-width="5" stroke-dasharray="68 100" stroke-linecap="round" transform="rotate(-90 21 21)"/>
-          </svg>
-          <div>
-            <div style="font-size:12px;font-weight:700">0/5 today &middot; 71% avg</div>
-            <div style="font-size:9px;color:#5a6962">Subject clarity breakdown</div>
+          <div class="p-4-row1"><strong>doom-ed</strong><span>6d streak &middot; 14/18</span></div>
+          <div class="p-4-row2">
+            <span class="p-4-tab on">Today</span>
+            <span class="p-4-tab">Drill</span>
+            <span class="p-4-tab">Topics</span>
+            <span class="p-4-tab">Terminle</span>
           </div>
         </div>
-        <div class="p-4-bars">
-          <div class="p-4-bar-row"><span style="width:48px">Econ</span><div class="p-4-track"><div class="p-4-fill" style="width:66%"></div></div></div>
-          <div class="p-4-bar-row"><span style="width:48px">Physics</span><div class="p-4-track"><div class="p-4-fill" style="width:48%"></div></div></div>
-          <div class="p-4-bar-row"><span style="width:48px">CS</span><div class="p-4-track"><div class="p-4-fill" style="width:75%"></div></div></div>
+        <div class="p-4-body">
+          <div class="p-4-strip">
+            <div style="display:flex;align-items:center;gap:7px">
+              <svg viewBox="0 0 36 36" width="24" height="24"><circle cx="18" cy="18" r="13" fill="none" stroke="#e1e8e4" stroke-width="4"/><circle cx="18" cy="18" r="13" fill="none" stroke="#0f766e" stroke-width="4" stroke-dasharray="60 100" transform="rotate(-90 18 18)"/></svg>
+              <div style="font-size:8px"><strong>0/5 today</strong> &middot; 71% avg</div>
+            </div>
+            <span style="font-family:var(--mono);font-size:7.5px;color:#0f766e;font-weight:700">58&rarr;71% (7d)</span>
+          </div>
+          <div class="pv-box" style="border-color:#e2e8e4;display:flex;flex-direction:column;gap:4px;font-size:8px">
+            <div style="display:flex;align-items:center;gap:8px"><span style="width:44px">Econ</span><span class="pv-track" style="flex:1"><span class="pv-fill" style="width:66%;background:#0f766e"></span></span><span>66%</span></div>
+            <div style="display:flex;align-items:center;gap:8px"><span style="width:44px">Physics</span><span class="pv-track" style="flex:1"><span class="pv-fill" style="width:48%;background:#0f766e"></span></span><span>48%</span></div>
+            <div style="display:flex;align-items:center;gap:8px"><span style="width:44px">CS</span><span class="pv-track" style="flex:1"><span class="pv-fill" style="width:76%;background:#0f766e"></span></span><span>76%</span></div>
+          </div>
         </div>
       </div>
       <div class="card-body">
-        <span class="arch-tag">Draft 4 &middot; Draft 3 Look</span>
-        <h2 class="card-title">Daily Ring + Subject Bars</h2>
-        <p class="card-desc">720px Today canvas pairing a compact daily SVG ring with a 5-row Subject Progress list (4px clarity bars), quiet CS Terminle row, and split-pane Drill + Terminle.</p>
+        <span class="arch-tag">Draft 4 &middot; Dual-Row Topbar &middot; Emerald</span>
+        <h2 class="card-title">Dual-Row Underline Topbar + Combined Summary Strip</h2>
+        <p class="card-desc">Dual-row underline topbar above a left-aligned Home pairing a combined summary strip (Daily Ring, 7-Day Clarity, scope) with Subject Progress bars, split-pane Drill, and CS Terminle.</p>
         <div class="card-foot">
           <span style="font-size:12px;color:var(--muted)">#f8faf8 / #101513 &middot; #0f766e</span>
           <a class="open-btn" href="./draft-4.html">
@@ -373,17 +521,33 @@
     <!-- Draft 5 -->
     <article class="card">
       <div class="preview p-5" aria-hidden="true">
-        <div class="p-5-top"><span>6-day streak &middot; 71% retention</span><span style="color:#2563eb">28d</span></div>
-        <div class="p-5-grid">
-          <span class="p-5-cell l1"></span><span class="p-5-cell l2"></span><span class="p-5-cell l1"></span><span class="p-5-cell l3"></span><span class="p-5-cell l2"></span><span class="p-5-cell"></span><span class="p-5-cell l2"></span>
-          <span class="p-5-cell l2"></span><span class="p-5-cell l3"></span><span class="p-5-cell l2"></span><span class="p-5-cell l1"></span><span class="p-5-cell l3"></span><span class="p-5-cell l2"></span><span class="p-5-cell l3"></span>
-          <span class="p-5-cell l1"></span><span class="p-5-cell l2"></span><span class="p-5-cell l3"></span><span class="p-5-cell l2"></span><span class="p-5-cell l3"></span><span class="p-5-cell l1"></span><span class="p-5-cell l3"></span>
+        <div class="pv-shell">
+          <div class="pv-rail">
+            <div class="pv-rail-brand">doom-ed</div>
+            <div class="pv-rail-item on">Today</div>
+            <div class="pv-rail-item">Drill</div>
+            <div class="pv-rail-item">Topics</div>
+            <div class="p-5-subjs">
+              <span>Econ &middot; Maths</span>
+              <span>BM &middot; CS &middot; Phys</span>
+            </div>
+            <div class="pv-rail-foot">Scope 14/18</div>
+          </div>
+          <div class="pv-main">
+            <div style="display:flex;justify-content:space-between;font-size:8.5px;font-weight:700"><span>6d streak &middot; 71%</span><span style="color:#2563eb">28d</span></div>
+            <div class="p-5-grid">
+              <span class="p-5-cell l1"></span><span class="p-5-cell l2"></span><span class="p-5-cell l1"></span><span class="p-5-cell l3"></span><span class="p-5-cell l2"></span><span class="p-5-cell"></span><span class="p-5-cell l2"></span>
+              <span class="p-5-cell l2"></span><span class="p-5-cell l3"></span><span class="p-5-cell l2"></span><span class="p-5-cell l1"></span><span class="p-5-cell l3"></span><span class="p-5-cell l2"></span><span class="p-5-cell l3"></span>
+            </div>
+            <div class="p-1-seg" style="margin-top:2px"><span style="width:34%;background:#15803d"></span><span style="width:28%;background:#2563eb"></span><span style="width:16%;background:#d97706"></span><span style="width:22%;background:#d1d5db"></span></div>
+            <div style="font-size:7.5px;color:#374151;display:flex;justify-content:space-between;border-top:1px solid #e5e7eb;padding-top:4px"><span><strong>Focus:</strong> Econ 2.2 &middot; Phys A1.3</span><span style="color:#2563eb">Drill</span></div>
+          </div>
         </div>
       </div>
       <div class="card-body">
-        <span class="arch-tag">Draft 5 &middot; Draft 1 Look</span>
-        <h2 class="card-title">28-Day Retention Heatmap</h2>
-        <p class="card-desc">720px Today canvas with a 28-day consistency heatmap (4x7 squares), top 3 Focus Queue rows including CS Terminle, and split-pane Drill + Terminle.</p>
+        <span class="arch-tag">Draft 5 &middot; Left Sidebar &middot; Cobalt</span>
+        <h2 class="card-title">Left Sidebar w/ Inline Subject Quick-Switch + Retention Heatmap &amp; Scope</h2>
+        <p class="card-desc">Left sidebar with inline subject quick-switch shortcuts beside a left-aligned Home combining the 28-day retention heatmap, syllabus scope distribution, and Focus Queue with split-pane Drill + Terminle.</p>
         <div class="card-foot">
           <span style="font-size:12px;color:var(--muted)">#fdfdfd / #141518 &middot; #2563eb</span>
           <a class="open-btn" href="./draft-5.html">
