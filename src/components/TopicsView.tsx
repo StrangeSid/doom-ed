@@ -9,7 +9,14 @@ import type {
 } from "../types.ts";
 import { saveSubjects } from "../lib/api.ts";
 import { topicKey } from "../lib/drillPlanner.ts";
-import { compareTopicCodes, compareUnitKeys, getTopicStatus, getUnitInfo } from "../lib/format.ts";
+import {
+  compareTopicCodes,
+  compareUnitKeys,
+  getCompactTopicLabel,
+  getTopicStatus,
+  getUnitInfo,
+  isVerboseSlugTopicCode,
+} from "../lib/format.ts";
 
 function UnitCheckbox({
   checked,
@@ -444,7 +451,13 @@ export function TopicsView({
                             <div style={{ minWidth: 0, flex: 1 }}>
                               <div className="row" style={{ gap: 6 }}>
                                 <span className={`topic-dot tier-${status.tier}`} aria-hidden="true" />
-                                <span className="pill mono">{t.code}</span>
+                                {!isVerboseSlugTopicCode(t.code) ? (
+                                  <span className="pill mono">{t.code}</span>
+                                ) : (
+                                  <span className="pill">
+                                    {getCompactTopicLabel(manifest, activeSubject.id, t.code)}
+                                  </span>
+                                )}
                                 {t.hl && <span className="pill">HL</span>}
                                 <span className={`pill ${status.pillClass}`}>
                                   {status.label}

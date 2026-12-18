@@ -1,6 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Level, SubjectSummary, TopicClarityRow, TopicInfo } from "../types.ts";
-import { compareTopicCodes, compareUnitKeys, getTopicColorTier, getUnitInfo } from "../lib/format.ts";
+import {
+  compareTopicCodes,
+  compareUnitKeys,
+  getCompactTopicLabel,
+  getTopicColorTier,
+  getUnitInfo,
+  isVerboseSlugTopicCode,
+} from "../lib/format.ts";
 
 interface ScopeSelectorProps {
   subject: SubjectSummary;
@@ -248,8 +255,18 @@ export function ScopeSelector({
                         }
                         aria-hidden="true"
                       />
-                      <span className="ut-tcode mono">{topic.code}</span>
-                      <span className="ut-ttitle">{topic.title}</span>
+                      {!isVerboseSlugTopicCode(topic.code) ? (
+                        <>
+                          <span className="ut-tcode mono">{topic.code}</span>
+                          <span className="ut-ttitle">{topic.title}</span>
+                        </>
+                      ) : (
+                        <span className="ut-ttitle">
+                          {topic.title && topic.title !== topic.code
+                            ? topic.title
+                            : getCompactTopicLabel(null, subject.id, topic.code)}
+                        </span>
+                      )}
                       {topic.hl && <span className="pill">HL</span>}
                       <span className="ut-tcount">
                         {clarity && clarity.attemptsCount > 0

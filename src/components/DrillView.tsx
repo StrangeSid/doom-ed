@@ -18,10 +18,14 @@ import {
 import {
   CLASSIFICATION_META,
   formatCaseStudyBlocks,
+  formatCsStructuredBlocks,
+  getCompactTopicLabel,
   getDifficultyPillClass,
   getSubjectName,
   getTopicTitle,
+  isCsCodeLine,
 } from "../lib/format.ts";
+import { tokenizePythonLine } from "../lib/terminle.ts";
 import { MathText } from "./MathText.tsx";
 
 function formatPartLabel(label: string, idx: number): string {
@@ -68,12 +72,79 @@ function mergeMarkschemeBlocks(lines: string[]): string[] {
   return merged;
 }
 
-function shouldRenderStructuredBlocks(stem: string): boolean {
+function shouldRenderStructuredBlocks(stem: string, isCs: boolean): boolean {
+  if (isCs && stem.trim().length > 0) return true;
   return (
     stem.length > 360 ||
     stem.includes("\n\n") ||
     /\[Case\s+Study\]|Text\s+[A-Z]:|^#{1,4}\s+|^\s*\|.*\|/im.test(stem)
   );
+}
+
+const INLINE_CS_CODE_RE =
+  /(\b(?:System\.out\.\w+|mystery|enqueue|dequeue|isEmpty|push|pop|[A-Za-z_]\w*\.[A-Za-z_]\w*)\([^)]*\)|[A-Za-z_]\w*\(\)|[A-Za-z_]\w*\[[^\]]+\]\s*(?:=\s*[^,.;]+)?)/g;
+
+function renderCsCodeBlock(codeText: string, keyPrefix: string) {
+  const lines = codeText.split("\n");
+  return (
+    <pre key={keyPrefix} className="code-block" role="region" aria-label="Code block">
+      {lines.map((line, i) => {
+        const tokens = tokenizePythonLine(line);
+        return (
+          <div key={i} className="code-line">
+            <span className="code-ln">{i + 1}</span>
+            <span style={{ whiteSpace: "pre" }}>
+              {tokens.map((tok, tIdx) =>
+                tok.kind === "plain" ? (
+                  tok.text
+                ) : (
+                  <span key={tIdx} className={`py-${tok.kind}`}>
+                    {tok.text}
+                  </span>
+                ),
+              )}
+            </span>
+          </div>
+        );
+      })}
+    </pre>
+  );
+}
+
+function renderCsInlineText(text: string, hasAssets: boolean) {
+  const parts: Array<{ isCode: boolean; val: string }> = [];
+  let last = 0;
+  for (const m of text.matchAll(INLINE_CS_CODE_RE)) {
+    const idx = m.index ?? 0;
+    if (idx > last) parts.push({ isCode: false, val: text.slice(last, idx) });
+    parts.push({ isCode: true, val: m[0] });
+    last = idx + m[0].length;
+  }
+  if (last < text.length) parts.push({ isCode: false, val: text.slice(last) });
+  if (parts.length <= 1 && !parts[0]?.isCode) {
+    return <MathText text={text} hasAssets={hasAssets} />;
+  }
+  return (
+    <>
+      {parts.map((p, i) =>
+        p.isCode ? (
+          <code key={i} className="icode">
+            {p.val}
+          </code>
+        ) : (
+          <MathText key={i} text={p.val} hasAssets={hasAssets} />
+        ),
+      )}
+    </>
+  );
+}
+
+function isCsCodeAnswerPart(stem: string, partText: string, isCs: boolean): boolean {
+  if (!isCs) return false;
+  if (/\b(?:construct|write|implement|pseudocode|algorithm|python|java|code|method|class|function)\b/i.test(partText)) {
+    return true;
+  }
+  return stem.split("\n").some(isCsCodeLine) || partText.split("\n").some(isCsCodeLine);
 }
 
 interface DrillViewProps {
@@ -393,12 +464,16 @@ export function DrillView({
     }
   };
 
+  const isCs = question.subject === "cs";
   const assets = question.assets ?? [];
   const stemAssets = assets.filter((a) => !isMarkschemeAsset(a));
   const schemeAssets = assets.filter((a) => isMarkschemeAsset(a));
   const topicTitle = getTopicTitle(manifest, question.subject, question.topic);
-  const structuredBlocks = shouldRenderStructuredBlocks(question.stem)
-    ? formatCaseStudyBlocks(question.stem)
+  const compactTopic = getCompactTopicLabel(manifest, question.subject, question.topic);
+  const structuredBlocks = shouldRenderStructuredBlocks(question.stem, isCs)
+    ? isCs
+      ? formatCsStructuredBlocks(question.stem)
+      : formatCaseStudyBlocks(question.stem)
     : null;
 
   return (
@@ -414,9 +489,9 @@ export function DrillView({
               aria-selected={i === index}
               className="seg-btn mono"
               onClick={() => selectIndex(i)}
-              title={item.reason}
+              title={getTopicTitle(manifest, item.question.subject, item.question.topic)}
             >
-              {item.question.topic}
+              {getCompactTopicLabel(manifest, item.question.subject, item.question.topic)}
             </button>
           ))}
         </div>
@@ -454,9 +529,9 @@ export function DrillView({
             <div className="row" style={{ gap: 8 }}>
               <span className="micro-label">
                 {getSubjectName(manifest, question.subject)} &middot;{" "}
-                {question.topic}
+                {compactTopic}
               </span>
-              {topicTitle !== question.topic && (
+              {topicTitle !== question.topic && topicTitle !== compactTopic && (
                 <span className="muted" style={{ fontSize: "0.84rem" }}>
                   {topicTitle}
                 </span>
@@ -467,6 +542,9 @@ export function DrillView({
               <div className="case-study-box">
                 <div className="case-study-body">
                   {structuredBlocks.map((block, bIdx) => {
+                    if (block.kind === "code") {
+                      return renderCsCodeBlock(block.text, `stem-code-${bIdx}`);
+                    }
                     if (block.kind === "table" && block.rows && block.rows.length > 0) {
                       const [head, ...rows] = block.rows;
                       return (
@@ -514,7 +592,11 @@ export function DrillView({
                     }
                     return (
                       <p key={bIdx} className="case-study-para">
-                        <MathText text={block.text} hasAssets={stemAssets.length > 0} />
+                        {isCs ? (
+                          renderCsInlineText(block.text, stemAssets.length > 0)
+                        ) : (
+                          <MathText text={block.text} hasAssets={stemAssets.length > 0} />
+                        )}
                       </p>
                     );
                   })}
@@ -603,6 +685,9 @@ export function DrillView({
               const showPartText =
                 Boolean(text) &&
                 !(question.parts.length === 1 && text.trim() === question.stem.trim());
+              const partBlocks =
+                showPartText && isCs ? formatCsStructuredBlocks(text) : null;
+              const useCodeTextarea = isCsCodeAnswerPart(question.stem, text, isCs);
               return (
                 <div key={`${question.id}-part-${idx}`} className="part-block">
                   <div className="part-head">
@@ -613,17 +698,68 @@ export function DrillView({
                       </span>
                     )}
                   </div>
-                  {showPartText && (
-                    <div className="question-stem" style={{ fontSize: "0.92rem" }}>
-                      <MathText text={text} hasAssets={stemAssets.length > 0} />
-                    </div>
-                  )}
+                  {showPartText &&
+                    (partBlocks ? (
+                      <div className="stack-sm">
+                        {partBlocks.map((pb, pbi) =>
+                          pb.kind === "code" ? (
+                            renderCsCodeBlock(pb.text, `part-${idx}-code-${pbi}`)
+                          ) : (
+                            <div
+                              key={pbi}
+                              className="question-stem"
+                              style={{ fontSize: "0.92rem" }}
+                            >
+                              {renderCsInlineText(pb.text, stemAssets.length > 0)}
+                            </div>
+                          ),
+                        )}
+                      </div>
+                    ) : (
+                      <div className="question-stem" style={{ fontSize: "0.92rem" }}>
+                        <MathText text={text} hasAssets={stemAssets.length > 0} />
+                      </div>
+                    ))}
                   <textarea
                     id={`drill-part-${question.id}-${idx}`}
                     name={`partAnswer-${idx}`}
-                    className="textarea"
-                    placeholder={`Draft your response for ${partDisplay}...`}
+                    className={`textarea ${useCodeTextarea ? "codeans" : ""}`}
+                    placeholder={
+                      useCodeTextarea
+                        ? `Write code / trace for ${partDisplay} (Tab indents)...`
+                        : `Draft your response for ${partDisplay}...`
+                    }
                     value={answers[idx] ?? ""}
+                    onKeyDown={
+                      useCodeTextarea
+                        ? (e) => {
+                            if (e.key !== "Tab") return;
+                            e.preventDefault();
+                            const ta = e.currentTarget;
+                            const start = ta.selectionStart ?? 0;
+                            const end = ta.selectionEnd ?? 0;
+                            const val = answers[idx] ?? "";
+                            if (e.shiftKey) {
+                              const lineStart = val.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+                              const prefix = val.slice(lineStart, start);
+                              const rm = Math.min(4, prefix.search(/\S|$/) >= 0 ? prefix.search(/\S|$/) : prefix.length);
+                              if (rm > 0) {
+                                const updated = val.slice(0, lineStart) + val.slice(lineStart + rm);
+                                setAnswers((prev) => ({ ...prev, [idx]: updated }));
+                                requestAnimationFrame(() => {
+                                  ta.selectionStart = ta.selectionEnd = Math.max(lineStart, start - rm);
+                                });
+                              }
+                            } else {
+                              const updated = val.slice(0, start) + "    " + val.slice(end);
+                              setAnswers((prev) => ({ ...prev, [idx]: updated }));
+                              requestAnimationFrame(() => {
+                                ta.selectionStart = ta.selectionEnd = start + 4;
+                              });
+                            }
+                          }
+                        : undefined
+                    }
                     onChange={(e) =>
                       setAnswers((prev) => ({ ...prev, [idx]: e.target.value }))
                     }
@@ -793,6 +929,18 @@ export function DrillView({
                         </div>
                         {mergedMs.length === 0 ? (
                           <span className="muted">No markscheme points provided.</span>
+                        ) : isCs ? (
+                          <div className="stack-sm" style={{ marginTop: 6 }}>
+                            {formatCsStructuredBlocks(mergedMs.join("\n")).map((mb, mbi) =>
+                              mb.kind === "code" ? (
+                                renderCsCodeBlock(mb.text, `ms-${idx}-code-${mbi}`)
+                              ) : (
+                                <p key={mbi} style={{ margin: 0, whiteSpace: "pre-wrap" }}>
+                                  {renderCsInlineText(mb.text, false)}
+                                </p>
+                              ),
+                            )}
+                          </div>
                         ) : (
                           <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
                             {mergedMs.map((line, li) => (

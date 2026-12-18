@@ -9,7 +9,7 @@ import type {
   UserSubject,
 } from "../types.ts";
 import type { DailyQueueResult } from "../lib/drillPlanner.ts";
-import { getSubjectName, getTopicColorTier, getTopicTitle } from "../lib/format.ts";
+import { getCompactTopicLabel, getSubjectName, getTopicColorTier, getTopicTitle } from "../lib/format.ts";
 import {
   DAILY_PUZZLE_COUNT,
   getDailyPuzzleIndices,
@@ -293,6 +293,11 @@ export function TodayView({
               <div className="spotlight-list">
                 {spotlightTopics.map((item) => {
                   const subName = getSubjectName(manifest, item.subjectId);
+                  const compactCode = getCompactTopicLabel(
+                    manifest,
+                    item.subjectId,
+                    item.topicCode,
+                  );
                   const topicName = getTopicTitle(
                     manifest,
                     item.subjectId,
@@ -306,7 +311,7 @@ export function TodayView({
                       <div className="spotlight-main">
                         <div className="spotlight-top">
                           <span className="spotlight-title">
-                            {subName} {item.topicCode}
+                            {subName} &middot; {compactCode}
                           </span>
                           <span
                             className={
@@ -318,7 +323,7 @@ export function TodayView({
                             {item.tagText}
                           </span>
                         </div>
-                        {topicName !== item.topicCode && (
+                        {topicName !== item.topicCode && topicName !== compactCode && (
                           <span className="spotlight-sub" title={topicName}>
                             {topicName}
                           </span>

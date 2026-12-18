@@ -1567,6 +1567,24 @@ html.dark .brand-ghost-lens {
   text-align: right;
 }
 
+.icode {
+  font-family: var(--mono);
+  font-size: 0.86em;
+  background: var(--code-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.textarea.codeans {
+  font-family: var(--mono);
+  font-size: 0.86rem;
+  line-height: 1.55;
+  tab-size: 4;
+  white-space: pre;
+  overflow-x: auto;
+}
+
 .py-keyword { color: var(--tok-kw); font-weight: 700; }
 .py-builtin { color: var(--tok-bi); }
 .py-string { color: var(--tok-str); }

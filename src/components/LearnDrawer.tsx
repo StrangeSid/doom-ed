@@ -6,7 +6,7 @@ import type {
   TopicClarityRow,
 } from "../types.ts";
 import { loadResources } from "../lib/data.ts";
-import { getSubjectName, getTopicTitle } from "../lib/format.ts";
+import { getCompactTopicLabel, getSubjectName, getTopicTitle } from "../lib/format.ts";
 
 interface LearnDrawerProps {
   open: boolean;
@@ -135,7 +135,9 @@ export function LearnDrawer({
           <div>
             <div className="row" style={{ gap: 6 }}>
               <span className="pill">{subjectName}</span>
-              <span className="pill mono">{topicCode}</span>
+              <span className="pill mono">
+                {getCompactTopicLabel(manifest, subjectId, topicCode)}
+              </span>
             </div>
             <h2 className="section-title" style={{ marginTop: 8 }}>
               {topicTitle}

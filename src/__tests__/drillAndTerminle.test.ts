@@ -17,7 +17,16 @@ import {
   normalizeTerminleAnswer,
   tokenizePythonLine,
 } from "../lib/terminle.ts";
-import { compareTopicCodes, compareUnitKeys, formatCaseStudyBlocks, getTopicColorTier, getTopicStatus, getUnitInfo } from "../lib/format.ts";
+import {
+  compareTopicCodes,
+  compareUnitKeys,
+  formatCaseStudyBlocks,
+  formatCsStructuredBlocks,
+  getCompactTopicLabel,
+  getTopicColorTier,
+  getTopicStatus,
+  getUnitInfo,
+} from "../lib/format.ts";
 
 function makeQuestion(
   id: string,
@@ -420,5 +429,81 @@ describe("unit & case study formatters", () => {
     assert.equal(getTopicColorTier(baseRow(62)), "reviewing");
     assert.equal(getTopicColorTier(baseRow(45)), "needs_work");
     assert.equal(getTopicStatus(baseRow(45), false).label, "Needs work");
+  });
+
+  it("formats verbose dotted language codes into concise human labels", () => {
+    const manifest = {
+      version: 1,
+      generatedAt: "2026-12-18",
+      subjects: [
+        {
+          id: "english-a",
+          name: "English A",
+          levels: ["SL", "HL"] as ("SL" | "HL")[],
+          questions: 1,
+          liveEras: ["eng-2026"],
+          chunks: [],
+          topics: [
+            {
+              code: "en.all.sl.p1.tt-advertisement.01",
+              title: "SL · Paper 1 · Advertisement — Text 1",
+              hl: false,
+              total: 1,
+            },
+          ],
+        },
+        {
+          id: "french-b",
+          name: "French B",
+          levels: ["SL", "HL"] as ("SL" | "HL")[],
+          questions: 1,
+          liveEras: ["lang2020"],
+          chunks: [],
+          topics: [
+            {
+              code: "fr.b.sl.p2.lis.D.01",
+              title: "SL · Paper 2 · Listening · Theme D Social organization — Text 1",
+              hl: false,
+              total: 1,
+            },
+          ],
+        },
+      ],
+    };
+
+    assert.equal(
+      getCompactTopicLabel(manifest, "english-a", "en.all.sl.p1.tt-advertisement.01"),
+      "P1 · Advertisement (1)",
+    );
+    const frLabel = getCompactTopicLabel(manifest, "french-b", "fr.b.sl.p2.lis.D.01");
+    assert.ok(!frLabel.includes("fr.b.sl."));
+    assert.ok(frLabel.startsWith("P2"));
+    assert.equal(getCompactTopicLabel(manifest, "cs", "B2.3"), "B2.3");
+  });
+
+  it("extracts CS pseudocode across blank lines into indented code blocks", () => {
+    const csStem = [
+      "Consider the following recursive method, where N is a positive integer",
+      "",
+      "mystery(N)",
+      "",
+      "if (N > 0) AND (N mod 2 = 0) then",
+      "",
+      "mystery(N-2)",
+      "",
+      "end if",
+      "",
+      "output N",
+      "",
+      "end mystery",
+    ].join("\n");
+
+    const blocks = formatCsStructuredBlocks(csStem);
+    assert.equal(blocks.length, 2);
+    assert.equal(blocks[0]?.kind, "paragraph");
+    assert.equal(blocks[1]?.kind, "code");
+    assert.ok(blocks[1]?.text.includes("  if (N > 0) AND (N mod 2 = 0) then"));
+    assert.ok(blocks[1]?.text.includes("    mystery(N-2)"));
+    assert.ok(blocks[1]?.text.includes("end mystery"));
   });
 });
