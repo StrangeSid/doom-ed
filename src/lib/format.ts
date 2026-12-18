@@ -2300,7 +2300,7 @@ const LIST_LINE_RE = /^(\s*)(?:([-*])|(\d+)\.)\s+(.*)$/;
 /**
  * Converts plain text / Markdown student answers (paragraphs, inline formatting,
  * lists, fenced code blocks, and Markdown pipe tables) into safe, escaped HTML
- * for Quill `clipboard.dangerouslyPasteHTML`.
+ * for Quill `clipboard.convert` / `setContents`.
  */
 export function studentAnswerToQuillHtml(raw: string): string {
   if (!raw || !raw.trim()) return "";
