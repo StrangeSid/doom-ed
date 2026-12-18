@@ -2,6 +2,7 @@ import type {
   Classification,
   Difficulty,
   Manifest,
+  QuestionRecord,
   TopicClarityRow,
 } from "../types.ts";
 
@@ -126,11 +127,17 @@ export function getCompactTopicLabel(
   subjectId: string,
   topicCode: string,
 ): string {
+  const topicMeta = manifest?.subjects
+    .find((s) => s.id === subjectId)
+    ?.topics.find((t) => t.code === topicCode);
+  if (topicMeta?.displayCode) {
+    return topicMeta.displayCode;
+  }
   if (!isVerboseSlugTopicCode(topicCode)) {
     return topicCode;
   }
 
-  const rawTitle = getTopicTitle(manifest, subjectId, topicCode);
+  const rawTitle = topicMeta?.title ?? getTopicTitle(manifest, subjectId, topicCode);
   if (rawTitle && rawTitle !== topicCode) {
     let cleaned = rawTitle
       .replace(/^(?:HL\/SL|HL|SL|2027|Toolkit)\s*·\s*/i, "")
@@ -774,4 +781,259 @@ export function formatCaseStudyBlocks(stem: string): CaseStudyBlock[] {
   }
 
   return blocks;
+}
+
+export interface FallbackPromptResolution {
+  displayStem: string;
+  fallbackPart: OrganizedPart | null;
+  fallbackHint: string | null;
+}
+
+const TRAILING_GUIDING_QUESTION_RE =
+  /(?:^|\n+)\s*Guiding\s+question\s*[:\-–—]+(?:\s*[:\-–—]+)*\s*(.+)$/i;
+
+/**
+ * When a question (such as IB English A Paper 1 or Paper 2) arrives with `parts: []`,
+ * extracts any trailing "Guiding question:" or builds an explicit response prompt so
+ * the right-hand work pane always presents the task and an answer editor.
+ */
+export function resolveQuestionPromptFallback(
+  question: QuestionRecord,
+  cleanedStem: string,
+): FallbackPromptResolution {
+  if (question.parts.length > 0) {
+    return { displayStem: cleanedStem, fallbackPart: null, fallbackHint: null };
+  }
+
+  const marks = question.total > 0 ? question.total : null;
+  const guidingMatch = cleanedStem.match(TRAILING_GUIDING_QUESTION_RE);
+  if (guidingMatch) {
+    const prompt = guidingMatch[1].trim();
+    const strippedStem = cleanedStem
+      .slice(0, guidingMatch.index ?? cleanedStem.length)
+      .trim();
+    return {
+      displayStem: strippedStem || cleanedStem,
+      fallbackPart: {
+        index: 0,
+        labelDisplay: "(a)",
+        text: prompt,
+        marks,
+        markschemeLines: [],
+        isHeaderOnly: false,
+        isSubpart: false,
+      },
+      fallbackHint: null,
+    };
+  }
+
+  if (question.paper === "2" && cleanedStem.trim()) {
+    return {
+      displayStem: cleanedStem,
+      fallbackPart: {
+        index: 0,
+        labelDisplay: "Essay",
+        text: "Draft your comparative essay response addressing the prompt on the left.",
+        marks,
+        markschemeLines: [],
+        isHeaderOnly: false,
+        isSubpart: false,
+      },
+      fallbackHint: null,
+    };
+  }
+
+  const isMissingGuiding =
+    question.flags?.includes("no_guiding_question") ||
+    question.flags?.includes("guiding_question_not_in_paper_text_layer") ||
+    question.subject === "english-a" ||
+    question.subject === "literature";
+
+  if (isMissingGuiding) {
+    return {
+      displayStem: cleanedStem,
+      fallbackPart: {
+        index: 0,
+        labelDisplay: "Analysis",
+        text: "Guided textual analysis — analyse how stylistic, structural, and visual choices shape meaning for the target audience.",
+        marks,
+        markschemeLines: [],
+        isHeaderOnly: false,
+        isSubpart: false,
+      },
+      fallbackHint:
+        "No guiding question was bundled in the source archive for this passage.",
+    };
+  }
+
+  return {
+    displayStem: cleanedStem,
+    fallbackPart: {
+      index: 0,
+      labelDisplay: "Response",
+      text: "Draft your response below.",
+      marks,
+      markschemeLines: [],
+      isHeaderOnly: false,
+      isSubpart: false,
+    },
+    fallbackHint: null,
+  };
+}
+
+/** True when a listening question has no audio track bundled yet in the archive. */
+export function isAudioMissingQuestion(question: QuestionRecord): boolean {
+  const hasAudioAsset = (question.assets ?? []).some((a) =>
+    /\.(?:mp3|m4a|wav|ogg|aac|webm)(?:$|\?)/i.test(a.url ?? a.ref ?? ""),
+  );
+  if (hasAudioAsset) return false;
+  if (question.flags?.includes("audio_missing")) return true;
+  return /(?:-P2L-|\.lis\.)/i.test(`${question.id} ${question.topic}`);
+}
+
+export type MathSegment =
+  | { kind: "text"; value: string }
+  | { kind: "math"; value: string; display: boolean };
+
+const DELIMITER_OPEN_RE = /\$\$|\\\[|\\\(|(?<!\\)\$/;
+
+function unwrapNestedDelimiters(expr: string): string {
+  let out = expr.trim();
+  while (
+    (out.startsWith("\\(") && out.endsWith("\\)")) ||
+    (out.startsWith("\\[") && out.endsWith("\\]"))
+  ) {
+    out = out.slice(2, -2).trim();
+  }
+  return out;
+}
+
+const CURRENCY_CODE_PREFIX_RE = /(?:US|CA|AU|NZ|HK|SG)$/i;
+const CURRENCY_PROSE_WORD_RE =
+  /\b(?:million|billion|thousand|fee|fees|cost|costs|revenue|profit|profits|ticket|tickets|each|income|sales|budget|offered|estimates|running|setup)\b/i;
+
+function isCurrencyPair(beforeOpen: string, inner: string, afterClose: string): boolean {
+  // Real LaTeX commands (\frac, \text, \Sigma) or script/group syntax (^ _ { }) are always math
+  if (/(?:\\[a-zA-Z]+|[\^_{}])/.test(inner)) return false;
+  const trimmed = inner.trim();
+  if (!trimmed) return true;
+  if (/^\s*\)/.test(inner) || /\($/.test(trimmed) || /^\s*[mMkKbBn]\s*\)/.test(inner)) return true;
+
+  const openStartsCurrency =
+    /^\s*\d/.test(inner) || CURRENCY_CODE_PREFIX_RE.test(beforeOpen);
+  const closeStartsCurrency =
+    /^\s*\d/.test(afterClose) || CURRENCY_CODE_PREFIX_RE.test(inner);
+
+  if (openStartsCurrency && closeStartsCurrency) return true;
+  if (CURRENCY_CODE_PREFIX_RE.test(beforeOpen) && /^\s*\d/.test(inner)) return true;
+  if (/\s$/.test(inner) && /^\s*\d/.test(afterClose)) return true;
+  if (/\s/.test(trimmed) && CURRENCY_PROSE_WORD_RE.test(trimmed)) return true;
+  return false;
+}
+
+/**
+ * Splits prose containing LaTeX delimiters ($$...$$, \[...\], \(...\), $...$) while
+ * preserving escaped \$ and currency pairs/tokens (e.g. "$5 million ... $50", "US$50 / CA$65",
+ * "Values $50, $80, $x$.") as plain text without desynchronizing subsequent math.
+ */
+export function splitMathSegments(input: string): MathSegment[] {
+  const out: MathSegment[] = [];
+  const pushText = (chunk: string) => {
+    if (!chunk) return;
+    const unescaped = chunk.replace(/\\\$/g, "$");
+    const prev = out[out.length - 1];
+    if (prev && prev.kind === "text") {
+      prev.value += unescaped;
+    } else {
+      out.push({ kind: "text", value: unescaped });
+    }
+  };
+
+  let cursor = 0;
+  while (cursor < input.length) {
+    const rest = input.slice(cursor);
+    const match = DELIMITER_OPEN_RE.exec(rest);
+    if (!match) {
+      pushText(rest);
+      break;
+    }
+
+    const openIdx = cursor + match.index;
+    if (openIdx > cursor) {
+      pushText(input.slice(cursor, openIdx));
+    }
+
+    const delim = match[0];
+    if (delim === "$$") {
+      const closeIdx = input.indexOf("$$", openIdx + 2);
+      if (closeIdx !== -1) {
+        const inner = unwrapNestedDelimiters(input.slice(openIdx + 2, closeIdx));
+        if (inner) out.push({ kind: "math", value: inner, display: true });
+        cursor = closeIdx + 2;
+        continue;
+      }
+      pushText("$$");
+      cursor = openIdx + 2;
+      continue;
+    }
+
+    if (delim === "\\[" || delim === "\\(") {
+      const closeToken = delim === "\\[" ? "\\]" : "\\)";
+      const closeIdx = input.indexOf(closeToken, openIdx + 2);
+      if (closeIdx !== -1) {
+        const inner = unwrapNestedDelimiters(input.slice(openIdx + 2, closeIdx));
+        if (inner) out.push({ kind: "math", value: inner, display: delim === "\\[" });
+        cursor = closeIdx + 2;
+        continue;
+      }
+      pushText(delim);
+      cursor = openIdx + 2;
+      continue;
+    }
+
+    const lineEnd = input.indexOf("\n", openIdx + 1);
+    const scanLimit = lineEnd === -1 ? input.length : lineEnd;
+    let closeIdx = -1;
+    let j = openIdx + 1;
+    while (j < scanLimit) {
+      if (input[j] === "\\") {
+        j += 2;
+        continue;
+      }
+      if (input[j] === "$") {
+        closeIdx = j;
+        break;
+      }
+      j += 1;
+    }
+
+    if (closeIdx !== -1) {
+      const rawInner = input.slice(openIdx + 1, closeIdx);
+      const beforeOpen = input.slice(Math.max(0, openIdx - 3), openIdx);
+      const afterClose = input.slice(closeIdx + 1, Math.min(scanLimit, closeIdx + 28));
+      if (!isCurrencyPair(beforeOpen, rawInner, afterClose)) {
+        const inner = unwrapNestedDelimiters(rawInner);
+        if (inner) {
+          out.push({ kind: "math", value: inner, display: false });
+        }
+        cursor = closeIdx + 1;
+        continue;
+      }
+
+      // If closing $ also begins a currency token (e.g. "$50, $80, $x$"), consume both currency tokens
+      // cleanly so the closing $ does not pair up with a subsequent genuine math expression.
+      const closingAmountMatch = afterClose.match(/^\s*\d[\d,.\u2009 ]*/);
+      if (closingAmountMatch && !rawInner.includes("$")) {
+        const endAfterCurrency = closeIdx + 1 + closingAmountMatch[0].length;
+        pushText(input.slice(openIdx, endAfterCurrency));
+        cursor = endAfterCurrency;
+        continue;
+      }
+    }
+
+    pushText("$");
+    cursor = openIdx + 1;
+  }
+
+  return out;
 }

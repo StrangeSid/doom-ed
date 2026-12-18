@@ -23,15 +23,21 @@ import {
   getCompactTopicLabel,
   getSubjectName,
   getTopicTitle,
+  isAudioMissingQuestion,
   isCsCodeLine,
   normalizePartLabelDisplay,
   organizePartsForDisplay,
   parseMcqPart,
+  resolveQuestionPromptFallback,
 } from "../lib/format.ts";
 import { tokenizePythonLine } from "../lib/terminle.ts";
 import { MathText } from "./MathText.tsx";
 
 const formatPartLabel = normalizePartLabelDisplay;
+
+function formatPartHeading(partDisplay: string): string {
+  return partDisplay.startsWith("(") ? `Part ${partDisplay}` : partDisplay;
+}
 
 function isMarkschemeAsset(asset: {
   kind?: string;
@@ -227,6 +233,7 @@ export function DrillView({
   useEffect(() => {
     setIndex(0);
     setCompletedCount(0);
+    resetQuestionState();
   }, [queueSignature]);
 
   const currentItem = queue[index] ?? null;
@@ -244,6 +251,9 @@ export function DrillView({
     const cached = shuffledCacheRef.current.get(baseQuestion.id);
     if (cached) {
       setActiveVariant(cached);
+      setAnswers({});
+      setRevealed(false);
+      setAiReview(null);
       setAutoShuffling(false);
       return;
     }
@@ -264,6 +274,9 @@ export function DrillView({
         };
         shuffledCacheRef.current.set(baseQuestion.id, variant);
         setActiveVariant(variant);
+        setAnswers({});
+        setRevealed(false);
+        setAiReview(null);
       })
       .catch(() => {
         // Keep base question cleanly if LLM unavailable
@@ -355,16 +368,23 @@ export function DrillView({
     }
   };
 
-  const collectStudentAnswer = () =>
-    [
-      ...question.parts.map((part, idx) => {
-        const val = (answers[idx] ?? "").trim();
-        return val ? `Part ${formatPartLabel(part[0], idx)}: ${val}` : "";
-      }),
+  const collectStudentAnswer = () => {
+    const partAnswers =
+      question.parts.length > 0
+        ? question.parts.map((part, idx) => {
+            const val = (answers[idx] ?? "").trim();
+            return val ? `Part ${formatPartLabel(part[0], idx)}: ${val}` : "";
+          })
+        : (answers[0] ?? "").trim()
+          ? [`Response: ${(answers[0] ?? "").trim()}`]
+          : [];
+    return [
+      ...partAnswers,
       working.trim() ? `Working notes: ${working.trim()}` : "",
     ]
       .filter(Boolean)
       .join("\n\n");
+  };
 
   const handleClassify = async (classification: Classification) => {
     setRecording(true);
@@ -420,14 +440,8 @@ export function DrillView({
         sourceQuestionId: baseQuestion.id,
       };
       shuffledCacheRef.current.set(baseQuestion.id, variant);
+      resetQuestionState();
       setActiveVariant(variant);
-      setAnswers({});
-      setRevealed(false);
-      setRecordedChoice(null);
-      setNeedsLearnPrompt(false);
-      setAiReview(null);
-      setReportOpen(false);
-      setReportResult(null);
     } catch (err) {
       setErrorBanner(
         err instanceof Error
@@ -490,8 +504,17 @@ export function DrillView({
   const schemeAssets = assets.filter((a) => isMarkschemeAsset(a));
   const topicTitle = getTopicTitle(manifest, question.subject, question.topic);
   const compactTopic = getCompactTopicLabel(manifest, question.subject, question.topic);
-  const displayStem = cleanStemWithParts(question.stem, question.parts);
-  const organizedParts = organizePartsForDisplay(question.parts);
+  const baseStem = cleanStemWithParts(question.stem, question.parts);
+  const promptFallback = resolveQuestionPromptFallback(question, baseStem);
+  const displayStem = promptFallback.displayStem;
+  const parsedParts = organizePartsForDisplay(question.parts);
+  const organizedParts =
+    parsedParts.length > 0
+      ? parsedParts
+      : promptFallback.fallbackPart
+        ? [promptFallback.fallbackPart]
+        : [];
+  const audioMissing = isAudioMissingQuestion(question);
   const structuredBlocks = shouldRenderStructuredBlocks(displayStem, isCs)
     ? isCs
       ? formatCsStructuredBlocks(displayStem)
@@ -512,7 +535,10 @@ export function DrillView({
           >
             &larr;
           </button>
-          <span className="mono muted" style={{ fontSize: "0.82rem", padding: "0 4px" }}>
+          <span
+            className="mono muted"
+            style={{ fontSize: "0.82rem", padding: "0 4px", whiteSpace: "nowrap", flexShrink: 0 }}
+          >
             {index + 1} / {queue.length}
           </span>
           <button
@@ -598,6 +624,12 @@ export function DrillView({
                 </span>
               )}
             </div>
+
+            {audioMissing && (
+              <div className="banner" style={{ fontSize: "0.86rem" }}>
+                Audio recording unavailable &mdash; the Paper 2 Listening MP3 track for this prompt is not bundled in the current archive.
+              </div>
+            )}
 
             {structuredBlocks ? (
               <div className="case-study-box">
@@ -791,7 +823,7 @@ export function DrillView({
                   }`}
                 >
                   <div className="part-head">
-                    <span>Part {partDisplay}</span>
+                    <span>{formatPartHeading(partDisplay)}</span>
                     {part.marks !== null && (
                       <span className="part-marks">
                         [{part.marks} {part.marks === 1 ? "mark" : "marks"}]
@@ -866,11 +898,21 @@ export function DrillView({
                             <MathText text={part.text} hasAssets={stemAssets.length > 0} />
                           </div>
                         ))}
+                      {parsedParts.length === 0 && promptFallback.fallbackHint && (
+                        <p className="muted" style={{ margin: "2px 0 4px", fontSize: "0.8rem" }}>
+                          {promptFallback.fallbackHint}
+                        </p>
+                      )}
                       {!part.isHeaderOnly && (
                         <textarea
                           id={`drill-part-${question.id}-${idx}`}
                           name={`partAnswer-${idx}`}
                           className={`textarea ${useCodeTextarea ? "codeans" : ""}`}
+                          style={
+                            parsedParts.length === 0 || (part.marks ?? 0) >= 15
+                              ? { minHeight: 200 }
+                              : undefined
+                          }
                           placeholder={
                             useCodeTextarea
                               ? `Write code / trace for ${partDisplay} (Tab indents)...`
@@ -1101,7 +1143,7 @@ export function DrillView({
                       return (
                         <div key={`ms-${question.id}-${idx}`} className="markscheme-box">
                         <div className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
-                          Part {partDisplay}
+                          {formatPartHeading(partDisplay)}
                         </div>
                         {mergedMs.length === 0 ? (
                           <span className="muted">No markscheme points provided.</span>

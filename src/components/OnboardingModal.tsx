@@ -199,157 +199,226 @@ export function OnboardingModal({
       aria-modal="true"
       aria-label={isFirstTime ? "Welcome setup" : "Configure subjects and syllabus scope"}
     >
-      <div className="modal stack-md">
-        <div className="row-between">
-          <div>
-            <span className="micro-label">
-              {step === "subjects"
-                ? isFirstTime
-                  ? "Welcome · Step 1 of 2"
-                  : "Step 1 of 2 · Subjects"
-                : isFirstTime
-                  ? "Welcome · Step 2 of 2"
-                  : "Step 2 of 2 · Exam Scope"}
-            </span>
-            <h2 className="section-title" style={{ marginTop: 4 }}>
-              {step === "subjects"
-                ? "What subjects do you take?"
-                : "How much syllabus is in scope for your next exam?"}
-            </h2>
-            <p className="muted" style={{ margin: "2px 0 0", fontSize: 13 }}>
-              {step === "subjects"
-                ? "Select your IBDP subjects, SL/HL levels, and daily drill target."
-                : "Check whole units or individual subtopics to limit drills to what you've covered."}
-            </p>
+      <div className="modal modal-wide">
+        <div className="modal-head">
+          <div className="row-between">
+            <div>
+              <span className="micro-label">
+                {step === "subjects"
+                  ? isFirstTime
+                    ? "Welcome · Step 1 of 2"
+                    : "Step 1 of 2 · Subjects"
+                  : isFirstTime
+                    ? "Welcome · Step 2 of 2"
+                    : "Step 2 of 2 · Exam Scope"}
+              </span>
+              <h2 className="section-title" style={{ marginTop: 4 }}>
+                {step === "subjects"
+                  ? "What subjects do you take?"
+                  : "How much syllabus is in scope for your next exam?"}
+              </h2>
+              <p className="muted" style={{ margin: "2px 0 0", fontSize: 13 }}>
+                {step === "subjects"
+                  ? "Select your IBDP subjects, SL/HL levels, and daily drill target."
+                  : "Check whole units or expand any unit to choose individual subtopics."}
+              </p>
+            </div>
+            {canDismiss && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={onClose}
+              >
+                Close
+              </button>
+            )}
           </div>
-          {canDismiss && (
+
+          <div className="tab-bar" role="tablist" aria-label="Setup steps" style={{ marginBottom: 0 }}>
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
-              onClick={onClose}
+              role="tab"
+              aria-selected={step === "subjects"}
+              className={`tab-btn ${step === "subjects" ? "active" : ""}`}
+              onClick={() => {
+                setError(null);
+                setStep("subjects");
+              }}
             >
-              Close
+              1. Subjects ({selectedSubjectIds.length})
             </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={step === "scope"}
+              disabled={selectedSubjectIds.length === 0}
+              className={`tab-btn ${step === "scope" ? "active" : ""}`}
+              onClick={handleNextToScope}
+            >
+              2. Next Exam Syllabus Scope
+            </button>
+          </div>
+
+          {error && <div className="banner banner-error">{error}</div>}
+        </div>
+
+        <div className="modal-body">
+          {step === "subjects" ? (
+            <>
+              <div className="row-between">
+                <div className="row" style={{ gap: 6 }}>
+                  <span className="label" style={{ margin: 0 }}>
+                    Daily target:
+                  </span>
+                  {DAILY_TARGETS.map((n) => (
+                    <button
+                      key={n}
+                      type="button"
+                      className={`btn btn-sm ${dailyGoal === n ? "btn-primary" : ""}`}
+                      onClick={() => setDailyGoal(n)}
+                    >
+                      {n} Qs
+                    </button>
+                  ))}
+                </div>
+                <label
+                  className="row"
+                  htmlFor="onboarding-legacy-eras"
+                  style={{ fontSize: 13, cursor: "pointer" }}
+                >
+                  <input
+                    id="onboarding-legacy-eras"
+                    name="includeLegacyEras"
+                    type="checkbox"
+                    checked={includeLegacyEras}
+                    onChange={(e) => setIncludeLegacyEras(e.target.checked)}
+                  />
+                  <span>Include older past syllabi</span>
+                </label>
+              </div>
+
+              <input
+                id="onboarding-subject-search"
+                name="subjectSearch"
+                className="input"
+                type="search"
+                placeholder="Search IBDP subjects..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+
+              <div className="onboarding-sub-grid">
+                {filteredSubjects.map((sub) => {
+                  const chosen = drafts[sub.id];
+                  return (
+                    <div
+                      key={sub.id}
+                      className={`card card-sm row-between ${chosen ? "sub-card-selected" : ""}`}
+                    >
+                      <label
+                        className="row"
+                        htmlFor={`onboarding-sub-${sub.id}`}
+                        style={{ cursor: "pointer", flex: 1, minWidth: 0 }}
+                      >
+                        <input
+                          id={`onboarding-sub-${sub.id}`}
+                          name={`subject-${sub.id}`}
+                          type="checkbox"
+                          checked={Boolean(chosen)}
+                          onChange={() => toggleSubject(sub)}
+                        />
+                        <span style={{ fontWeight: 500, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                          {sub.name}
+                        </span>
+                      </label>
+
+                      {chosen ? (
+                        <div className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
+                          {sub.levels.map((lvl) => (
+                            <button
+                              key={lvl}
+                              type="button"
+                              className={`btn btn-sm ${
+                                chosen.level === lvl ? "btn-primary" : ""
+                              }`}
+                              style={{ minHeight: 30, padding: "0 9px", fontSize: 12 }}
+                              onClick={() => setLevel(sub.id, lvl)}
+                            >
+                              {lvl}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <span className="muted mono" style={{ fontSize: 12 }}>
+                          {sub.questions} Qs
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="row-between" style={{ gap: 10 }}>
+                <div className="scope-subj-tabs" role="tablist" aria-label="Configured subjects">
+                  {selectedSubjectIds.map((id) => {
+                    const subMeta = manifest.subjects.find((m) => m.id === id);
+                    const d = drafts[id];
+                    const isCust = Boolean(customModeBySubj[id]);
+                    const active = id === activeScopeSubjectId;
+                    return (
+                      <button
+                        key={id}
+                        type="button"
+                        role="tab"
+                        aria-selected={active}
+                        className={`scope-subj-tab ${active ? "active" : ""}`}
+                        onClick={() => setScopeSubjectId(id)}
+                      >
+                        <span>{subMeta?.name ?? id}</span>
+                        <span className="mono scope-subj-count">
+                          {!isCust ? "All" : d.focusTopics.length}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {!isFirstTime && (
+                  <div className="scope-legend" style={{ marginTop: 0 }}>
+                    <span className="legend-item">
+                      <span className="topic-dot tier-mastered" /> Mastered
+                    </span>
+                    <span className="legend-item">
+                      <span className="topic-dot tier-reviewing" /> Reviewing
+                    </span>
+                    <span className="legend-item">
+                      <span className="topic-dot tier-needs_work" /> Needs work
+                    </span>
+                  </div>
+                )}
+              </div>
+
+              {scopeSubjectMeta && scopeSubjectDraft && (
+                <ScopeSelector
+                  subject={scopeSubjectMeta}
+                  level={scopeSubjectDraft.level}
+                  focusTopics={scopeSubjectDraft.focusTopics}
+                  isCustomMode={Boolean(customModeBySubj[scopeSubjectMeta.id])}
+                  topicClarity={topicClarity}
+                  onChange={(nextFocus, nextCustom) =>
+                    handleScopeChange(scopeSubjectMeta.id, nextFocus, nextCustom)
+                  }
+                />
+              )}
+            </>
           )}
         </div>
 
-        <div className="tab-bar" role="tablist" aria-label="Setup steps" style={{ marginBottom: 4 }}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={step === "subjects"}
-            className={`tab-btn ${step === "subjects" ? "active" : ""}`}
-            onClick={() => {
-              setError(null);
-              setStep("subjects");
-            }}
-          >
-            1. Subjects ({selectedSubjectIds.length})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={step === "scope"}
-            disabled={selectedSubjectIds.length === 0}
-            className={`tab-btn ${step === "scope" ? "active" : ""}`}
-            onClick={handleNextToScope}
-          >
-            2. Next Exam Syllabus Scope
-          </button>
-        </div>
-
-        {error && <div className="banner banner-error">{error}</div>}
-
-        {step === "subjects" ? (
-          <>
-            <div className="row-between">
-              <div className="row">
-                <span className="label" style={{ margin: 0 }}>
-                  Daily drill target:
-                </span>
-                {DAILY_TARGETS.map((n) => (
-                  <button
-                    key={n}
-                    type="button"
-                    className={`btn btn-sm ${dailyGoal === n ? "btn-primary" : ""}`}
-                    onClick={() => setDailyGoal(n)}
-                  >
-                    {n} questions
-                  </button>
-                ))}
-              </div>
-              <label
-                className="row"
-                htmlFor="onboarding-legacy-eras"
-                style={{ fontSize: 13, cursor: "pointer" }}
-              >
-                <input
-                  id="onboarding-legacy-eras"
-                  name="includeLegacyEras"
-                  type="checkbox"
-                  checked={includeLegacyEras}
-                  onChange={(e) => setIncludeLegacyEras(e.target.checked)}
-                />
-                <span>Include older past syllabi</span>
-              </label>
-            </div>
-
-            <input
-              id="onboarding-subject-search"
-              name="subjectSearch"
-              className="input"
-              type="search"
-              placeholder="Search IBDP subjects..."
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-
-            <div className="stack-sm" style={{ maxHeight: 340, overflowY: "auto" }}>
-              {filteredSubjects.map((sub) => {
-                const chosen = drafts[sub.id];
-                return (
-                  <div key={sub.id} className="card card-sm row-between">
-                    <label
-                      className="row"
-                      htmlFor={`onboarding-sub-${sub.id}`}
-                      style={{ cursor: "pointer", flex: 1 }}
-                    >
-                      <input
-                        id={`onboarding-sub-${sub.id}`}
-                        name={`subject-${sub.id}`}
-                        type="checkbox"
-                        checked={Boolean(chosen)}
-                        onChange={() => toggleSubject(sub)}
-                      />
-                      <span style={{ fontWeight: 500 }}>{sub.name}</span>
-                      <span className="pill mono">{sub.questions} Qs</span>
-                    </label>
-
-                    {chosen && (
-                      <div className="row" style={{ gap: 6 }}>
-                        {sub.levels.map((lvl) => (
-                          <button
-                            key={lvl}
-                            type="button"
-                            className={`btn btn-sm ${
-                              chosen.level === lvl ? "btn-primary" : ""
-                            }`}
-                            onClick={() => setLevel(sub.id, lvl)}
-                          >
-                            {lvl}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            <div
-              className="row-between"
-              style={{ borderTop: "1px solid var(--border)", paddingTop: 12 }}
-            >
+        <div className="modal-foot">
+          {step === "subjects" ? (
+            <>
               <span className="muted" style={{ fontSize: 13 }}>
                 {selectedSubjectIds.length}{" "}
                 {selectedSubjectIds.length === 1 ? "subject" : "subjects"} chosen
@@ -368,68 +437,9 @@ export function OnboardingModal({
                   Next: Exam Scope &rarr;
                 </button>
               </div>
-            </div>
-          </>
-        ) : (
-          <>
-            {/* Subject switcher tabs in Step 2 */}
-            <div className="row-between">
-              <div className="row" style={{ gap: 6 }}>
-                {selectedSubjectIds.map((id) => {
-                  const subMeta = manifest.subjects.find((m) => m.id === id);
-                  const d = drafts[id];
-                  const isCust = Boolean(customModeBySubj[id]);
-                  return (
-                    <button
-                      key={id}
-                      type="button"
-                      className={`btn btn-sm ${
-                        id === activeScopeSubjectId ? "btn-primary" : ""
-                      }`}
-                      onClick={() => setScopeSubjectId(id)}
-                    >
-                      <span>{subMeta?.name ?? id}</span>
-                      <span className="pill mono" style={{ padding: "0 6px" }}>
-                        {!isCust ? "All" : d.focusTopics.length}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-
-              {!isFirstTime && (
-                <div className="scope-legend" style={{ marginTop: 0 }}>
-                  <span className="legend-item">
-                    <span className="topic-dot tier-mastered" /> Mastered
-                  </span>
-                  <span className="legend-item">
-                    <span className="topic-dot tier-reviewing" /> Reviewing
-                  </span>
-                  <span className="legend-item">
-                    <span className="topic-dot tier-needs_work" /> Needs work
-                  </span>
-                </div>
-              )}
-            </div>
-
-            {scopeSubjectMeta && scopeSubjectDraft && (
-              <ScopeSelector
-                subject={scopeSubjectMeta}
-                level={scopeSubjectDraft.level}
-                focusTopics={scopeSubjectDraft.focusTopics}
-                isCustomMode={Boolean(customModeBySubj[scopeSubjectMeta.id])}
-                topicClarity={topicClarity}
-                maxHeight={320}
-                onChange={(nextFocus, nextCustom) =>
-                  handleScopeChange(scopeSubjectMeta.id, nextFocus, nextCustom)
-                }
-              />
-            )}
-
-            <div
-              className="row-between"
-              style={{ borderTop: "1px solid var(--border)", paddingTop: 12 }}
-            >
+            </>
+          ) : (
+            <>
               <button
                 type="button"
                 className="btn"
@@ -456,9 +466,9 @@ export function OnboardingModal({
                       : "Save Setup"}
                 </button>
               </div>
-            </div>
-          </>
-        )}
+            </>
+          )}
+        </div>
       </div>
     </div>
   );

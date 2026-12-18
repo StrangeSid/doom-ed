@@ -12,7 +12,7 @@ import {
 interface ScopeSelectorProps {
   subject: SubjectSummary;
   level: Level;
-  /** Empty array + !isCustomEmpty means "Full syllabus" (all visible topics active). */
+  /** Empty array + !isCustomMode means "Full syllabus" (all visible topics active). */
   focusTopics: string[];
   isCustomMode: boolean;
   topicClarity?: TopicClarityRow[];
@@ -62,10 +62,11 @@ export function ScopeSelector({
   isCustomMode,
   topicClarity = [],
   disabled = false,
-  maxHeight = 320,
+  maxHeight,
   onChange,
 }: ScopeSelectorProps) {
   const [search, setSearch] = useState("");
+  const [expandedUnits, setExpandedUnits] = useState<Record<string, boolean>>({});
 
   const visibleTopics = useMemo(
     () => subject.topics.filter((t) => level === "HL" || !t.hl),
@@ -77,7 +78,6 @@ export function ScopeSelector({
     [visibleTopics],
   );
 
-  // Selected topic set: when not in custom mode (Full syllabus), all visible topics are checked
   const selectedSet = useMemo(() => {
     if (!isCustomMode && focusTopics.length === 0) {
       return new Set(visibleTopics.map((t) => t.code));
@@ -86,8 +86,7 @@ export function ScopeSelector({
   }, [isCustomMode, focusTopics, visibleTopics, visibleCodeSet]);
 
   const clarityMap = useMemo(
-    () =>
-      new Map(topicClarity.map((c) => [`${c.subjectId}::${c.topicCode}`, c])),
+    () => new Map(topicClarity.map((c) => [`${c.subjectId}::${c.topicCode}`, c])),
     [topicClarity],
   );
 
@@ -122,6 +121,35 @@ export function ScopeSelector({
       }));
   }, [filteredTopics]);
 
+  // Reset per-subject UI state cleanly when switching subject tabs
+  useEffect(() => {
+    setSearch("");
+    setExpandedUnits({});
+  }, [subject.id]);
+
+  const defaultExpandAll = groupedUnits.length <= 4;
+  const isSearching = search.trim().length > 0;
+
+  const isUnitExpanded = (unitKey: string, selectedInUnit: number, unitLength: number) => {
+    if (isSearching) return true;
+    const explicit = expandedUnits[unitKey];
+    if (typeof explicit === "boolean") return explicit;
+    if (selectedInUnit > 0 && selectedInUnit < unitLength) return true;
+    return defaultExpandAll;
+  };
+
+  const toggleExpandUnit = (unitKey: string, currentExpanded: boolean) => {
+    setExpandedUnits((prev) => ({ ...prev, [unitKey]: !currentExpanded }));
+  };
+
+  const setAllExpanded = (open: boolean) => {
+    const next: Record<string, boolean> = {};
+    for (const u of groupedUnits) {
+      next[u.unitKey] = open;
+    }
+    setExpandedUnits(next);
+  };
+
   const selectedQuestions = useMemo(
     () =>
       visibleTopics
@@ -155,16 +183,32 @@ export function ScopeSelector({
     emitSet(next);
   };
 
+  const anyExpanded = groupedUnits.some((u) => {
+    const sel = u.topics.filter((t) => selectedSet.has(t.code)).length;
+    return isUnitExpanded(u.unitKey, sel, u.topics.length);
+  });
+
   return (
     <div className="ut-card">
       <div className="ut-head">
         <div className="ut-head-info">
+          <span className="ut-mode-label">
+            {!isCustomMode ? "Full syllabus" : "Custom exam scope"}
+          </span>
           <span className="ut-count mono">
-            {selectedSet.size}/{visibleTopics.length} topics in scope &middot;{" "}
-            {selectedQuestions} Qs
+            {selectedSet.size}/{visibleTopics.length} topics &middot; {selectedQuestions} Qs
           </span>
         </div>
         <div className="row" style={{ gap: 6 }}>
+          {groupedUnits.length > 1 && (
+            <button
+              type="button"
+              className="ut-linkbtn"
+              onClick={() => setAllExpanded(!anyExpanded)}
+            >
+              {anyExpanded ? "Collapse units" : "Expand units"}
+            </button>
+          )}
           <button
             type="button"
             className="ut-linkbtn"
@@ -190,15 +234,15 @@ export function ScopeSelector({
           name={`utSearch-${subject.id}`}
           className="input"
           type="search"
-          placeholder="Search unit or subtopic (e.g. 2.1, A1.2)..."
+          placeholder="Filter units or subtopics (e.g. 2.1, A1.2, equilibrium)..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
       </div>
 
-      <div className="ut-list" style={{ maxHeight }}>
+      <div className="ut-list" style={maxHeight ? { maxHeight } : undefined}>
         {groupedUnits.length === 0 ? (
-          <p className="muted" style={{ margin: "10px 8px", fontSize: 13 }}>
+          <p className="muted" style={{ margin: "12px 10px", fontSize: 13 }}>
             No subtopics match &ldquo;{search}&rdquo;.
           </p>
         ) : (
@@ -210,10 +254,15 @@ export function ScopeSelector({
             const unitIndeterminate =
               selectedInUnit > 0 && selectedInUnit < unitCodes.length;
             const unitQs = unit.topics.reduce((acc, t) => acc + t.total, 0);
+            const expanded = isUnitExpanded(unit.unitKey, selectedInUnit, unit.topics.length);
 
             return (
               <section key={unit.unitKey} className="ut-unit">
-                <label className={`ut-unitrow ${unitAllSelected || unitIndeterminate ? "has-checked" : ""}`}>
+                <div
+                  className={`ut-unitrow ${
+                    unitAllSelected || unitIndeterminate ? "has-checked" : ""
+                  }`}
+                >
                   <UnitTriStateCheckbox
                     checked={unitAllSelected}
                     indeterminate={unitIndeterminate}
@@ -221,61 +270,72 @@ export function ScopeSelector({
                     label={`Select all of ${unit.unitLabel}`}
                     onChange={() => toggleUnit(unitCodes, unitAllSelected)}
                   />
-                  <span className="ut-uname">{unit.unitLabel}</span>
-                  <span className="ut-ucount">
-                    {selectedInUnit}/{unit.topics.length} topics &middot; {unitQs} Qs
-                  </span>
-                </label>
+                  <button
+                    type="button"
+                    className="ut-unit-toggle"
+                    aria-expanded={expanded}
+                    onClick={() => toggleExpandUnit(unit.unitKey, expanded)}
+                  >
+                    <span className="ut-uname">{unit.unitLabel}</span>
+                    <span className="ut-ucount">
+                      {selectedInUnit}/{unit.topics.length} topics &middot; {unitQs} Qs
+                    </span>
+                    <span className="ut-chevron" aria-hidden="true">
+                      {expanded ? "▾" : "▸"}
+                    </span>
+                  </button>
+                </div>
 
-                {unit.topics.map((topic) => {
-                  const isChecked = selectedSet.has(topic.code);
-                  const clarity = clarityMap.get(`${subject.id}::${topic.code}`);
-                  const tier = getTopicColorTier(clarity);
-                  const cbId = `ut-topic-${subject.id}-${topic.code}`;
-                  return (
-                    <label
-                      key={topic.code}
-                      htmlFor={cbId}
-                      className={`ut-topicrow ${isChecked ? "is-checked" : ""}`}
-                    >
-                      <input
-                        id={cbId}
-                        type="checkbox"
-                        className="ut-topiccheck"
-                        checked={isChecked}
-                        disabled={disabled}
-                        onChange={() => toggleTopic(topic.code)}
-                      />
-                      <span
-                        className={`topic-dot tier-${tier}`}
-                        title={
-                          clarity && clarity.attemptsCount > 0
-                            ? `${Math.round(clarity.clarityScore)}% clarity`
-                            : "Unseen"
-                        }
-                        aria-hidden="true"
-                      />
-                      {!isVerboseSlugTopicCode(topic.code) ? (
-                        <>
-                          <span className="ut-tcode mono">{topic.code}</span>
-                          <span className="ut-ttitle">{topic.title}</span>
-                        </>
-                      ) : (
-                        <span className="ut-ttitle">
-                          {topic.title && topic.title !== topic.code
-                            ? topic.title
-                            : getCompactTopicLabel(null, subject.id, topic.code)}
+                {expanded &&
+                  unit.topics.map((topic) => {
+                    const isChecked = selectedSet.has(topic.code);
+                    const clarity = clarityMap.get(`${subject.id}::${topic.code}`);
+                    const tier = getTopicColorTier(clarity);
+                    const cbId = `ut-topic-${subject.id}-${topic.code}`;
+                    return (
+                      <label
+                        key={topic.code}
+                        htmlFor={cbId}
+                        className={`ut-topicrow ${isChecked ? "is-checked" : ""}`}
+                      >
+                        <input
+                          id={cbId}
+                          type="checkbox"
+                          className="ut-topiccheck"
+                          checked={isChecked}
+                          disabled={disabled}
+                          onChange={() => toggleTopic(topic.code)}
+                        />
+                        <span
+                          className={`topic-dot tier-${tier}`}
+                          title={
+                            clarity && clarity.attemptsCount > 0
+                              ? `${Math.round(clarity.clarityScore)}% clarity`
+                              : "Unseen"
+                          }
+                          aria-hidden="true"
+                        />
+                        {!isVerboseSlugTopicCode(topic.code) ? (
+                          <>
+                            <span className="ut-tcode mono">{topic.code}</span>
+                            <span className="ut-ttitle">{topic.title}</span>
+                          </>
+                        ) : (
+                          <span className="ut-ttitle">
+                            {topic.title && topic.title !== topic.code
+                              ? topic.title
+                              : getCompactTopicLabel(null, subject.id, topic.code)}
+                          </span>
+                        )}
+                        {topic.hl && <span className="pill">HL</span>}
+                        <span className="ut-tcount">
+                          {clarity && clarity.attemptsCount > 0
+                            ? `${Math.round(clarity.clarityScore)}% · ${topic.total} Qs`
+                            : `${topic.total} Qs`}
                         </span>
-                      )}
-                      {topic.hl && <span className="pill">HL</span>}
-                      <span className="ut-tcount">
-                        {clarity && clarity.attemptsCount > 0
-                          ? `${Math.round(clarity.clarityScore)}% · ${topic.total} Qs`
-                          : `${topic.total} Qs`}
-                      </span>
-                    </label>
-                  );
-                })}
+                      </label>
+                    );
+                  })}
               </section>
             );
           })

@@ -112,6 +112,11 @@ export function TopicsView({
     return set;
   }, [questionStates, now]);
 
+  const subjectHasLoadedQuestions = useMemo(
+    () => Boolean(activeSubject && questions.some((q) => q.subject === activeSubject.id)),
+    [activeSubject, questions],
+  );
+
   const questionCountByTopic = useMemo(() => {
     const map = new Map<string, number>();
     for (const q of questions) {
@@ -428,7 +433,7 @@ export function TopicsView({
                       const hasDue = dueTopicsSet.has(key);
                       const status = getTopicStatus(clarity, hasDue);
                       const loadedCount = questionCountByTopic.get(t.code);
-                      const qCount = loadedCount ?? t.total;
+                      const qCount = loadedCount ?? (subjectHasLoadedQuestions ? 0 : t.total);
                       const inScope = !hasScope || focusTopicSet.has(t.code);
 
                       return (

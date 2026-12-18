@@ -6,6 +6,7 @@ import type {
   TopicClarityRow,
   UserSubject,
 } from "../types.ts";
+import { isAudioMissingQuestion } from "./format.ts";
 
 export type QueueBucket = "due_retest" | "weak_topic" | "fresh";
 
@@ -143,10 +144,13 @@ export function buildDailyQueue(input: BuildDailyQueueInput): DailyQueueResult {
   );
 
   const enrolledSet = new Set(subjectOrder);
-  const eligible =
+  const enrolledPool =
     enrolledSet.size > 0
       ? input.questions.filter((q) => enrolledSet.has(q.subject))
       : input.questions;
+  const playablePool = enrolledPool.filter((q) => !isAudioMissingQuestion(q));
+  // Exclude audio-less Paper 2 Listening items from automatic daily queues whenever playable items exist
+  const eligible = playablePool.length > 0 ? playablePool : enrolledPool;
 
   const pickedIds = new Set<string>();
   const items: PlannedQuestion[] = [];
@@ -307,11 +311,13 @@ export function buildTopicQueue(input: BuildTopicQueueInput): PlannedQuestion[] 
   );
   const clarityScore = clarity?.clarityScore ?? 50;
 
-  const matching = input.questions.filter(
+  const rawMatching = input.questions.filter(
     (q) =>
       q.subject === input.subjectId &&
       (q.topic === input.topicCode || q.topicCodes.includes(input.topicCode)),
   );
+  const playableMatching = rawMatching.filter((q) => !isAudioMissingQuestion(q));
+  const matching = playableMatching.length > 0 ? playableMatching : rawMatching;
 
   const scored = matching.map((q) => {
     const st = stateMap.get(q.id);

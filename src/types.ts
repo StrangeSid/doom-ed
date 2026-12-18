@@ -11,6 +11,7 @@ export type Difficulty = "core" | "hard" | "enrichment";
 
 export interface TopicInfo {
   code: string;
+  displayCode?: string;
   title: string;
   hl: boolean;
   total: number;
@@ -78,6 +79,7 @@ export interface QuestionRecord {
   stem: string;
   parts: QuestionPartTuple[];
   assets?: QuestionAsset[];
+  flags?: string[];
   canonicalLane?: string;
   provenanceType?: string;
   isAiVariant?: boolean;

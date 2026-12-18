@@ -27,9 +27,12 @@ import {
   getTopicColorTier,
   getTopicStatus,
   getUnitInfo,
+  isAudioMissingQuestion,
   organizePartsForDisplay,
   parseMcqPart,
+  resolveQuestionPromptFallback,
   sanitizeExtractedText,
+  splitMathSegments,
 } from "../lib/format.ts";
 
 function makeQuestion(
@@ -569,5 +572,110 @@ describe("unit & case study formatters", () => {
     );
     assert.ok(degenMcq);
     assert.equal(degenMcq.optionsDegenerate, true);
+  });
+
+  it("keeps currency dollar amounts readable while rendering genuine LaTeX math", () => {
+    const bmText =
+      "The mayor has offered BON a $5 million fee and 50% at $50 a ticket, while setup costs of \\$6 million apply and $x^2 + y$ holds.";
+    const segs = splitMathSegments(bmText);
+    assert.deepEqual(segs, [
+      {
+        kind: "text",
+        value:
+          "The mayor has offered BON a $5 million fee and 50% at $50 a ticket, while setup costs of $6 million apply and ",
+      },
+      { kind: "math", value: "x^2 + y", display: false },
+      { kind: "text", value: " holds." },
+    ]);
+
+    const edgeCases = [
+      {
+        input: "Values $50, $80, $x$.",
+        math: ["x"],
+        textMustContain: "$50, $80",
+      },
+      {
+        input: "$pV=nRT$ and $xy + yz$ and $2 lambda$",
+        math: ["pV=nRT", "xy + yz", "2 lambda"],
+        textMustContain: "and",
+      },
+      {
+        input: "$24 000$180 000=13.33 % and $ 500 - $ 50 3 = $ 450 3 = $ 150 per year",
+        math: [],
+        textMustContain: "$24 000$180 000",
+      },
+      {
+        input: "Compare US$50 / CA$65 and $5–$10 and $50+$20.",
+        math: [],
+        textMustContain: "US$50 / CA$65",
+      },
+    ];
+    for (const tc of edgeCases) {
+      const parsed = splitMathSegments(tc.input);
+      const mathVals = parsed.filter((s) => s.kind === "math").map((s) => s.value);
+      const joinedText = parsed.filter((s) => s.kind === "text").map((s) => s.value).join("");
+      assert.deepEqual(mathVals, tc.math);
+      assert.ok(joinedText.includes(tc.textMustContain));
+    }
+  });
+
+  it("resolves fallback prompts for English A empty parts and skips audio-missing listening tasks in daily queues", () => {
+    const engP1 = {
+      ...makeQuestion("eng-p1", "english-a", "en.all.sl.p1.tt-advertisement.01"),
+      paper: "1",
+      total: 20,
+      stem: "Advertisement body copy.\n\nGuiding question: – How do image and text persuade the reader?",
+      parts: [],
+    };
+    const res1 = resolveQuestionPromptFallback(engP1, engP1.stem);
+    assert.equal(res1.displayStem, "Advertisement body copy.");
+    assert.equal(
+      res1.fallbackPart?.text,
+      "How do image and text persuade the reader?",
+    );
+    assert.equal(res1.fallbackPart?.marks, 20);
+
+    const engMissing = {
+      ...makeQuestion("eng-miss", "english-a", "en.all.sl.p1.tt-advertisement.01"),
+      paper: "1",
+      total: 20,
+      stem: "Discover your ultimate sanctuary!",
+      parts: [],
+      flags: ["no_guiding_question"],
+    };
+    const resMissing = resolveQuestionPromptFallback(engMissing, engMissing.stem);
+    assert.ok(resMissing.fallbackPart?.text.includes("Guided textual analysis"));
+    assert.ok(resMissing.fallbackHint);
+
+    const engP2 = {
+      ...makeQuestion("eng-p2", "english-a", "en.all.sl.p2.01"),
+      paper: "2",
+      total: 30,
+      stem: "How and to what effect do two works explore memory?",
+      parts: [],
+    };
+    const resP2 = resolveQuestionPromptFallback(engP2, engP2.stem);
+    assert.equal(resP2.fallbackPart?.labelDisplay, "Essay");
+    assert.equal(resP2.fallbackPart?.marks, 30);
+
+    const listeningNoAudio = {
+      ...makeQuestion("FRENCHB-SL-2025-05-TZ0-P2L-textA", "french-b", "fr.b.sl.p2.lis.D.01"),
+      flags: ["audio_missing"],
+      assets: [],
+    };
+    const readingPlayable = makeQuestion("FRENCHB-SL-2025-05-TZ0-P2R-textA", "french-b", "fr.b.sl.p2.D.01");
+    assert.equal(isAudioMissingQuestion(listeningNoAudio), true);
+    assert.equal(isAudioMissingQuestion(readingPlayable), false);
+
+    const daily = buildDailyQueue({
+      questions: [listeningNoAudio, readingPlayable],
+      userSubjects: [{ subjectId: "french-b", level: "SL", focusTopics: [], dailyGoal: 5, includeLegacyEras: false }],
+      questionStates: [],
+      topicClarity: [],
+    });
+    assert.deepEqual(
+      daily.items.map((x) => x.question.id),
+      ["FRENCHB-SL-2025-05-TZ0-P2R-textA"],
+    );
   });
 });
