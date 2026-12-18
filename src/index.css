@@ -1338,6 +1338,50 @@ html.dark .brand-ghost-lens {
   max-width: 65ch;
 }
 
+.reading-pane,
+.case-study-box {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+.reading-pane::-webkit-scrollbar,
+.case-study-box::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.reading-pane::-webkit-scrollbar-track,
+.case-study-box::-webkit-scrollbar-track {
+  background: transparent;
+}
+.reading-pane::-webkit-scrollbar-thumb,
+.case-study-box::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 999px;
+}
+.reading-pane::-webkit-scrollbar-thumb:hover,
+.case-study-box::-webkit-scrollbar-thumb:hover {
+  background: var(--muted);
+}
+
+.reading-pane:focus-visible,
+.case-study-box:focus-visible,
+.figure-zoom-btn:focus-visible {
+  border-radius: 6px;
+  outline-offset: -2px;
+}
+
+@media (min-width: 961px) {
+  .drill-split .reading-pane {
+    position: sticky;
+    top: 20px;
+    max-height: calc(100dvh - 40px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 12px 4px 4px;
+    scrollbar-gutter: stable;
+  }
+}
+
 .work-pane {
   min-width: 0;
   display: flex;
@@ -2256,6 +2300,15 @@ html.dark .answer-mode-pill.active {
   .terminle-split {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
+  }
+
+  .drill-split .case-study-box {
+    max-height: min(46dvh, 440px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 4px 8px 12px 4px;
+    border-bottom: 1px solid var(--border);
+    scrollbar-gutter: stable;
   }
 }
 

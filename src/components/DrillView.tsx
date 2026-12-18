@@ -646,7 +646,13 @@ export function DrillView({
       {/* Split-Pane Reading Left / Work Right */}
       <div className={`drill-split ${stimulusHidden ? "stimulus-collapsed" : ""}`}>
         {!stimulusHidden && (
-          <article className="reading-pane stack-md">
+          <article
+            key={`reading-${question.id}`}
+            className="reading-pane stack-md"
+            tabIndex={0}
+            role="region"
+            aria-label="Case study and question prompt"
+          >
             <div className="row" style={{ gap: 8 }}>
               <span className="micro-label">
                 {getSubjectName(manifest, question.subject)} &middot;{" "}
@@ -681,7 +687,12 @@ export function DrillView({
             )}
 
             {structuredBlocks ? (
-              <div className="case-study-box">
+              <div
+                className="case-study-box"
+                tabIndex={0}
+                role="region"
+                aria-label="Case study"
+              >
                 <div className="case-study-body">
                   {structuredBlocks.map((block, bIdx) => {
                     if (block.kind === "code") {
