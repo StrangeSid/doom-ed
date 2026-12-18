@@ -15,6 +15,8 @@ import {
   getCompactTopicLabel,
   getTopicStatus,
   getUnitInfo,
+  isTopicHlOnly,
+  isTopicVisibleForLevel,
   isVerboseSlugTopicCode,
 } from "../lib/format.ts";
 
@@ -133,15 +135,16 @@ export function TopicsView({
 
   const allowedSubjectTopicCodes = useMemo(() => {
     if (!activeSubject) return [];
+    const lvl = activeUserSubject?.level ?? "HL";
     return activeSubject.topics
-      .filter((t) => !activeUserSubject || activeUserSubject.level === "HL" || !t.hl)
+      .filter((t) => isTopicVisibleForLevel(t, lvl))
       .map((t) => t.code);
   }, [activeSubject, activeUserSubject]);
 
-  const focusTopicSet = useMemo(
-    () => new Set(activeUserSubject?.focusTopics ?? []),
-    [activeUserSubject],
-  );
+  const focusTopicSet = useMemo(() => {
+    const allowedSet = new Set(allowedSubjectTopicCodes);
+    return new Set((activeUserSubject?.focusTopics ?? []).filter((c) => allowedSet.has(c)));
+  }, [activeUserSubject, allowedSubjectTopicCodes]);
   const hasScope = focusTopicSet.size > 0;
 
   const groupedUnits = useMemo(() => {
@@ -150,7 +153,7 @@ export function TopicsView({
     const q = search.trim().toLowerCase();
 
     const filteredTopics = activeSubject.topics.filter((t) => {
-      if (userSub && userSub.level === "SL" && t.hl) return false;
+      if (userSub && !isTopicVisibleForLevel(t, userSub.level)) return false;
       const key = topicKey(activeSubject.id, t.code);
       const clarity = clarityMap.get(key);
       const hasDue = dueTopicsSet.has(key);
@@ -463,7 +466,7 @@ export function TopicsView({
                                     {getCompactTopicLabel(manifest, activeSubject.id, t.code)}
                                   </span>
                                 )}
-                                {t.hl && <span className="pill">HL</span>}
+                                {isTopicHlOnly(t) && <span className="pill">HL</span>}
                                 <span className={`pill ${status.pillClass}`}>
                                   {status.label}
                                 </span>

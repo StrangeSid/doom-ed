@@ -1,9 +1,12 @@
 import type {
   Classification,
   Difficulty,
+  Level,
   Manifest,
   QuestionRecord,
+  SubjectSummary,
   TopicClarityRow,
+  TopicInfo,
 } from "../types.ts";
 
 export interface ClassificationMeta {
@@ -438,6 +441,7 @@ export function sanitizeExtractedText(raw: string): string {
   if (!raw) return "";
   return raw
     .replace(/\r\n/g, "\n")
+    .replace(/^[ \t]*Image\s+non\s+essentielle\s+supprimée\.?[ \t]*$/gim, "")
     .replace(/\s*\ufffd{2,}\s*/g, " ")
     .replace(/\ufffd/g, "")
     .replace(/\\?\[[^\]]*\]?!\[\]\\?\(https:\/\/cdn\.mathpix\.com\/[^)]+\)/gi, "")
@@ -580,19 +584,112 @@ export function parseMcqPart(rawText: string): ParsedMcqPart | null {
   };
 }
 
+export interface ParsedVraiFauxPart {
+  statement: string;
+  trueLabel: string;
+  falseLabel: string;
+}
+
+const VRAI_FAUX_RE =
+  /^([\s\S]+?)\s+(?:(Vrai)\s+Justification\s*:\s*(Faux)|(True)\s+Justification\s*:\s*(False))(?:\s+(?:Répondez\s+aux\s+questions\s+suivantes(?:\s*\([^)]*\))?\.?|Choisissez\s+[\s\S]+|Trouvez\s+[\s\S]+|En\s+vous\s+basant\s+[\s\S]+|Les\s+mots\s+suivants\s+[\s\S]+|Veuillez\s+ne\s+pas\s+écrire[\s\S]+))?\s*$/i;
+
+/**
+ * Extracts a Language B true/false-with-justification statement
+ * (e.g. "<statement> Vrai Justification : Faux" or "True Justification : False").
+ */
+export function parseVraiFauxPart(rawText: string): ParsedVraiFauxPart | null {
+  const cleaned = sanitizeExtractedText(rawText);
+  if (!cleaned) return null;
+  const m = cleaned.match(VRAI_FAUX_RE);
+  if (!m) return null;
+  const statement = m[1].trim();
+  if (!statement) return null;
+  const isFrench = Boolean(m[2]);
+  return {
+    statement,
+    trueLabel: isFrench ? "Vrai" : "True",
+    falseLabel: isFrench ? "Faux" : "False",
+  };
+}
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Parses a serialized Vrai/Faux + Justification answer string while preserving trailing typing spaces. */
+export function parseVraiFauxAnswer(
+  raw: string | undefined,
+  trueLabel = "Vrai",
+  falseLabel = "Faux",
+): { choice: string; justification: string } {
+  const value = raw ?? "";
+  if (!value.trim()) return { choice: "", justification: "" };
+  const trimmedStart = value.trimStart();
+  const re = new RegExp(
+    `^(${escapeRegExp(trueLabel)}|${escapeRegExp(falseLabel)})(?:\\s*[—–-]\\s*Justification\\s*:\\s*([\\s\\S]*))?$`,
+    "i",
+  );
+  const m = trimmedStart.match(re);
+  if (m) {
+    const canonicalChoice =
+      m[1].toLowerCase() === trueLabel.toLowerCase() ? trueLabel : falseLabel;
+    return { choice: canonicalChoice, justification: m[2] ?? "" };
+  }
+  const justOnly = trimmedStart.match(/^Justification\s*:\s*([\s\S]*)$/i);
+  if (justOnly) {
+    return { choice: "", justification: justOnly[1] };
+  }
+  return { choice: "", justification: value };
+}
+
+/** Serializes a Vrai/Faux choice and justification cleanly into a single string. */
+export function formatVraiFauxAnswer(choice: string, justification: string): string {
+  const cleanChoice = choice.trim();
+  if (cleanChoice && justification.trim()) {
+    return `${cleanChoice} — Justification: ${justification}`;
+  }
+  if (cleanChoice) {
+    return cleanChoice;
+  }
+  if (justification.trim()) {
+    return `Justification: ${justification}`;
+  }
+  return "";
+}
+
 export function isCodeKeywordOrExpr(token: string): boolean {
   return CS_KEYWORDS.test(token);
 }
 
 const PIPE_SEP_RE = /^:?-{2,}:?$/;
 
+function splitEscapedPipeRow(line: string): string[] {
+  const trimmed = line.trim().replace(/^\|/, "").replace(/(?<!\\)\|$/, "");
+  const cells: string[] = [];
+  let buf = "";
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const ch = trimmed[i];
+    if (ch === "\\" && i + 1 < trimmed.length) {
+      const next = trimmed[i + 1];
+      if (next === "\\" || next === "|") {
+        buf += next;
+        i += 1;
+        continue;
+      }
+    }
+    if (ch === "|") {
+      cells.push(buf);
+      buf = "";
+      continue;
+    }
+    buf += ch;
+  }
+  cells.push(buf);
+  return cells;
+}
+
 function parsePipeRow(line: string): string[] {
-  return line
-    .trim()
-    .replace(/^\|/, "")
-    .replace(/\|$/, "")
-    .split(/(?<!\\)\|/)
-    .map((c) => c.replace(/\\\|/g, "|").trim());
+  return splitEscapedPipeRow(line).map((c) => c.trim());
 }
 
 const ABBREVIATIONS = new Set([
@@ -891,6 +988,322 @@ export function isAudioMissingQuestion(question: QuestionRecord): boolean {
   return /(?:-P2L-|\.lis\.)/i.test(`${question.id} ${question.topic}`);
 }
 
+const SKETCHING_PROMPT_RE =
+  /\b(?:on\s+the\s+(?:axes|same\s+axes|grid|diagram)\s*(?:above|below)?,?\s*(?:sketch|draw|plot)|sketch(?:,[^.\n]{0,40},)?\s+(?:the\s+|a\s+|an\s+)?(?:graphs?|curves?|diagrams?|lewis\b)|plot\s+(?:the\s+|a\s+)?(?:graphs?|curves?|points?)\s+on\s+(?:the\s+)?axes|draw\s+(?:and\s+label\s+)?(?:a|the|an)\s+(?:[a-z-]+\s+){0,2}(?:diagrams?|graphs?|curves?|circuits?|structures?|linked\s+lists?)\b|construct\s+a\s+tree\s+diagram)\b/i;
+
+/**
+ * True when a question requires sketching/drawing on axes or diagrams
+ * (excludes truth/trace tables, which are answerable via the Table editor).
+ */
+export function isSketchingQuestion(question: QuestionRecord): boolean {
+  const combined = [question.stem, ...question.parts.map((p) => p[1])].join("\n");
+  return SKETCHING_PROMPT_RE.test(combined);
+}
+
+export type PartInputMode = "text" | "code" | "table";
+
+export interface ParsedAnswerTable {
+  headers: string[];
+  rows: string[][];
+}
+
+function isPipeTableSeparator(cols: string[]): boolean {
+  return cols.some((c) => PIPE_SEP_RE.test(c)) && cols.every((c) => !c || PIPE_SEP_RE.test(c));
+}
+
+function normalizeRowWidth(row: string[], width: number): string[] {
+  const out = row.slice(0, width);
+  while (out.length < width) out.push("");
+  return out;
+}
+
+/**
+ * Extracts the first Markdown pipe table found in `raw`, returning `null` if none exists.
+ */
+export function parseMarkdownTable(raw: string): ParsedAnswerTable | null {
+  if (!raw || !raw.includes("|")) return null;
+  const lines = raw.replace(/\r\n/g, "\n").split("\n");
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const trimmed = lines[i].trim();
+    if (!/^\|.*\|$/.test(trimmed)) continue;
+
+    const block: string[] = [trimmed];
+    let j = i + 1;
+    while (j < lines.length && /^\|.*\|$/.test(lines[j].trim())) {
+      block.push(lines[j].trim());
+      j += 1;
+    }
+
+    if (block.length < 2) {
+      i = j - 1;
+      continue;
+    }
+    const parsed = block.map(parsePipeRow);
+    // Require row index 1 to be a Markdown separator row so "|a| = |b|\n|c| = |d|" isn't misparsed as a table
+    // and body cells containing "---" in row >= 2 are never dropped.
+    if (!isPipeTableSeparator(parsed[1] ?? [])) {
+      i = j - 1;
+      continue;
+    }
+
+    const rawHeaders = parsed[0];
+    const rawBody = parsed.slice(2);
+    const width = Math.max(1, rawHeaders.length, ...rawBody.map((r) => r.length));
+    return {
+      headers: normalizeRowWidth(rawHeaders, width),
+      rows: rawBody.map((r) => normalizeRowWidth(r, width)),
+    };
+  }
+
+  return null;
+}
+
+function sanitizePipeCell(cell: string): string {
+  return cell
+    .replace(/\r?\n/g, " ")
+    .replace(/\\/g, "\\\\")
+    .replace(/\|/g, "\\|")
+    .trim();
+}
+
+/** Serializes headers and body rows into a standard Markdown pipe table. */
+export function serializeMarkdownTable(headers: string[], rows: string[][]): string {
+  const width = Math.max(1, headers.length, ...rows.map((r) => r.length));
+  const normHeaders = normalizeRowWidth(headers, width).map(sanitizePipeCell);
+  const headerLine = `| ${normHeaders.join(" | ")} |`;
+  const sepLine = `| ${normHeaders.map(() => "---").join(" | ")} |`;
+  const rowLines = rows.map((row) => {
+    const normRow = normalizeRowWidth(row, width).map(sanitizePipeCell);
+    return `| ${normRow.join(" | ")} |`;
+  });
+  return [headerLine, sepLine, ...rowLines].join("\n");
+}
+
+function makeBlankRows(rowCount: number, colCount: number): string[][] {
+  return Array.from({ length: rowCount }, () => Array.from({ length: colCount }, () => ""));
+}
+
+function buildTruthStarterRows(inputCount: number, extraCols: number): string[][] {
+  const combos = 1 << inputCount;
+  const rows: string[][] = [];
+  for (let mask = 0; mask < combos; mask += 1) {
+    const row: string[] = [];
+    for (let bit = inputCount - 1; bit >= 0; bit -= 1) {
+      row.push((mask >> bit) & 1 ? "TRUE" : "FALSE");
+    }
+    for (let k = 0; k < extraCols; k += 1) {
+      row.push("");
+    }
+    rows.push(row);
+  }
+  return rows;
+}
+
+const BOOL_OP_RE = /\b(?:AND|OR|XOR|NAND|NOR|XNOR|NOT)\b/;
+const BOOL_BIN_OP_RE = /\b(?:AND|OR|XOR|NAND|NOR|XNOR)\b/;
+
+function buildTruthDefaultTable(combined: string): ParsedAnswerTable {
+  const assignments: Array<{ target: string; expr: string }> = [];
+  for (const line of combined.split("\n")) {
+    const m = line.trim().match(/^([A-Z])\s*=\s*(.+)$/);
+    if (m && BOOL_OP_RE.test(m[2])) {
+      assignments.push({ target: m[1], expr: m[2].trim() });
+    }
+  }
+  const assignedTargets = new Set(assignments.map((a) => a.target));
+
+  // Extract single uppercase variable letters appearing in boolean expressions
+  const varSet = new Set<string>();
+  const addVar = (v: string) => {
+    if (!assignedTargets.has(v)) varSet.add(v);
+  };
+
+  for (const m of combined.matchAll(/\b([A-Z])\s+(?:AND|OR|XOR|NAND|NOR|XNOR)\b/g)) {
+    addVar(m[1]);
+  }
+  for (const m of combined.matchAll(/\b(?:AND|OR|XOR|NAND|NOR|XNOR|NOT)\s+\(*([A-Z])\b/g)) {
+    addVar(m[1]);
+  }
+  for (const m of combined.matchAll(/\(\s*([A-Z])\s*(?:,\s*([A-Z]))+\s*\)/g)) {
+    for (const ch of m[0].matchAll(/\b([A-Z])\b/g)) {
+      addVar(ch[1]);
+    }
+  }
+
+  const exprCols: string[] = [];
+  if (assignments.length > 0) {
+    for (const a of assignments) {
+      if (!exprCols.includes(a.target)) exprCols.push(a.target);
+    }
+  } else {
+    // Extract inline expressions like "A NOR B" or "(A NOR B) OR A" or "(A XOR B) AND NOT C"
+    const exprCandidates = combined
+      .replace(/\[image\]/gi, " ")
+      .split(/\n+/)
+      .flatMap((line) =>
+        line.split(/[,;]+|\s+and\s+(?=.*\b(?:AND|OR|XOR|NAND|NOR|XNOR|NOT)\b)/),
+      )
+      .map((seg) => seg.trim().replace(/[.:;]+$/, ""))
+      .filter((seg) => BOOL_BIN_OP_RE.test(seg));
+
+    for (const seg of exprCandidates) {
+      // Trim leading prose before the boolean expression (e.g. "truth table for A NOR B (where ...")
+      const cleanedExpr = seg
+        .replace(/^.*?\b(?:for|where|expression)\b\s*:?\s*/i, "")
+        .replace(/\s*\([^)]*\b(?:input|inputs|output|outputs|where)\b[^)]*$/i, "")
+        .trim();
+      if (cleanedExpr && BOOL_BIN_OP_RE.test(cleanedExpr) && !exprCols.includes(cleanedExpr)) {
+        exprCols.push(cleanedExpr);
+      }
+    }
+  }
+
+  const sortedVars = Array.from(varSet).sort();
+  if (sortedVars.length >= 1 && sortedVars.length <= 4) {
+    const outputs = exprCols.length > 0 ? exprCols : ["Output"];
+    return {
+      headers: [...sortedVars, ...outputs],
+      rows: buildTruthStarterRows(sortedVars.length, outputs.length),
+    };
+  }
+
+  const hasImagePlaceholder = /\[image\]/i.test(combined);
+  const headers =
+    hasImagePlaceholder && exprCols.length === 0
+      ? ["A", "B", "Col 3", "Col 4"]
+      : ["A", "B", ...(exprCols.length > 0 ? exprCols : ["Output"])];
+  return {
+    headers,
+    rows: buildTruthStarterRows(2, Math.max(1, headers.length - 2)),
+  };
+}
+
+const TRACE_RESERVED_WORDS = new Set([
+  "if",
+  "else",
+  "elif",
+  "while",
+  "for",
+  "loop",
+  "end",
+  "then",
+  "and",
+  "or",
+  "not",
+  "true",
+  "false",
+  "algorithm",
+  "mod",
+  "div",
+  "return",
+  "from",
+  "to",
+]);
+
+function buildTraceDefaultTable(combined: string): ParsedAnswerTable {
+  const vars: string[] = [];
+  const addVar = (name: string) => {
+    if (!name || TRACE_RESERVED_WORDS.has(name.toLowerCase())) return;
+    if (!vars.includes(name)) vars.push(name);
+  };
+
+  for (const line of combined.split("\n")) {
+    const trimmed = line.trim();
+    const inputMatch = trimmed.match(/^input\s+([A-Za-z_][A-Za-z0-9_]*)\b/i);
+    if (inputMatch) {
+      addVar(inputMatch[1]);
+      continue;
+    }
+    const loopMatch = trimmed.match(/^loop\s+([A-Za-z_][A-Za-z0-9_]*)\s+from\b/i);
+    if (loopMatch) {
+      addVar(loopMatch[1]);
+      continue;
+    }
+    const assignMatch = trimmed.match(/^(?:SET\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*(?::=|=(?!=))/i);
+    if (assignMatch) {
+      addVar(assignMatch[1]);
+    }
+  }
+
+  const hasOutput = /\boutput\b|System\.out\.print/i.test(combined);
+  if (vars.length > 0) {
+    const capped = vars.slice(0, 5);
+    const headers = hasOutput && !capped.some((v) => v.toLowerCase() === "output")
+      ? [...capped, "Output"]
+      : capped;
+    return {
+      headers,
+      rows: makeBlankRows(4, headers.length),
+    };
+  }
+
+  const headers = ["Step", "Var 1", "Var 2", "Output"];
+  return {
+    headers,
+    rows: makeBlankRows(4, headers.length),
+  };
+}
+
+const TABLE_PROMPT_RE =
+  /\b(?:truth\s+table|trace\s+table|complete\s+(?:the\s+)?(?:following\s+)?table)\b/i;
+
+/** Infers the initial answer editor mode (`text`, `code`, or `table`) for a question part. */
+export function inferDefaultPartInputMode(
+  stem: string,
+  partText: string,
+  isCs: boolean,
+): PartInputMode {
+  if (TABLE_PROMPT_RE.test(partText) || (!partText.trim() && TABLE_PROMPT_RE.test(stem))) {
+    return "table";
+  }
+  if (isCs) {
+    if (
+      /\b(?:construct|write|implement|pseudocode|algorithm|python|java|code|method|class|function)\b/i.test(
+        partText,
+      ) ||
+      stem.split("\n").some(isCsCodeLine) ||
+      partText.split("\n").some(isCsCodeLine)
+    ) {
+      return "code";
+    }
+  }
+  return "text";
+}
+
+/**
+ * Seeds a helpful starter table for truth tables, trace tables, embedded prompt Markdown tables,
+ * or general tabular questions.
+ */
+export function buildDefaultAnswerTable(stem: string, partText: string): ParsedAnswerTable {
+  const existingPromptTable = parseMarkdownTable(partText) ?? parseMarkdownTable(stem);
+  if (existingPromptTable) {
+    const keptRows = existingPromptTable.rows.filter(
+      (row) => !row.every((c) => !c || /^(?:\.\.\.|…)$/.test(c.trim())),
+    );
+    return {
+      headers: existingPromptTable.headers,
+      rows:
+        keptRows.length > 0
+          ? keptRows
+          : makeBlankRows(4, existingPromptTable.headers.length),
+    };
+  }
+
+  const combined = `${stem}\n${partText}`;
+  if (/\btruth\s+table\b/i.test(combined)) {
+    return buildTruthDefaultTable(combined);
+  }
+  if (/\btrace\s+table\b|\btraces?\s+the\s+algorithm\b/i.test(combined)) {
+    return buildTraceDefaultTable(combined);
+  }
+
+  return {
+    headers: ["Col 1", "Col 2", "Col 3"],
+    rows: makeBlankRows(3, 3),
+  };
+}
+
 export type MathSegment =
   | { kind: "text"; value: string }
   | { kind: "math"; value: string; display: boolean };
@@ -1036,4 +1449,43 @@ export function splitMathSegments(input: string): MathSegment[] {
   }
 
   return out;
+}
+
+const HL_ONLY_TITLE_RE = /\(\s*HL\s+only\s*\)|^(?:Paper\s*3\b|HL\s+extension\b)/i;
+const HL_ONLY_CODE_RE = /^(?:P3\.|AHL\b|g11\.H\d+|g19\.[456]\.)/i;
+
+/**
+ * True when a syllabus topic belongs exclusively to Higher Level (explicit `hl` flag,
+ * `(HL only)` title, Paper 3 History, Geography HL extensions, or AHL prefix).
+ */
+export function isTopicHlOnly(
+  topic: Pick<TopicInfo, "code" | "displayCode" | "title" | "hl">,
+): boolean {
+  if (topic.hl) return true;
+  if (HL_ONLY_TITLE_RE.test(topic.title)) return true;
+  if (HL_ONLY_CODE_RE.test(topic.code)) return true;
+  if (topic.displayCode && /\bHL\b(?!\s*\/\s*SL)/i.test(topic.displayCode)) return true;
+  return false;
+}
+
+export function isTopicVisibleForLevel(
+  topic: Pick<TopicInfo, "code" | "displayCode" | "title" | "hl">,
+  level: Level,
+): boolean {
+  return level === "HL" || !isTopicHlOnly(topic);
+}
+
+/** Filters saved focus topic codes to exclude HL-only topics when subject level is SL. */
+export function pruneFocusTopicsForLevel(
+  subject: Pick<SubjectSummary, "topics"> | undefined,
+  level: Level,
+  focusTopics: string[],
+): string[] {
+  if (!subject || focusTopics.length === 0) return focusTopics;
+  const allowedCodes = new Set(
+    subject.topics
+      .filter((t) => isTopicVisibleForLevel(t, level))
+      .map((t) => t.code),
+  );
+  return focusTopics.filter((code) => allowedCodes.has(code));
 }

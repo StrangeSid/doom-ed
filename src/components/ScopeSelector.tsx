@@ -6,6 +6,8 @@ import {
   getCompactTopicLabel,
   getTopicColorTier,
   getUnitInfo,
+  isTopicHlOnly,
+  isTopicVisibleForLevel,
   isVerboseSlugTopicCode,
 } from "../lib/format.ts";
 
@@ -69,7 +71,7 @@ export function ScopeSelector({
   const [expandedUnits, setExpandedUnits] = useState<Record<string, boolean>>({});
 
   const visibleTopics = useMemo(
-    () => subject.topics.filter((t) => level === "HL" || !t.hl),
+    () => subject.topics.filter((t) => isTopicVisibleForLevel(t, level)),
     [subject.topics, level],
   );
 
@@ -327,7 +329,7 @@ export function ScopeSelector({
                               : getCompactTopicLabel(null, subject.id, topic.code)}
                           </span>
                         )}
-                        {topic.hl && <span className="pill">HL</span>}
+                        {isTopicHlOnly(topic) && <span className="pill">HL</span>}
                         <span className="ut-tcount">
                           {clarity && clarity.attemptsCount > 0
                             ? `${Math.round(clarity.clarityScore)}% · ${topic.total} Qs`

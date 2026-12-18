@@ -20,18 +20,21 @@ import {
   cleanStemWithParts,
   formatCaseStudyBlocks,
   formatCsStructuredBlocks,
+  formatVraiFauxAnswer,
   getCompactTopicLabel,
   getSubjectName,
   getTopicTitle,
   isAudioMissingQuestion,
-  isCsCodeLine,
   normalizePartLabelDisplay,
   organizePartsForDisplay,
   parseMcqPart,
+  parseVraiFauxAnswer,
+  parseVraiFauxPart,
   resolveQuestionPromptFallback,
 } from "../lib/format.ts";
 import { tokenizePythonLine } from "../lib/terminle.ts";
 import { MathText } from "./MathText.tsx";
+import { PartAnswerEditor } from "./PartAnswerEditor.tsx";
 
 const formatPartLabel = normalizePartLabelDisplay;
 
@@ -150,14 +153,6 @@ function renderCsInlineText(text: string, hasAssets: boolean) {
       )}
     </>
   );
-}
-
-function isCsCodeAnswerPart(stem: string, partText: string, isCs: boolean): boolean {
-  if (!isCs) return false;
-  if (/\b(?:construct|write|implement|pseudocode|algorithm|python|java|code|method|class|function)\b/i.test(partText)) {
-    return true;
-  }
-  return stem.split("\n").some(isCsCodeLine) || partText.split("\n").some(isCsCodeLine);
 }
 
 interface DrillViewProps {
@@ -805,16 +800,23 @@ export function DrillView({
                 Boolean(part.text) &&
                 !(organizedParts.length === 1 && part.text.trim() === displayStem.trim());
               const parsedMcq = !part.isHeaderOnly ? parseMcqPart(part.text) : null;
+              const parsedVraiFaux =
+                !parsedMcq && !part.isHeaderOnly ? parseVraiFauxPart(part.text) : null;
               const partBlocks =
-                !parsedMcq && showPartText && isCs ? formatCsStructuredBlocks(part.text) : null;
-              const useCodeTextarea =
-                !parsedMcq &&
-                !part.isHeaderOnly &&
-                isCsCodeAnswerPart(displayStem, part.text, isCs);
+                !parsedMcq && !parsedVraiFaux && showPartText && isCs
+                  ? formatCsStructuredBlocks(part.text)
+                  : null;
               const correctMcqLetter =
                 revealed && parsedMcq
                   ? (part.markschemeLines.join(" ").trim().match(/^([A-D])\b/i)?.[1]?.toUpperCase() ?? null)
                   : null;
+              const vfState = parsedVraiFaux
+                ? parseVraiFauxAnswer(
+                    answers[idx],
+                    parsedVraiFaux.trueLabel,
+                    parsedVraiFaux.falseLabel,
+                  )
+                : null;
               return (
                 <div
                   key={`${question.id}-part-${idx}`}
@@ -874,6 +876,55 @@ export function DrillView({
                         })}
                       </div>
                     </div>
+                  ) : parsedVraiFaux && vfState ? (
+                    <div className="vf-wrap">
+                      <div className="question-stem" style={{ fontSize: "0.92rem" }}>
+                        <MathText
+                          text={parsedVraiFaux.statement}
+                          hasAssets={stemAssets.length > 0}
+                        />
+                      </div>
+                      <div
+                        className="vf-toggle"
+                        role="radiogroup"
+                        aria-label={`Choice for ${partDisplay}`}
+                      >
+                        {[parsedVraiFaux.trueLabel, parsedVraiFaux.falseLabel].map((label) => {
+                          const isSelected = vfState.choice === label;
+                          return (
+                            <button
+                              key={label}
+                              type="button"
+                              role="radio"
+                              aria-checked={isSelected}
+                              className={`vf-btn ${isSelected ? "selected" : ""}`}
+                              onClick={() =>
+                                setAnswers((prev) => ({
+                                  ...prev,
+                                  [idx]: formatVraiFauxAnswer(label, vfState.justification),
+                                }))
+                              }
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <input
+                        id={`drill-part-${question.id}-${idx}`}
+                        name={`partAnswer-${idx}`}
+                        type="text"
+                        className="input"
+                        placeholder="Justification (quote or phrase from the text)..."
+                        value={vfState.justification}
+                        onChange={(e) =>
+                          setAnswers((prev) => ({
+                            ...prev,
+                            [idx]: formatVraiFauxAnswer(vfState.choice, e.target.value),
+                          }))
+                        }
+                      />
+                    </div>
                   ) : (
                     <>
                       {showPartText &&
@@ -904,53 +955,21 @@ export function DrillView({
                         </p>
                       )}
                       {!part.isHeaderOnly && (
-                        <textarea
+                        <PartAnswerEditor
                           id={`drill-part-${question.id}-${idx}`}
                           name={`partAnswer-${idx}`}
-                          className={`textarea ${useCodeTextarea ? "codeans" : ""}`}
-                          style={
-                            parsedParts.length === 0 || (part.marks ?? 0) >= 15
-                              ? { minHeight: 200 }
-                              : undefined
-                          }
-                          placeholder={
-                            useCodeTextarea
-                              ? `Write code / trace for ${partDisplay} (Tab indents)...`
-                              : `Draft your response for ${partDisplay}...`
-                          }
+                          partDisplay={partDisplay}
+                          stem={displayStem}
+                          partText={part.text}
+                          isCs={isCs}
                           value={answers[idx] ?? ""}
-                          onKeyDown={
-                            useCodeTextarea
-                              ? (e) => {
-                                  if (e.key !== "Tab") return;
-                                  e.preventDefault();
-                                  const ta = e.currentTarget;
-                                  const start = ta.selectionStart ?? 0;
-                                  const end = ta.selectionEnd ?? 0;
-                                  const val = answers[idx] ?? "";
-                                  if (e.shiftKey) {
-                                    const lineStart = val.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
-                                    const prefix = val.slice(lineStart, start);
-                                    const rm = Math.min(4, prefix.search(/\S|$/) >= 0 ? prefix.search(/\S|$/) : prefix.length);
-                                    if (rm > 0) {
-                                      const updated = val.slice(0, lineStart) + val.slice(lineStart + rm);
-                                      setAnswers((prev) => ({ ...prev, [idx]: updated }));
-                                      requestAnimationFrame(() => {
-                                        ta.selectionStart = ta.selectionEnd = Math.max(lineStart, start - rm);
-                                      });
-                                    }
-                                  } else {
-                                    const updated = val.slice(0, start) + "    " + val.slice(end);
-                                    setAnswers((prev) => ({ ...prev, [idx]: updated }));
-                                    requestAnimationFrame(() => {
-                                      ta.selectionStart = ta.selectionEnd = start + 4;
-                                    });
-                                  }
-                                }
+                          minHeight={
+                            parsedParts.length === 0 || (part.marks ?? 0) >= 15
+                              ? 200
                               : undefined
                           }
-                          onChange={(e) =>
-                            setAnswers((prev) => ({ ...prev, [idx]: e.target.value }))
+                          onChange={(nextValue) =>
+                            setAnswers((prev) => ({ ...prev, [idx]: nextValue }))
                           }
                         />
                       )}

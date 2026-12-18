@@ -8,7 +8,14 @@ import type {
   UserSubject,
 } from "../types.ts";
 import type { DailyQueueResult } from "../lib/drillPlanner.ts";
-import { getCompactTopicLabel, getSubjectName, getTopicColorTier, getTopicTitle } from "../lib/format.ts";
+import {
+  getCompactTopicLabel,
+  getSubjectName,
+  getTopicColorTier,
+  getTopicTitle,
+  isTopicVisibleForLevel,
+  pruneFocusTopicsForLevel,
+} from "../lib/format.ts";
 import {
   DAILY_PUZZLE_COUNT,
   getDailyPuzzleIndices,
@@ -66,9 +73,11 @@ export function TodayView({
         const subMeta = manifest.subjects.find((m) => m.id === us.subjectId);
         if (!subMeta) continue;
         const allowedTopics = subMeta.topics.filter(
-          (t) => us.level === "HL" || !t.hl,
+          (t) => isTopicVisibleForLevel(t, us.level),
         );
-        const focusSet = new Set(us.focusTopics ?? []);
+        const focusSet = new Set(
+          pruneFocusTopicsForLevel(subMeta, us.level, us.focusTopics ?? []),
+        );
         const hasFilter = focusSet.size > 0;
 
         for (const topic of allowedTopics) {
@@ -118,6 +127,12 @@ export function TodayView({
 
     for (const row of sortedClarity) {
       if (missed.length >= 3) break;
+      const subMeta = manifest?.subjects.find((m) => m.id === row.subjectId);
+      const userSub = userSubjects.find((u) => u.subjectId === row.subjectId);
+      const topicMeta = subMeta?.topics.find((t) => t.code === row.topicCode);
+      if (userSub && topicMeta && !isTopicVisibleForLevel(topicMeta, userSub.level)) {
+        continue;
+      }
       const gapCount = row.conceptGaps;
       const cmdCount = row.commandTermMisses;
       const tagText =
@@ -153,7 +168,7 @@ export function TodayView({
     }
 
     return missed;
-  }, [summary.topicClarity, dailyQueue.items, clarityMap]);
+  }, [summary.topicClarity, dailyQueue.items, clarityMap, manifest, userSubjects]);
 
   const hasCs = userSubjects.some((s) => s.subjectId === "cs");
   const utcToday = getUtcDateString();
@@ -174,9 +189,7 @@ export function TodayView({
     playsByPuzzleId.has(p.id),
   ).length;
 
-  const hasMissedSection = summary.topicClarity.some(
-    (t) => t.attemptsCount > 0 && t.clarityScore < 75,
-  );
+  const hasMissedSection = spotlightTopics.some((t) => t.tagText !== "Ready to drill");
 
   return (
     <div className="home-measure">

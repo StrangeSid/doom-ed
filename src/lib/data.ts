@@ -7,6 +7,11 @@ import type {
   SubjectChunk,
   UserSubject,
 } from "../types.ts";
+import {
+  isSketchingQuestion,
+  isTopicHlOnly,
+  pruneFocusTopicsForLevel,
+} from "./format.ts";
 
 let manifestPromise: Promise<Manifest> | null = null;
 let resourcesPromise: Promise<ResourcesCatalog> | null = null;
@@ -127,13 +132,19 @@ export async function loadQuestionsForSubjects(
           ? summary.chunks
           : liveChunks;
 
-      const focusSet = new Set(us.focusTopics);
+      const prunedFocus = pruneFocusTopicsForLevel(summary, us.level, us.focusTopics);
+      const focusSet = new Set(prunedFocus);
+      const hlOnlyTopicCodes = new Set(
+        summary.topics.filter((t) => isTopicHlOnly(t)).map((t) => t.code),
+      );
       const loadedChunks = await Promise.all(chunksToLoad.map((c) => loadSubjectChunk(c.file)));
 
       for (const chunk of loadedChunks) {
         for (const q of chunk.questions) {
           if (seenIds.has(q.id)) continue;
+          if (isSketchingQuestion(q)) continue;
           if (!matchesStudentLevel(q.level, us.level)) continue;
+          if (us.level === "SL" && hlOnlyTopicCodes.has(q.topic)) continue;
           if (focusSet.size > 0) {
             const matchesTopic =
               focusSet.has(q.topic) || q.topicCodes.some((code) => focusSet.has(code));

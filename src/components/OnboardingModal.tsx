@@ -7,6 +7,7 @@ import type {
   UserSubject,
 } from "../types.ts";
 import { saveSubjects } from "../lib/api.ts";
+import { pruneFocusTopicsForLevel } from "../lib/format.ts";
 import { ScopeSelector } from "./ScopeSelector.tsx";
 
 export type OnboardingStep = "subjects" | "scope";
@@ -29,8 +30,12 @@ function buildInitialDraft(
 ): Record<string, UserSubject> {
   const map: Record<string, UserSubject> = {};
   for (const s of initialSubjects) {
-    if (manifest.subjects.some((m) => m.id === s.subjectId)) {
-      map[s.subjectId] = { ...s };
+    const subMeta = manifest.subjects.find((m) => m.id === s.subjectId);
+    if (subMeta) {
+      map[s.subjectId] = {
+        ...s,
+        focusTopics: pruneFocusTopicsForLevel(subMeta, s.level, s.focusTopics ?? []),
+      };
     }
   }
   return map;
@@ -62,9 +67,19 @@ export function OnboardingModal({
   );
   const [customModeBySubj, setCustomModeBySubj] = useState<Record<string, boolean>>(
     () => {
+      const initial = buildInitialDraft(manifest, initialSubjects);
       const m: Record<string, boolean> = {};
-      for (const s of initialSubjects) {
-        m[s.subjectId] = (s.focusTopics?.length ?? 0) > 0;
+      for (const s of Object.values(initial)) {
+        const subMeta = manifest.subjects.find((sub) => sub.id === s.subjectId);
+        const visibleCount = subMeta
+          ? pruneFocusTopicsForLevel(
+              subMeta,
+              s.level,
+              subMeta.topics.map((t) => t.code),
+            ).length
+          : 0;
+        const len = s.focusTopics.length;
+        m[s.subjectId] = len > 0 && (visibleCount === 0 || len < visibleCount);
       }
       return m;
     },
@@ -115,10 +130,35 @@ export function OnboardingModal({
   };
 
   const setLevel = (subjectId: string, level: Level) => {
+    const subMeta = manifest.subjects.find((m) => m.id === subjectId);
+    const cur = drafts[subjectId];
+    if (!cur) return;
+    const pruned = pruneFocusTopicsForLevel(subMeta, level, cur.focusTopics);
+    const visibleCount = subMeta
+      ? pruneFocusTopicsForLevel(
+          subMeta,
+          level,
+          subMeta.topics.map((t) => t.code),
+        ).length
+      : 0;
+    const coversAllVisible = visibleCount > 0 && pruned.length >= visibleCount;
+    // Switching HL -> SL strips HL topics; if none remain or all visible SL topics are covered, normalize to Full SL scope
+    const hadCustom = Boolean(customModeBySubj[subjectId]);
+    const keepCustom = hadCustom && pruned.length > 0 && !coversAllVisible;
+    if (hadCustom && !keepCustom) {
+      setCustomModeBySubj((prev) => ({ ...prev, [subjectId]: false }));
+    }
     setDrafts((prev) => {
-      const cur = prev[subjectId];
-      if (!cur) return prev;
-      return { ...prev, [subjectId]: { ...cur, level } };
+      const existing = prev[subjectId];
+      if (!existing) return prev;
+      return {
+        ...prev,
+        [subjectId]: {
+          ...existing,
+          level,
+          focusTopics: keepCustom ? pruned : [],
+        },
+      };
     });
   };
 
@@ -163,12 +203,16 @@ export function OnboardingModal({
       return;
     }
 
-    const list = Object.values(drafts).map((s) => ({
-      ...s,
-      dailyGoal,
-      includeLegacyEras,
-      focusTopics: customModeBySubj[s.subjectId] ? s.focusTopics : [],
-    }));
+    const list = Object.values(drafts).map((s) => {
+      const subMeta = manifest.subjects.find((m) => m.id === s.subjectId);
+      const prunedFocus = pruneFocusTopicsForLevel(subMeta, s.level, s.focusTopics);
+      return {
+        ...s,
+        dailyGoal,
+        includeLegacyEras,
+        focusTopics: customModeBySubj[s.subjectId] ? prunedFocus : [],
+      };
+    });
     if (list.length === 0) {
       setError("Select at least one IBDP subject to start.");
       return;
@@ -378,7 +422,7 @@ export function OnboardingModal({
                       >
                         <span>{subMeta?.name ?? id}</span>
                         <span className="mono scope-subj-count">
-                          {!isCust ? "All" : d.focusTopics.length}
+                          {d.level} &middot; {!isCust ? "All" : d.focusTopics.length}
                         </span>
                       </button>
                     );

@@ -18,20 +18,31 @@ import {
   tokenizePythonLine,
 } from "../lib/terminle.ts";
 import {
+  buildDefaultAnswerTable,
   cleanStemWithParts,
   compareTopicCodes,
   compareUnitKeys,
   formatCaseStudyBlocks,
   formatCsStructuredBlocks,
+  formatVraiFauxAnswer,
   getCompactTopicLabel,
   getTopicColorTier,
   getTopicStatus,
   getUnitInfo,
+  inferDefaultPartInputMode,
   isAudioMissingQuestion,
+  isSketchingQuestion,
+  isTopicHlOnly,
+  isTopicVisibleForLevel,
   organizePartsForDisplay,
+  parseMarkdownTable,
   parseMcqPart,
+  parseVraiFauxAnswer,
+  parseVraiFauxPart,
+  pruneFocusTopicsForLevel,
   resolveQuestionPromptFallback,
   sanitizeExtractedText,
+  serializeMarkdownTable,
   splitMathSegments,
 } from "../lib/format.ts";
 
@@ -676,6 +687,267 @@ describe("unit & case study formatters", () => {
     assert.deepEqual(
       daily.items.map((x) => x.question.id),
       ["FRENCHB-SL-2025-05-TZ0-P2R-textA"],
+    );
+  });
+
+  it("hides and unselects HL-only topics automatically when subject level is SL", () => {
+    const subject = {
+      topics: [
+        { code: "A1.1", title: "Computer fundamentals", hl: false, total: 10 },
+        { code: "A3.4", title: "Data warehouses (HL only)", hl: false, total: 5 },
+        { code: "P3.Op1.S1", title: "Paper 3 Africa", hl: false, total: 12 },
+        { code: "g11.H1", title: "HL extension topic 1", hl: false, total: 3 },
+        { code: "AHL 1.10", title: "Complex numbers", hl: true, total: 8 },
+        { code: "SL 4.11", title: "Conditional probability", hl: false, total: 6 },
+      ],
+    };
+
+    assert.equal(isTopicHlOnly(subject.topics[0]), false);
+    assert.equal(isTopicHlOnly(subject.topics[1]), true);
+    assert.equal(isTopicHlOnly(subject.topics[2]), true);
+    assert.equal(isTopicHlOnly(subject.topics[3]), true);
+    assert.equal(isTopicHlOnly(subject.topics[4]), true);
+    assert.equal(isTopicHlOnly(subject.topics[5]), false);
+
+    assert.equal(isTopicVisibleForLevel(subject.topics[1], "SL"), false);
+    assert.equal(isTopicVisibleForLevel(subject.topics[1], "HL"), true);
+
+    assert.deepEqual(
+      pruneFocusTopicsForLevel(subject, "SL", ["A1.1", "A3.4", "P3.Op1.S1", "AHL 1.10", "SL 4.11"]),
+      ["A1.1", "SL 4.11"],
+    );
+  });
+
+  it("strips French Image non essentielle supprimée and parses Vrai/Faux justification parts", () => {
+    const rawStem =
+      "Texte A — Astronaute\n\nImage non essentielle supprimée\n\n1 Elle a la tête dans les étoiles.";
+    assert.equal(
+      sanitizeExtractedText(rawStem),
+      "Texte A — Astronaute\n\n1 Elle a la tête dans les étoiles.",
+    );
+
+    const vf1 = parseVraiFauxPart(
+      "Ioana possède des autographes de spationaute. Vrai Justification : Faux",
+    );
+    assert.deepEqual(vf1, {
+      statement: "Ioana possède des autographes de spationaute.",
+      trueLabel: "Vrai",
+      falseLabel: "Faux",
+    });
+
+    const vf2 = parseVraiFauxPart(
+      "Les murs du couloir venaient d’être tapissés. Vrai Justification: Faux Répondez aux questions suivantes.",
+    );
+    assert.deepEqual(vf2, {
+      statement: "Les murs du couloir venaient d’être tapissés.",
+      trueLabel: "Vrai",
+      falseLabel: "Faux",
+    });
+
+    const vf3 = parseVraiFauxPart("The experiment confirmed the hypothesis. True Justification : False");
+    assert.deepEqual(vf3, {
+      statement: "The experiment confirmed the hypothesis.",
+      trueLabel: "True",
+      falseLabel: "False",
+    });
+
+    assert.equal(parseVraiFauxPart("Quelle expression montre que les étudiants ont faim ?"), null);
+
+    // Round-trip serialization/parsing preserves toggle and justification independently
+    const s1 = formatVraiFauxAnswer("Vrai", "milieu majoritairement masculin ");
+    assert.equal(s1, "Vrai — Justification: milieu majoritairement masculin ");
+    assert.deepEqual(parseVraiFauxAnswer(s1, "Vrai", "Faux"), {
+      choice: "Vrai",
+      justification: "milieu majoritairement masculin ",
+    });
+    assert.equal(formatVraiFauxAnswer("Faux", ""), "Faux");
+    assert.deepEqual(parseVraiFauxAnswer("Faux", "Vrai", "Faux"), {
+      choice: "Faux",
+      justification: "",
+    });
+  });
+
+  it("excludes sketching questions from queues and filters while keeping truth/trace tables", () => {
+    const sketchMath = {
+      ...makeQuestion("math-sketch", "maths-aa", "2.1"),
+      stem: "Let f(x) = x^2 - 4.",
+      parts: [["(a)", "On the axes above, sketch the graph of y = f(x).", 3, []]] as QuestionRecord["parts"],
+    };
+    const sketchPhysics = {
+      ...makeQuestion("phys-fbd", "physics", "A.2"),
+      stem: "A block rests on an incline.",
+      parts: [["(a)", "Draw and label a free-body diagram for the block.", 2, []]] as QuestionRecord["parts"],
+    };
+    const truthTableQ = {
+      ...makeQuestion("PESTLE-CS-17N.1.SL.TZ0.5", "cs", "A1.2"),
+      stem: "Copy and complete the following truth table.\n\n[image]",
+      parts: [["(a)", "Copy and complete the following truth table.\n\n[image]", 3, []]] as QuestionRecord["parts"],
+    };
+    const traceTableQ = {
+      ...makeQuestion("PESTLE-CS-21N.1.SL.TZ0.8", "cs", "B2.1"),
+      stem: "Construct a trace table for the following algorithm:\n\nI = 0\nloop while 6 > I\nK = K + I\nI = I + 2\nend loop\noutput(K)",
+      parts: [["(a)", "Construct a trace table for the following algorithm.", 4, []]] as QuestionRecord["parts"],
+    };
+    const drawTruthQ = {
+      ...makeQuestion("PESTLE-CS-22M.1.SL.TZ0.6", "cs", "A1.2"),
+      stem: "Draw the truth table for the following logic circuit.\n\n[image]",
+      parts: [["(a)", "Draw the truth table for the following logic circuit.", 3, []]] as QuestionRecord["parts"],
+    };
+
+    assert.equal(isSketchingQuestion(sketchMath), true);
+    assert.equal(isSketchingQuestion(sketchPhysics), true);
+    assert.equal(isSketchingQuestion(truthTableQ), false);
+    assert.equal(isSketchingQuestion(traceTableQ), false);
+    assert.equal(isSketchingQuestion(drawTruthQ), false);
+
+    const daily = buildDailyQueue({
+      questions: [sketchMath, sketchPhysics, truthTableQ, traceTableQ, drawTruthQ],
+      userSubjects: [
+        { subjectId: "maths-aa", level: "HL", focusTopics: [], dailyGoal: 10, includeLegacyEras: false },
+        { subjectId: "physics", level: "HL", focusTopics: [], dailyGoal: 10, includeLegacyEras: false },
+        { subjectId: "cs", level: "SL", focusTopics: [], dailyGoal: 10, includeLegacyEras: false },
+      ],
+      questionStates: [],
+      topicClarity: [],
+    });
+    assert.deepEqual(
+      daily.items.map((x) => x.question.id),
+      ["PESTLE-CS-17N.1.SL.TZ0.5", "PESTLE-CS-21N.1.SL.TZ0.8", "PESTLE-CS-22M.1.SL.TZ0.6"],
+    );
+
+    const topicQ = buildTopicQueue({
+      questions: [sketchMath, makeQuestion("math-ok", "maths-aa", "2.1")],
+      subjectId: "maths-aa",
+      topicCode: "2.1",
+      questionStates: [],
+      topicClarity: [],
+    });
+    assert.deepEqual(
+      topicQ.map((x) => x.question.id),
+      ["math-ok"],
+    );
+
+    assert.deepEqual(
+      filterQuestions([sketchMath, truthTableQ], {}).map((q) => q.id),
+      ["PESTLE-CS-17N.1.SL.TZ0.5"],
+    );
+  });
+
+  it("parses, serializes, infers mode, and seeds starter tables cleanly", () => {
+    const md = "| A | B | Output |\n| --- | --- | --- |\n| FALSE | TRUE | TRUE |";
+    const parsed = parseMarkdownTable(md);
+    assert.deepEqual(parsed, {
+      headers: ["A", "B", "Output"],
+      rows: [["FALSE", "TRUE", "TRUE"]],
+    });
+    assert.equal(serializeMarkdownTable(parsed.headers, parsed.rows), md);
+    assert.equal(parseMarkdownTable("plain prose notes without pipes"), null);
+
+    // Truth table with expressions inferred
+    const truthExpr = buildDefaultAnswerTable(
+      "Complete the truth table for A NOR B and (A NOR B) OR A.",
+      "Copy and complete the following truth table.",
+    );
+    assert.deepEqual(truthExpr.headers, ["A", "B", "A NOR B", "(A NOR B) OR A"]);
+    assert.equal(truthExpr.rows.length, 4);
+    assert.deepEqual(truthExpr.rows[0], ["FALSE", "FALSE", "", ""]);
+    assert.deepEqual(truthExpr.rows[3], ["TRUE", "TRUE", "", ""]);
+
+    // Truth table with [image] hiding column expressions (PESTLE-CS-17N.1.SL.TZ0.5)
+    const truthImg = buildDefaultAnswerTable(
+      "Copy and complete the following truth table.\n\n[image]",
+      "Copy and complete the following truth table.\n\n[image]",
+    );
+    assert.deepEqual(truthImg.headers, ["A", "B", "Col 3", "Col 4"]);
+    assert.equal(truthImg.rows.length, 4);
+
+    // Trace table inferred from algorithm assignments
+    const traceSeed = buildDefaultAnswerTable(
+      "Construct a trace table for:\nI = 0\nloop while 6 > I\nK = K + I\nI = I + 2\nend loop\noutput(K)",
+      "Construct a trace table for the following algorithm.",
+    );
+    assert.deepEqual(traceSeed.headers, ["I", "K", "Output"]);
+    assert.equal(traceSeed.rows.length, 4);
+
+    // Embedded Markdown pipe table in prompt
+    const chemSeed = buildDefaultAnswerTable(
+      "Complete the following table.\n\n| Species | Protons | Neutrons |\n| --- | --- | --- |\n| 27Al | | |",
+      "Complete the table.",
+    );
+    assert.deepEqual(chemSeed, {
+      headers: ["Species", "Protons", "Neutrons"],
+      rows: [["27Al", "", ""]],
+    });
+
+    // General table fallback
+    const generalSeed = buildDefaultAnswerTable("Compare two fuels.", "Summarize in a table.");
+    assert.equal(generalSeed.headers.length, 3);
+    assert.equal(generalSeed.rows.length, 3);
+
+    // Mode inference
+    assert.equal(
+      inferDefaultPartInputMode(
+        "I = 0\nK = 1\noutput(K)",
+        "Construct a trace table for the following algorithm.",
+        true,
+      ),
+      "table",
+    );
+    assert.equal(
+      inferDefaultPartInputMode("Write a method in Java.", "Implement linearSearch(arr, target).", true),
+      "code",
+    );
+    assert.equal(
+      inferDefaultPartInputMode("Explain inflation.", "Discuss two causes of demand-pull inflation.", false),
+      "text",
+    );
+
+    // Non-table math bars must not parse as a table; backslash/pipe escaping & body "---" preserve intact
+    assert.equal(parseMarkdownTable("|a| = |b|\n|c| = |d|"), null);
+    const serialized = serializeMarkdownTable(["Expr \\ path", "A | B"], [["a\\|b", "---"]]);
+    const parsedBack = parseMarkdownTable(serialized);
+    assert.deepEqual(parsedBack, {
+      headers: ["Expr \\ path", "A | B"],
+      rows: [["a\\|b", "---"]],
+    });
+
+    // Multi-part stem saying "complete the following table" does not force later essay parts into table mode
+    assert.equal(
+      inferDefaultPartInputMode(
+        "Complete the following table for Period 3 oxides.",
+        "Explain why SiO2 has a high melting point.",
+        false,
+      ),
+      "text",
+    );
+
+    // Truth table dedupes X/Y/Z outputs across stem + partText
+    const dedupTruth = buildDefaultAnswerTable(
+      "X = A XOR B\nY = A NOR C\nZ = X OR NOT Y",
+      "Copy and complete the truth table where:\nX = A XOR B\nY = A NOR C\nZ = X OR NOT Y",
+    );
+    assert.deepEqual(dedupTruth.headers, ["A", "B", "C", "X", "Y", "Z"]);
+
+    // HL/SL badge must not hide core topics for SL
+    assert.equal(
+      isTopicHlOnly({ code: "1.1", displayCode: "HL/SL 1.1", title: "Core intro", hl: false }),
+      false,
+    );
+
+    // Sketch plural graphs & Lewis structures
+    assert.equal(
+      isSketchingQuestion({
+        ...makeQuestion("s-lewis", "chemistry", "S2.2"),
+        parts: [["(a)", "Sketch a Lewis (electron dot) structure for CO2.", 2, []]],
+      }),
+      true,
+    );
+    assert.equal(
+      isSketchingQuestion({
+        ...makeQuestion("s-plurals", "maths-aa", "2.1"),
+        parts: [["(a)", "Sketch the graphs of f and g on the following axes.", 4, []]],
+      }),
+      true,
     );
   });
 });
