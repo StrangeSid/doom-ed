@@ -24,10 +24,13 @@ import {
   cleanStemWithParts,
   compareTopicCodes,
   compareUnitKeys,
+  extractAudioTranscript,
   formatCaseStudyBlocks,
   formatCsStructuredBlocks,
+  formatMarkschemeBlocks,
   formatVraiFauxAnswer,
   getAllowedPartInputModes,
+  getAudioAssets,
   getClassificationMeta,
   getCompactTopicLabel,
   getTopicColorTier,
@@ -36,6 +39,7 @@ import {
   inferDefaultPartInputMode,
   isAudioMissingQuestion,
   isGenericEnglishPlaceholderQuestion,
+  isListeningQuestion,
   isSketchingQuestion,
   isTopicHlOnly,
   isTopicVisibleForLevel,
@@ -51,6 +55,7 @@ import {
   sanitizeExtractedText,
   serializeMarkdownTable,
   splitMathSegments,
+  stripAudioTranscriptFromStem,
   studentAnswerToQuillHtml,
 } from "../lib/format.ts";
 
@@ -958,14 +963,67 @@ describe("unit & case study formatters", () => {
       true,
     );
 
-    // P2L with [Audio Transcript] is playable (not audio_missing)
+    // P2L with only [Audio Transcript] (no real audio file yet) is audio_missing, and hides transcript during task
     const transcriptP2L = {
       ...makeQuestion("FRENCHB-HL-2026-05-TZ0-P2L-textA", "french-b", "P2.HL.List-E-1"),
-      stem: "[Audio Transcript]\n\nAngela: Salut Julien.",
+      stem: "Texte A — Introduction\n\n[Audio Transcript]\n\nAngela: Salut Julien.",
       flags: ["junk_parts_removed"],
       assets: [],
     };
-    assert.equal(isAudioMissingQuestion(transcriptP2L), false);
+    assert.equal(isListeningQuestion(transcriptP2L), true);
+    assert.equal(isAudioMissingQuestion(transcriptP2L), true);
+    assert.equal(stripAudioTranscriptFromStem(transcriptP2L.stem), "Texte A — Introduction");
+    assert.equal(extractAudioTranscript(transcriptP2L.stem), "Angela: Salut Julien.");
+
+    // Once a real audio asset is attached (e.g. matched MP3), P2L is playable
+    const matchedAudioP2L = {
+      ...transcriptP2L,
+      assets: [{ kind: "audio", url: "/assets/french-b/2026-05-textA.mp3" }],
+    };
+    assert.equal(getAudioAssets(matchedAudioP2L).length, 1);
+    assert.equal(isAudioMissingQuestion(matchedAudioP2L), false);
+
+    // Currency unit headers like "$m $m" stay plain text instead of KaTeX italic math
+    const unitSegs = splitMathSegments("$m $m");
+    assert.deepEqual(unitSegs, [{ kind: "text", value: "$m $m" }]);
+    assert.deepEqual(splitMathSegments("Mass $m$ is 5 kg."), [
+      { kind: "text", value: "Mass " },
+      { kind: "math", value: "m", display: false },
+      { kind: "text", value: " is 5 kg." },
+    ]);
+
+    // formatMarkschemeBlocks structures bullets (stripping raw prefixes), financial tables, and rubrics
+    const bmBlocks = formatMarkschemeBlocks([
+      "Students may state any relevant stakeholder:",
+      "- Shareholders / investors – to assess performance",
+      "· Banks / lenders – to assess creditworthiness",
+      "N.B. No description is required.",
+      "Statement of financial position as at 31 December 2025",
+      "\\$m \\$m",
+      "Non-current assets 10",
+      "Current assets",
+      "Cash 7",
+      "Total assets 45",
+      "Award [4] for a fully accurate balance sheet.",
+    ]);
+    assert.equal(bmBlocks[0]?.kind, "paragraph");
+    assert.equal(bmBlocks[1]?.kind, "list");
+    assert.deepEqual(bmBlocks[1]?.items, [
+      "Shareholders / investors – to assess performance",
+      "Banks / lenders – to assess creditworthiness",
+    ]);
+    assert.equal(bmBlocks[2]?.kind, "paragraph");
+    assert.equal(bmBlocks[3]?.kind, "heading");
+    assert.equal(bmBlocks[4]?.kind, "table");
+    assert.equal(bmBlocks[4]?.numericRight, true);
+    assert.deepEqual(bmBlocks[4]?.rows, [
+      ["Item", "\\$m"],
+      ["Non-current assets", "10"],
+      ["**Current assets**", ""],
+      ["Cash", "7"],
+      ["**Total assets**", "**45**"],
+    ]);
+    assert.equal(bmBlocks[5]?.kind, "paragraph");
 
     // Visual-only MCQ (including Paper 1A records marked "structured" with single-letter markscheme) renders clickable Option A-D cards when figure present
     const bareVisualMcq = {

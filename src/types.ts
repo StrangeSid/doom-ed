@@ -56,6 +56,7 @@ export interface QuestionAsset {
   for_part?: string;
   location?: string;
   embedded?: boolean;
+  duration_sec?: number;
 }
 
 export interface QuestionRecord {

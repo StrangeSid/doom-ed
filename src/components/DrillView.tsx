@@ -18,14 +18,18 @@ import {
 import {
   CLASSIFICATION_META,
   cleanStemWithParts,
+  extractAudioTranscript,
   formatCaseStudyBlocks,
   formatCsStructuredBlocks,
+  formatMarkschemeBlocks,
   formatVraiFauxAnswer,
+  getAudioAssets,
   getClassificationMeta,
   getCompactTopicLabel,
   getSubjectName,
   getTopicTitle,
   isAudioMissingQuestion,
+  isListeningQuestion,
   mergeMarkschemeBlocks,
   normalizePartLabelDisplay,
   organizePartsForDisplay,
@@ -33,6 +37,7 @@ import {
   parseVraiFauxPart,
   resolveMcqOptions,
   resolveQuestionPromptFallback,
+  stripAudioTranscriptFromStem,
 } from "../lib/format.ts";
 import { tokenizePythonLine } from "../lib/terminle.ts";
 import { MathText } from "./MathText.tsx";
@@ -175,15 +180,6 @@ export function DrillView({
   const [completedCount, setCompletedCount] = useState(0);
   const [scratchpadOpen, setScratchpadOpen] = useState(false);
   const [lightboxAsset, setLightboxAsset] = useState<{ src: string; alt: string } | null>(null);
-  const [ttsPlaying, setTtsPlaying] = useState(false);
-
-  useEffect(() => {
-    return () => {
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, []);
 
   useEffect(() => {
     if (!lightboxAsset) return;
@@ -274,10 +270,6 @@ export function DrillView({
     setRevealed(false);
     setScratchpadOpen(false);
     setLightboxAsset(null);
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      window.speechSynthesis.cancel();
-    }
-    setTtsPlaying(false);
     setHiddenImages({});
     setStartedAt(Date.now());
     setRecordedChoice(null);
@@ -481,11 +473,17 @@ export function DrillView({
 
   const isCs = question.subject === "cs";
   const assets = question.assets ?? [];
-  const stemAssets = assets.filter((a) => !isMarkschemeAsset(a));
-  const schemeAssets = assets.filter((a) => isMarkschemeAsset(a));
+  const audioAssets = getAudioAssets(question);
+  const audioAssetSet = new Set(audioAssets);
+  const stemAssets = assets.filter((a) => !isMarkschemeAsset(a) && !audioAssetSet.has(a));
+  const schemeAssets = assets.filter((a) => isMarkschemeAsset(a) && !audioAssetSet.has(a));
   const topicTitle = getTopicTitle(manifest, question.subject, question.topic);
   const compactTopic = getCompactTopicLabel(manifest, question.subject, question.topic);
-  const baseStem = cleanStemWithParts(question.stem, question.parts);
+  const isListening = isListeningQuestion(question);
+  const audioMissing = isAudioMissingQuestion(question);
+  const audioTranscript = extractAudioTranscript(question.stem);
+  const rawBaseStem = cleanStemWithParts(question.stem, question.parts);
+  const baseStem = isListening ? stripAudioTranscriptFromStem(rawBaseStem) : rawBaseStem;
   const promptFallback = resolveQuestionPromptFallback(question, baseStem);
   const displayStem = promptFallback.displayStem;
   const parsedParts = organizePartsForDisplay(question.parts);
@@ -495,38 +493,12 @@ export function DrillView({
       : promptFallback.fallbackPart
         ? [promptFallback.fallbackPart]
         : [];
-  const audioMissing = isAudioMissingQuestion(question);
-  const hasTranscript = /\[Audio\s+Transcript\]/i.test(question.stem);
-  const canSpeakTranscript =
-    hasTranscript && typeof window !== "undefined" && "speechSynthesis" in window;
-
-  const toggleTranscriptSpeech = () => {
-    if (!canSpeakTranscript) return;
-    const synth = window.speechSynthesis;
-    if (ttsPlaying) {
-      synth.cancel();
-      setTtsPlaying(false);
-      return;
-    }
-    const cleanTranscript = question.stem.replace(/\[Audio\s+Transcript\]/gi, "").trim();
-    if (!cleanTranscript) return;
-    synth.cancel();
-    const utter = new SpeechSynthesisUtterance(cleanTranscript);
-    if (question.subject.startsWith("french")) {
-      utter.lang = "fr-FR";
-      const frVoice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith("fr"));
-      if (frVoice) utter.voice = frVoice;
-    }
-    utter.onend = () => setTtsPlaying(false);
-    utter.onerror = () => setTtsPlaying(false);
-    setTtsPlaying(true);
-    synth.speak(utter);
-  };
-  const structuredBlocks = shouldRenderStructuredBlocks(displayStem, isCs)
-    ? isCs
-      ? formatCsStructuredBlocks(displayStem)
-      : formatCaseStudyBlocks(displayStem)
-    : null;
+  const structuredBlocks =
+    displayStem.trim().length > 0 && shouldRenderStructuredBlocks(displayStem, isCs)
+      ? isCs
+        ? formatCsStructuredBlocks(displayStem)
+        : formatCaseStudyBlocks(displayStem)
+      : null;
 
   return (
     <div className="drill-wrap">
@@ -638,24 +610,30 @@ export function DrillView({
               )}
             </div>
 
-            {audioMissing && (
-              <div className="banner" style={{ fontSize: "0.86rem" }}>
-                Audio recording unavailable &mdash; the Paper 2 Listening MP3 track for this prompt is not bundled in the current archive.
+            {audioAssets.length > 0 && (
+              <div className="audio-player-card stack-sm">
+                <span className="micro-label">Listening Audio</span>
+                {audioAssets.map((asset, aIdx) => {
+                  const src = resolveAssetUrl(asset, question);
+                  if (!src) return null;
+                  return (
+                    <audio
+                      key={`${question.id}-audio-${aIdx}`}
+                      controls
+                      preload="metadata"
+                      src={src}
+                      className="audio-player-el"
+                    >
+                      Your browser does not support audio playback.
+                    </audio>
+                  );
+                })}
               </div>
             )}
 
-            {canSpeakTranscript && (
-              <div className="row-between" style={{ gap: 8 }}>
-                <span className="muted" style={{ fontSize: "0.82rem" }}>
-                  Paper 2 Listening Transcript
-                </span>
-                <button
-                  type="button"
-                  className="btn btn-sm"
-                  onClick={toggleTranscriptSpeech}
-                >
-                  {ttsPlaying ? "Stop Audio" : "Listen Aloud"}
-                </button>
+            {audioMissing && (
+              <div className="banner" style={{ fontSize: "0.86rem" }}>
+                Audio recording pending &mdash; the original Paper 2 Listening audio track has not been attached to this prompt yet. The transcript is hidden during the listening task and can be checked after revealing the marking scheme.
               </div>
             )}
 
@@ -728,11 +706,11 @@ export function DrillView({
                   })}
                 </div>
               </div>
-            ) : (
+            ) : displayStem.trim().length > 0 ? (
               <div className="question-stem">
                 <MathText text={displayStem} hasAssets={stemAssets.length > 0} />
               </div>
-            )}
+            ) : null}
 
             {stemAssets.length > 0 && (
               <div className="stack-sm">
@@ -1214,37 +1192,106 @@ export function DrillView({
                       const idx = part.index;
                       const partDisplay = part.labelDisplay;
                       const mergedMs = mergeMarkschemeBlocks(part.markschemeLines);
+                      const msBlocks = !isCs ? formatMarkschemeBlocks(part.markschemeLines) : null;
                       return (
                         <div key={`ms-${question.id}-${idx}`} className="markscheme-box">
-                        <div className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
-                          {formatPartHeading(partDisplay)}
-                        </div>
-                        {mergedMs.length === 0 ? (
-                          <span className="muted">No markscheme points provided.</span>
-                        ) : isCs ? (
-                          <div className="stack-sm" style={{ marginTop: 6 }}>
-                            {formatCsStructuredBlocks(mergedMs.join("\n")).map((mb, mbi) =>
-                              mb.kind === "code" ? (
-                                renderCsCodeBlock(mb.text, `ms-${idx}-code-${mbi}`)
-                              ) : (
-                                <p key={mbi} style={{ margin: 0, whiteSpace: "pre-wrap" }}>
-                                  {renderCsInlineText(mb.text, false)}
-                                </p>
-                              ),
-                            )}
+                          <div className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
+                            {formatPartHeading(partDisplay)}
                           </div>
-                        ) : (
-                          <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-                            {mergedMs.map((line, li) => (
-                              <li key={li} style={{ whiteSpace: "pre-wrap", marginBottom: 4 }}>
-                                <MathText text={line} />
-                              </li>
-                            ))}
-                          </ul>
-                        )}
+                          {mergedMs.length === 0 ? (
+                            <span className="muted">No markscheme points provided.</span>
+                          ) : isCs ? (
+                            <div className="stack-sm" style={{ marginTop: 6 }}>
+                              {formatCsStructuredBlocks(mergedMs.join("\n")).map((mb, mbi) =>
+                                mb.kind === "code" ? (
+                                  renderCsCodeBlock(mb.text, `ms-${idx}-code-${mbi}`)
+                                ) : (
+                                  <p key={mbi} style={{ margin: 0, whiteSpace: "pre-wrap" }}>
+                                    {renderCsInlineText(mb.text, false)}
+                                  </p>
+                                ),
+                              )}
+                            </div>
+                          ) : (
+                            <div className="ms-body">
+                              {msBlocks?.map((mb, mbi) => {
+                                if (mb.kind === "heading" && mb.text) {
+                                  return (
+                                    <h4 key={mbi} className="ms-heading">
+                                      <MathText text={mb.text} />
+                                    </h4>
+                                  );
+                                }
+                                if (mb.kind === "table" && mb.rows && mb.rows.length > 0) {
+                                  const [head, ...rows] = mb.rows;
+                                  return (
+                                    <div key={mbi} className="table-scroll">
+                                      <table
+                                        className={`data-table ${mb.numericRight ? "data-table-num-right" : ""}`}
+                                      >
+                                        <thead>
+                                          <tr>
+                                            {head.map((cell, cIdx) => (
+                                              <th key={cIdx}>
+                                                <MathText text={cell} />
+                                              </th>
+                                            ))}
+                                          </tr>
+                                        </thead>
+                                        {rows.length > 0 && (
+                                          <tbody>
+                                            {rows.map((r, rIdx) => (
+                                              <tr key={rIdx}>
+                                                {r.map((cell, cIdx) => (
+                                                  <td key={cIdx}>
+                                                    <MathText text={cell} />
+                                                  </td>
+                                                ))}
+                                              </tr>
+                                            ))}
+                                          </tbody>
+                                        )}
+                                      </table>
+                                    </div>
+                                  );
+                                }
+                                if (mb.kind === "list" && mb.items) {
+                                  return (
+                                    <ul key={mbi} className="ms-list">
+                                      {mb.items.map((item, ii) => (
+                                        <li key={ii}>
+                                          <MathText text={item} />
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  );
+                                }
+                                return (
+                                  <p key={mbi} className="ms-para">
+                                    <MathText text={mb.text ?? ""} />
+                                  </p>
+                                );
+                              })}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+
+                  {audioTranscript && (
+                    <details className="ms-transcript-details">
+                      <summary className="ms-transcript-summary">
+                        Audio Transcript (post-listening reference)
+                      </summary>
+                      <div className="ms-transcript-body">
+                        {formatCaseStudyBlocks(audioTranscript).map((block, bIdx) => (
+                          <p key={bIdx} className="ms-para">
+                            <MathText text={block.text} />
+                          </p>
+                        ))}
                       </div>
-                    );
-                  })}
+                    </details>
+                  )}
 
                   {schemeAssets.length > 0 && (
                     <div className="stack-sm">

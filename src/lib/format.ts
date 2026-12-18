@@ -1076,15 +1076,47 @@ export function resolveQuestionPromptFallback(
   };
 }
 
-/** True when a listening question has no audio track AND no transcript bundled yet. */
-export function isAudioMissingQuestion(question: QuestionRecord): boolean {
-  const hasAudioAsset = (question.assets ?? []).some((a) =>
-    /\.(?:mp3|m4a|wav|ogg|aac|webm)(?:$|\?)/i.test(a.url ?? a.ref ?? ""),
+const AUDIO_ASSET_RE = /\.(?:mp3|m4a|wav|ogg|aac|webm)(?:$|\?)/i;
+const AUDIO_TRANSCRIPT_HEADER_RE = /\[Audio\s+Transcript\]/i;
+
+/** Returns any real audio track assets attached to a question. */
+export function getAudioAssets(
+  question: Pick<QuestionRecord, "assets">,
+): NonNullable<QuestionRecord["assets"]> {
+  return (question.assets ?? []).filter(
+    (a) => a.kind === "audio" || AUDIO_ASSET_RE.test(a.url ?? a.ref ?? ""),
   );
-  if (hasAudioAsset) return false;
+}
+
+/** True when a question is a Paper 2 Listening task. */
+export function isListeningQuestion(
+  question: Pick<QuestionRecord, "id" | "topic" | "stem" | "flags" | "assets">,
+): boolean {
+  if (getAudioAssets(question).length > 0) return true;
   if (question.flags?.includes("audio_missing")) return true;
-  if (/\[Audio\s+Transcript\]/i.test(question.stem)) return false;
+  if (AUDIO_TRANSCRIPT_HEADER_RE.test(question.stem)) return true;
   return /(?:-P2L-|\.lis\.)/i.test(`${question.id} ${question.topic}`);
+}
+
+/** True when a listening question does not yet have a real audio recording attached. */
+export function isAudioMissingQuestion(question: QuestionRecord): boolean {
+  if (getAudioAssets(question).length > 0) return false;
+  return isListeningQuestion(question);
+}
+
+/** Extracts the official audio transcript from a listening stem (for post-reveal review only). */
+export function extractAudioTranscript(stem: string): string | null {
+  const match = stem.match(/\[Audio\s+Transcript\]\s*([\s\S]+)$/i);
+  if (!match) return null;
+  const text = sanitizeExtractedText(match[1]);
+  return text || null;
+}
+
+/** Strips `[Audio Transcript]` and transcript text from the stem shown during a listening task. */
+export function stripAudioTranscriptFromStem(stem: string): string {
+  const idx = stem.search(AUDIO_TRANSCRIPT_HEADER_RE);
+  if (idx === -1) return stem;
+  return stem.slice(0, idx).trim();
 }
 
 const SKETCHING_PROMPT_RE =
@@ -1474,6 +1506,8 @@ function unwrapNestedDelimiters(expr: string): string {
 }
 
 const CURRENCY_CODE_PREFIX_RE = /(?:US|CA|AU|NZ|HK|SG)$/i;
+const CURRENCY_UNIT_TOKEN_RE = /^(?:m|bn|k|000|million|billion|thousand)$/i;
+const CURRENCY_UNIT_PREFIX_RE = /^\s*(?:m|bn|k|000|million|billion|thousand)\b/i;
 const CURRENCY_PROSE_WORD_RE =
   /\b(?:million|billion|thousand|fee|fees|cost|costs|revenue|profit|profits|ticket|tickets|each|income|sales|budget|offered|estimates|running|setup)\b/i;
 
@@ -1483,6 +1517,8 @@ function isCurrencyPair(beforeOpen: string, inner: string, afterClose: string): 
   const trimmed = inner.trim();
   if (!trimmed) return true;
   if (/^\s*\)/.test(inner) || /\($/.test(trimmed) || /^\s*[mMkKbBn]\s*\)/.test(inner)) return true;
+  // Financial statement column headers like "$m $m", "$000 $000", "$bn $bn"
+  if (CURRENCY_UNIT_TOKEN_RE.test(trimmed) && CURRENCY_UNIT_PREFIX_RE.test(afterClose)) return true;
 
   const openStartsCurrency =
     /^\s*\d/.test(inner) || CURRENCY_CODE_PREFIX_RE.test(beforeOpen);
@@ -1499,7 +1535,7 @@ function isCurrencyPair(beforeOpen: string, inner: string, afterClose: string): 
 /**
  * Splits prose containing LaTeX delimiters ($$...$$, \[...\], \(...\), $...$) while
  * preserving escaped \$ and currency pairs/tokens (e.g. "$5 million ... $50", "US$50 / CA$65",
- * "Values $50, $80, $x$.") as plain text without desynchronizing subsequent math.
+ * "$m $m", "Values $50, $80, $x$.") as plain text without desynchronizing subsequent math.
  */
 export function splitMathSegments(input: string): MathSegment[] {
   const out: MathSegment[] = [];
@@ -1568,9 +1604,13 @@ export function splitMathSegments(input: string): MathSegment[] {
         continue;
       }
 
-      // If closing $ also begins a currency token (e.g. "$50, $80, $x$"), consume both currency tokens
-      // cleanly so the closing $ does not pair up with a subsequent genuine math expression.
-      const closingAmountMatch = afterClose.match(/^\s*\d[\d,.\u2009 ]*/);
+      // If closing $ also begins a currency token (e.g. "$50, $80, $x$" or "$m $m"), consume both
+      // currency tokens cleanly so the closing $ does not pair up with a subsequent genuine math expression.
+      const closingAmountMatch =
+        afterClose.match(/^\s*\d[\d,.\u2009 ]*/) ??
+        (CURRENCY_UNIT_TOKEN_RE.test(rawInner.trim())
+          ? afterClose.match(CURRENCY_UNIT_PREFIX_RE)
+          : null);
       if (closingAmountMatch && !rawInner.includes("$")) {
         const endAfterCurrency = closeIdx + 1 + closingAmountMatch[0].length;
         pushText(input.slice(openIdx, endAfterCurrency));
@@ -2474,4 +2514,152 @@ export function mergeMarkschemeBlocks(lines: string[]): string[] {
     merged.push(buf.join("\n"));
   }
   return merged;
+}
+
+export interface MarkschemeBlock {
+  kind: "heading" | "paragraph" | "list" | "table";
+  text?: string;
+  items?: string[];
+  rows?: string[][];
+  numericRight?: boolean;
+}
+
+const MS_BULLET_RE = /^(?:[-*•·▪◦●])\s+(.+)$/;
+const MS_HEADING_RE = /^#{1,4}\s+(.+)$/;
+const MS_FIN_UNIT_HEADER_RE =
+  /^(?:(?:\\?\$|£|€)(?:m|bn|k|000|million|thousand)?)(?:\s+(?:\\?\$|£|€)(?:m|bn|k|000|million|thousand)?)*$/i;
+const MS_FIN_STATEMENT_TITLE_RE =
+  /^(?:Statement of (?:financial position|profit or loss)|Balance sheet|Income statement|Profit and loss account|Cash flow forecast)\b/i;
+const MS_FIN_VALUE_ROW_RE =
+  /^([A-Za-z][A-Za-z0-9 &/'’(),.:–—-]{1,65}?)\s+(\(?-?(?:\\?\$|£|€)?\d[\d,.]*\)?)$/;
+const MS_FIN_SECTION_RE =
+  /^(?:Non-current assets|Current assets|Fixed assets|Current liabilities|Non-current liabilities|Long-term liabilities|Equity|Financed by|Capital employed|Expenses|Operating expenses|Revenue|Cost of (?:goods )?sold|Cash inflows|Cash outflows)$/i;
+const MS_FIN_TOTAL_RE =
+  /^(?:Total\b|Net\b|Gross\b|Working capital\b|Profit (?:for|before)\b|Closing balance\b|Opening balance\b|Net cash flow\b)/i;
+const MS_STOP_FIN_RE =
+  /^(?:Award\b|N\.?B\.?\b|Note:|Accept\b|Do not accept\b|Allow\b|Max(?:imum)?\b|\[|\*\*Award\b)/i;
+
+function tryParseFinancialRow(line: string): [string, string] | null {
+  if (MS_STOP_FIN_RE.test(line) || MS_BULLET_RE.test(line)) return null;
+  if (MS_FIN_SECTION_RE.test(line)) {
+    return [`**${line}**`, ""];
+  }
+  const m = line.match(MS_FIN_VALUE_ROW_RE);
+  if (!m) return null;
+  const label = m[1].trim();
+  const value = m[2].trim();
+  // Avoid treating prose ending in a year or mark count as a balance sheet row
+  if (label.length > 64 || /[.?!]/.test(label)) return null;
+  if (MS_FIN_TOTAL_RE.test(label)) {
+    return [`**${label}**`, `**${value}**`];
+  }
+  return [label, value];
+}
+
+/**
+ * Structures markscheme lines into clean headings, semantic bullet lists (stripping
+ * raw bullet prefixes so double bullets never occur), Markdown pipe tables, financial
+ * statement tables, and plain paragraphs/rubrics.
+ */
+export function formatMarkschemeBlocks(lines: string[]): MarkschemeBlock[] {
+  const merged = mergeMarkschemeBlocks(lines)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const blocks: MarkschemeBlock[] = [];
+
+  let i = 0;
+  while (i < merged.length) {
+    const line = merged[i];
+
+    // 1. Markdown pipe table
+    if (/^\|.*\|$/.test(line) && i + 1 < merged.length && /^\|.*\|$/.test(merged[i + 1])) {
+      const tableLines: string[] = [line];
+      let j = i + 1;
+      while (j < merged.length && /^\|.*\|$/.test(merged[j])) {
+        tableLines.push(merged[j]);
+        j += 1;
+      }
+      const parsedRows = tableLines
+        .map(parsePipeRow)
+        .filter((cols) => !cols.every((c) => PIPE_SEP_RE.test(c)));
+      if (parsedRows.length > 0) {
+        blocks.push({ kind: "table", rows: parsedRows });
+        i = j;
+        continue;
+      }
+    }
+
+    // 2. Financial statement title -> heading
+    if (MS_FIN_STATEMENT_TITLE_RE.test(line)) {
+      blocks.push({ kind: "heading", text: line });
+      i += 1;
+      continue;
+    }
+
+    // 3. Financial statement currency header (e.g. "\$m \$m") or 4+ consecutive financial rows
+    if (MS_FIN_UNIT_HEADER_RE.test(line)) {
+      const unitToken = line.split(/\s+/)[0] ?? line;
+      const finRows: string[][] = [["Item", unitToken]];
+      let j = i + 1;
+      while (j < merged.length) {
+        const parsed = tryParseFinancialRow(merged[j]);
+        if (!parsed) break;
+        finRows.push(parsed);
+        j += 1;
+      }
+      if (finRows.length >= 3) {
+        blocks.push({ kind: "table", rows: finRows, numericRight: true });
+        i = j;
+        continue;
+      }
+    } else if (tryParseFinancialRow(line)) {
+      const finRows: string[][] = [];
+      let j = i;
+      let numericCount = 0;
+      while (j < merged.length) {
+        const parsed = tryParseFinancialRow(merged[j]);
+        if (!parsed) break;
+        if (parsed[1]) numericCount += 1;
+        finRows.push(parsed);
+        j += 1;
+      }
+      if (finRows.length >= 4 && numericCount >= 3) {
+        blocks.push({
+          kind: "table",
+          rows: [["Item", "Amount"], ...finRows],
+          numericRight: true,
+        });
+        i = j;
+        continue;
+      }
+    }
+
+    // 4. Markdown heading
+    const headingMatch = line.match(MS_HEADING_RE);
+    if (headingMatch) {
+      blocks.push({ kind: "heading", text: headingMatch[1].trim() });
+      i += 1;
+      continue;
+    }
+
+    // 5. Consecutive bullet items -> semantic list without raw bullet prefix
+    const bulletMatch = line.match(MS_BULLET_RE);
+    if (bulletMatch) {
+      const items: string[] = [];
+      while (i < merged.length) {
+        const bm = merged[i].match(MS_BULLET_RE);
+        if (!bm) break;
+        items.push(bm[1].trim());
+        i += 1;
+      }
+      blocks.push({ kind: "list", items });
+      continue;
+    }
+
+    // 6. Plain paragraph / rubric / equation
+    blocks.push({ kind: "paragraph", text: line });
+    i += 1;
+  }
+
+  return blocks;
 }

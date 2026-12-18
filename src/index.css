@@ -1600,6 +1600,84 @@ html.dark .brand-ghost-lens {
   font-size: 0.88rem;
 }
 
+.ms-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 8px;
+  line-height: 1.58;
+  color: var(--ink-2);
+}
+
+.ms-heading {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--ink);
+}
+
+.ms-para {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.ms-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ms-list li {
+  white-space: pre-wrap;
+}
+
+.data-table-num-right th:last-child,
+.data-table-num-right td:last-child {
+  text-align: right;
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+
+.audio-player-card {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-subtle);
+}
+
+.audio-player-el {
+  width: 100%;
+  height: 40px;
+}
+
+.ms-transcript-details {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  padding: 10px 14px;
+  font-size: 0.86rem;
+}
+
+.ms-transcript-summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--ink-2);
+  user-select: none;
+}
+
+.ms-transcript-body {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  line-height: 1.6;
+  color: var(--ink-2);
+}
+
 .classify-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
