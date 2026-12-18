@@ -40,6 +40,7 @@ import {
   parseVraiFauxAnswer,
   parseVraiFauxPart,
   pruneFocusTopicsForLevel,
+  resolveMcqOptions,
   resolveQuestionPromptFallback,
   sanitizeExtractedText,
   serializeMarkdownTable,
@@ -949,5 +950,29 @@ describe("unit & case study formatters", () => {
       }),
       true,
     );
+
+    // P2L with [Audio Transcript] is playable (not audio_missing)
+    const transcriptP2L = {
+      ...makeQuestion("FRENCHB-HL-2026-05-TZ0-P2L-textA", "french-b", "P2.HL.List-E-1"),
+      stem: "[Audio Transcript]\n\nAngela: Salut Julien.",
+      flags: ["junk_parts_removed"],
+      assets: [],
+    };
+    assert.equal(isAudioMissingQuestion(transcriptP2L), false);
+
+    // Visual-only MCQ (including Paper 1A records marked "structured" with single-letter markscheme) renders clickable Option A-D cards when figure present
+    const bareVisualMcq = {
+      ...makeQuestion("CHEM-SL-2025-05-TZ1-P1A-Q05", "chemistry", "S1.3"),
+      type: "structured",
+      paper: "1A",
+      paperLabel: "P1A",
+      parts: [["(a)", "Which row correctly shows the shape of s and p atomic orbitals?", 1, ["D"]]] as QuestionRecord["parts"],
+    };
+    const [visualPart] = organizePartsForDisplay(bareVisualMcq.parts);
+    const resolvedMcq = resolveMcqOptions(bareVisualMcq, visualPart, 1);
+    assert.ok(resolvedMcq);
+    assert.equal(resolvedMcq.optionsDegenerate, true);
+    assert.equal(resolvedMcq.options.length, 4);
+    assert.equal(resolveMcqOptions(bareVisualMcq, visualPart, 0), null);
   });
 });

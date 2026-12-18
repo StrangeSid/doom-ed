@@ -27,9 +27,9 @@ import {
   isAudioMissingQuestion,
   normalizePartLabelDisplay,
   organizePartsForDisplay,
-  parseMcqPart,
   parseVraiFauxAnswer,
   parseVraiFauxPart,
+  resolveMcqOptions,
   resolveQuestionPromptFallback,
 } from "../lib/format.ts";
 import { tokenizePythonLine } from "../lib/terminle.ts";
@@ -93,7 +93,7 @@ function shouldRenderStructuredBlocks(stem: string, isCs: boolean): boolean {
   return (
     stem.length > 360 ||
     stem.includes("\n\n") ||
-    /\[Case\s+Study\]|Text\s+[A-Z]:|^#{1,4}\s+|^\s*\|.*\|/im.test(stem)
+    /\[Case\s+Study\]|\[Audio\s+Transcript\]|Text\s+[A-Z]:|^#{1,4}\s+|^\s*\|.*\|/im.test(stem)
   );
 }
 
@@ -202,6 +202,15 @@ export function DrillView({
   const [completedCount, setCompletedCount] = useState(0);
   const [scratchpadOpen, setScratchpadOpen] = useState(false);
   const [lightboxAsset, setLightboxAsset] = useState<{ src: string; alt: string } | null>(null);
+  const [ttsPlaying, setTtsPlaying] = useState(false);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!lightboxAsset) return;
@@ -292,6 +301,10 @@ export function DrillView({
     setRevealed(false);
     setScratchpadOpen(false);
     setLightboxAsset(null);
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      window.speechSynthesis.cancel();
+    }
+    setTtsPlaying(false);
     setHiddenImages({});
     setStartedAt(Date.now());
     setRecordedChoice(null);
@@ -510,6 +523,32 @@ export function DrillView({
         ? [promptFallback.fallbackPart]
         : [];
   const audioMissing = isAudioMissingQuestion(question);
+  const hasTranscript = /\[Audio\s+Transcript\]/i.test(question.stem);
+  const canSpeakTranscript =
+    hasTranscript && typeof window !== "undefined" && "speechSynthesis" in window;
+
+  const toggleTranscriptSpeech = () => {
+    if (!canSpeakTranscript) return;
+    const synth = window.speechSynthesis;
+    if (ttsPlaying) {
+      synth.cancel();
+      setTtsPlaying(false);
+      return;
+    }
+    const cleanTranscript = question.stem.replace(/\[Audio\s+Transcript\]/gi, "").trim();
+    if (!cleanTranscript) return;
+    synth.cancel();
+    const utter = new SpeechSynthesisUtterance(cleanTranscript);
+    if (question.subject.startsWith("french")) {
+      utter.lang = "fr-FR";
+      const frVoice = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith("fr"));
+      if (frVoice) utter.voice = frVoice;
+    }
+    utter.onend = () => setTtsPlaying(false);
+    utter.onerror = () => setTtsPlaying(false);
+    setTtsPlaying(true);
+    synth.speak(utter);
+  };
   const structuredBlocks = shouldRenderStructuredBlocks(displayStem, isCs)
     ? isCs
       ? formatCsStructuredBlocks(displayStem)
@@ -623,6 +662,21 @@ export function DrillView({
             {audioMissing && (
               <div className="banner" style={{ fontSize: "0.86rem" }}>
                 Audio recording unavailable &mdash; the Paper 2 Listening MP3 track for this prompt is not bundled in the current archive.
+              </div>
+            )}
+
+            {canSpeakTranscript && (
+              <div className="row-between" style={{ gap: 8 }}>
+                <span className="muted" style={{ fontSize: "0.82rem" }}>
+                  Paper 2 Listening Transcript
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-sm"
+                  onClick={toggleTranscriptSpeech}
+                >
+                  {ttsPlaying ? "Stop Audio" : "Listen Aloud"}
+                </button>
               </div>
             )}
 
@@ -799,7 +853,7 @@ export function DrillView({
               const showPartText =
                 Boolean(part.text) &&
                 !(organizedParts.length === 1 && part.text.trim() === displayStem.trim());
-              const parsedMcq = !part.isHeaderOnly ? parseMcqPart(part.text) : null;
+              const parsedMcq = resolveMcqOptions(question, part, stemAssets.length);
               const parsedVraiFaux =
                 !parsedMcq && !part.isHeaderOnly ? parseVraiFauxPart(part.text) : null;
               const partBlocks =

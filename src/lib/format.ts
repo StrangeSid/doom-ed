@@ -584,6 +584,39 @@ export function parseMcqPart(rawText: string): ParsedMcqPart | null {
   };
 }
 
+/**
+ * Resolves clickable A–D MCQ options from either explicit option lines OR visual-only MCQs
+ * where the upstream crop holds choices A–D cleanly in a stem diagram.
+ */
+export function resolveMcqOptions(
+  question: Pick<QuestionRecord, "type" | "paper" | "paperLabel" | "parts">,
+  part: Pick<OrganizedPart, "text" | "marks" | "markschemeLines" | "isHeaderOnly">,
+  stemAssetsCount: number,
+): ParsedMcqPart | null {
+  if (part.isHeaderOnly) return null;
+  const parsed = parseMcqPart(part.text);
+  if (parsed) return parsed;
+  if (question.parts.length !== 1 || stemAssetsCount <= 0) {
+    return null;
+  }
+  const msLetter = /^[A-D]$/i.test(part.markschemeLines.join(" ").trim());
+  const isMcqRecord =
+    question.type === "mcq" ||
+    /^1A?$/i.test(question.paper) ||
+    /^P1A?$/i.test(question.paperLabel);
+  if (!msLetter && !isMcqRecord) return null;
+  const looksDiagramChoice = /\b(?:row|diagram|graph|structure|which\s+of\s+the\s+following)\b/i.test(
+    part.text,
+  );
+  if (!msLetter && !looksDiagramChoice) return null;
+  const letters: Array<"A" | "B" | "C" | "D"> = ["A", "B", "C", "D"];
+  return {
+    prompt: part.text.trim(),
+    options: letters.map((letter) => ({ letter, text: `Option ${letter}` })),
+    optionsDegenerate: true,
+  };
+}
+
 export interface ParsedVraiFauxPart {
   statement: string;
   trueLabel: string;
@@ -811,6 +844,7 @@ export function formatCaseStudyBlocks(stem: string): CaseStudyBlock[] {
   // Break inline structural markers onto separate lines while preserving $$...$$ blocks
   const withBreaks = normalized
     .replace(/\[Case\s+Study\]\s*/gi, "\n[Case Study]\n")
+    .replace(/\[Audio\s+Transcript\]\s*/gi, "\n[Audio Transcript]\n")
     .replace(/\s+(?=##\s+)/g, "\n")
     .replace(/\s+(?=(?:Text\s+[A-Z]|Resource\s+\d+)\s*:)/gi, "\n")
     .replace(/([.!?:"'”’\]])\s+(?=\d+\.\s+[A-Z(“"'\[])/g, "$1\n");
@@ -845,6 +879,11 @@ export function formatCaseStudyBlocks(stem: string): CaseStudyBlock[] {
 
     if (/^\[Case\s+Study\]$/i.test(line)) {
       blocks.push({ kind: "heading", text: "Case Study" });
+      continue;
+    }
+
+    if (/^\[Audio\s+Transcript\]$/i.test(line)) {
+      blocks.push({ kind: "heading", text: "Audio Transcript" });
       continue;
     }
 
@@ -978,13 +1017,14 @@ export function resolveQuestionPromptFallback(
   };
 }
 
-/** True when a listening question has no audio track bundled yet in the archive. */
+/** True when a listening question has no audio track AND no transcript bundled yet. */
 export function isAudioMissingQuestion(question: QuestionRecord): boolean {
   const hasAudioAsset = (question.assets ?? []).some((a) =>
     /\.(?:mp3|m4a|wav|ogg|aac|webm)(?:$|\?)/i.test(a.url ?? a.ref ?? ""),
   );
   if (hasAudioAsset) return false;
   if (question.flags?.includes("audio_missing")) return true;
+  if (/\[Audio\s+Transcript\]/i.test(question.stem)) return false;
   return /(?:-P2L-|\.lis\.)/i.test(`${question.id} ${question.topic}`);
 }
 
