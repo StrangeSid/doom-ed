@@ -1013,6 +1013,7 @@ export function DrillView({
                           id={`drill-part-${question.id}-${idx}`}
                           name={`partAnswer-${idx}`}
                           partDisplay={partDisplay}
+                          subjectId={question.subject}
                           stem={displayStem}
                           partText={part.text}
                           isCs={isCs}

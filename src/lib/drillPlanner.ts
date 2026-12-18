@@ -6,7 +6,7 @@ import type {
   TopicClarityRow,
   UserSubject,
 } from "../types.ts";
-import { isAudioMissingQuestion, isSketchingQuestion } from "./format.ts";
+import { isAudioMissingQuestion, isQuestionExcludedFromPractice } from "./format.ts";
 
 export type QueueBucket = "due_retest" | "weak_topic" | "fresh";
 
@@ -148,7 +148,7 @@ export function buildDailyQueue(input: BuildDailyQueueInput): DailyQueueResult {
     enrolledSet.size > 0
       ? input.questions.filter((q) => enrolledSet.has(q.subject))
       : input.questions;
-  const nonSketchingPool = enrolledPool.filter((q) => !isSketchingQuestion(q));
+  const nonSketchingPool = enrolledPool.filter((q) => !isQuestionExcludedFromPractice(q));
   const playablePool = nonSketchingPool.filter((q) => !isAudioMissingQuestion(q));
   // Exclude audio-less Paper 2 Listening items from automatic daily queues whenever playable items exist
   const eligible = playablePool.length > 0 ? playablePool : nonSketchingPool;
@@ -314,7 +314,7 @@ export function buildTopicQueue(input: BuildTopicQueueInput): PlannedQuestion[] 
 
   const rawMatching = input.questions.filter(
     (q) =>
-      !isSketchingQuestion(q) &&
+      !isQuestionExcludedFromPractice(q) &&
       q.subject === input.subjectId &&
       (q.topic === input.topicCode || q.topicCodes.includes(input.topicCode)),
   );
@@ -379,7 +379,7 @@ export function filterQuestions(
   const search = options.search?.trim().toLowerCase() ?? "";
 
   return questions.filter((q) => {
-    if (isSketchingQuestion(q)) return false;
+    if (isQuestionExcludedFromPractice(q)) return false;
     if (options.subjectId && options.subjectId !== "all" && q.subject !== options.subjectId) {
       return false;
     }

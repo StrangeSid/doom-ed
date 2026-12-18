@@ -1040,6 +1040,25 @@ export function isSketchingQuestion(question: QuestionRecord): boolean {
   return SKETCHING_PROMPT_RE.test(combined);
 }
 
+const GENERIC_ENGLISH_PLACEHOLDER_RE =
+  /Write a guided analysis of the text,\s*choosing a formal or technical aspect on which to focus your analysis\.?/i;
+
+/**
+ * True when an English A Paper 1 item only contains the upstream synthetic rubric sentence
+ * instead of an authentic IB guiding question.
+ */
+export function isGenericEnglishPlaceholderQuestion(question: QuestionRecord): boolean {
+  if (question.subject !== "english-a") return false;
+  return (
+    question.parts.some((p) => GENERIC_ENGLISH_PLACEHOLDER_RE.test(p[1])) ||
+    GENERIC_ENGLISH_PLACEHOLDER_RE.test(question.stem)
+  );
+}
+
+export function isQuestionExcludedFromPractice(question: QuestionRecord): boolean {
+  return isSketchingQuestion(question) || isGenericEnglishPlaceholderQuestion(question);
+}
+
 export type PartInputMode = "text" | "code" | "table";
 
 export interface ParsedAnswerTable {
@@ -1288,16 +1307,50 @@ function buildTraceDefaultTable(combined: string): ParsedAnswerTable {
 const TABLE_PROMPT_RE =
   /\b(?:truth\s+table|trace\s+table|complete\s+(?:the\s+)?(?:following\s+)?table)\b/i;
 
+const ESSAY_ONLY_SUBJECTS = new Set([
+  "english-a",
+  "literature",
+  "french-b",
+  "french-ab",
+  "history",
+]);
+
+/**
+ * Returns answer box modes relevant to the subject & prompt so Language/Literature essays
+ * aren't cluttered with Code/Table switchers while CS, Sciences, Maths, and Econs keep them.
+ */
+export function getAllowedPartInputModes(
+  subjectId: string,
+  stem: string,
+  partText: string,
+): PartInputMode[] {
+  const modes: PartInputMode[] = ["text"];
+  if (subjectId === "cs" || subjectId === "digital-society") {
+    modes.push("code");
+  }
+  const promptNeedsTable =
+    TABLE_PROMPT_RE.test(partText) || (!partText.trim() && TABLE_PROMPT_RE.test(stem));
+  if (!ESSAY_ONLY_SUBJECTS.has(subjectId) || promptNeedsTable) {
+    modes.push("table");
+  }
+  return modes;
+}
+
 /** Infers the initial answer editor mode (`text`, `code`, or `table`) for a question part. */
 export function inferDefaultPartInputMode(
   stem: string,
   partText: string,
   isCs: boolean,
+  subjectId = isCs ? "cs" : "",
 ): PartInputMode {
-  if (TABLE_PROMPT_RE.test(partText) || (!partText.trim() && TABLE_PROMPT_RE.test(stem))) {
+  const allowed = getAllowedPartInputModes(subjectId, stem, partText);
+  if (
+    allowed.includes("table") &&
+    (TABLE_PROMPT_RE.test(partText) || (!partText.trim() && TABLE_PROMPT_RE.test(stem)))
+  ) {
     return "table";
   }
-  if (isCs) {
+  if (allowed.includes("code") && isCs) {
     if (
       /\b(?:construct|write|implement|pseudocode|algorithm|python|java|code|method|class|function)\b/i.test(
         partText,

@@ -25,12 +25,14 @@ import {
   formatCaseStudyBlocks,
   formatCsStructuredBlocks,
   formatVraiFauxAnswer,
+  getAllowedPartInputModes,
   getCompactTopicLabel,
   getTopicColorTier,
   getTopicStatus,
   getUnitInfo,
   inferDefaultPartInputMode,
   isAudioMissingQuestion,
+  isGenericEnglishPlaceholderQuestion,
   isSketchingQuestion,
   isTopicHlOnly,
   isTopicVisibleForLevel,
@@ -974,5 +976,34 @@ describe("unit & case study formatters", () => {
     assert.equal(resolvedMcq.optionsDegenerate, true);
     assert.equal(resolvedMcq.options.length, 4);
     assert.equal(resolveMcqOptions(bareVisualMcq, visualPart, 0), null);
+
+    // Exclude synthetic generic English P1 placeholder while keeping authentic guiding questions
+    const genericEng = {
+      ...makeQuestion("ENLL-SL-2025-05-TZ1-P1-text1", "english-a", "P1.Adv-1"),
+      parts: [["(a)", "Write a guided analysis of the text, choosing a formal or technical aspect on which to focus your analysis.", 20, []]] as QuestionRecord["parts"],
+    };
+    const realEng = {
+      ...makeQuestion("ENLL-SL-2026-05-TZ1-P1-text1", "english-a", "P1.Article-1"),
+      parts: [["(a)", "How and to what effect does the writer use voice in this text?", 20, []]] as QuestionRecord["parts"],
+    };
+    assert.equal(isGenericEnglishPlaceholderQuestion(genericEng), true);
+    assert.equal(isGenericEnglishPlaceholderQuestion(realEng), false);
+    const engQueue = buildDailyQueue({
+      questions: [genericEng, realEng],
+      userSubjects: [{ subjectId: "english-a", level: "SL", focusTopics: [], dailyGoal: 5, includeLegacyEras: true }],
+      questionStates: [],
+      topicClarity: [],
+    });
+    assert.deepEqual(
+      engQueue.items.map((x) => x.question.id),
+      ["ENLL-SL-2026-05-TZ1-P1-text1"],
+    );
+
+    // Answer mode tabs hide Code/Table on essay & language subjects while keeping CS/Science options
+    assert.deepEqual(getAllowedPartInputModes("english-a", "Article...", "How does the writer use voice?"), ["text"]);
+    assert.deepEqual(getAllowedPartInputModes("french-b", "Texte...", "Pour quelle raison..."), ["text"]);
+    assert.deepEqual(getAllowedPartInputModes("history", "Source...", "Compare and contrast..."), ["text"]);
+    assert.deepEqual(getAllowedPartInputModes("chemistry", "Table...", "Complete the table"), ["text", "table"]);
+    assert.deepEqual(getAllowedPartInputModes("cs", "Algorithm...", "Write pseudocode"), ["text", "code", "table"]);
   });
 });

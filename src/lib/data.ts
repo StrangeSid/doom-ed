@@ -8,7 +8,7 @@ import type {
   UserSubject,
 } from "../types.ts";
 import {
-  isSketchingQuestion,
+  isQuestionExcludedFromPractice,
   isTopicHlOnly,
   pruneFocusTopicsForLevel,
 } from "./format.ts";
@@ -142,7 +142,7 @@ export async function loadQuestionsForSubjects(
       for (const chunk of loadedChunks) {
         for (const q of chunk.questions) {
           if (seenIds.has(q.id)) continue;
-          if (isSketchingQuestion(q)) continue;
+          if (isQuestionExcludedFromPractice(q)) continue;
           if (!matchesStudentLevel(q.level, us.level)) continue;
           if (us.level === "SL" && hlOnlyTopicCodes.has(q.topic)) continue;
           if (focusSet.size > 0) {

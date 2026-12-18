@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type KeyboardEvent } from "react";
 import {
   buildDefaultAnswerTable,
+  getAllowedPartInputModes,
   inferDefaultPartInputMode,
   parseMarkdownTable,
   serializeMarkdownTable,
@@ -12,6 +13,7 @@ interface PartAnswerEditorProps {
   id: string;
   name: string;
   partDisplay: string;
+  subjectId: string;
   stem: string;
   partText: string;
   isCs: boolean;
@@ -30,6 +32,7 @@ export function PartAnswerEditor({
   id,
   name,
   partDisplay,
+  subjectId,
   stem,
   partText,
   isCs,
@@ -37,9 +40,13 @@ export function PartAnswerEditor({
   minHeight,
   onChange,
 }: PartAnswerEditorProps) {
+  const allowedModes = useMemo(
+    () => getAllowedPartInputModes(subjectId, stem, partText),
+    [subjectId, stem, partText],
+  );
   const defaultMode = useMemo(
-    () => inferDefaultPartInputMode(stem, partText, isCs),
-    [stem, partText, isCs],
+    () => inferDefaultPartInputMode(stem, partText, isCs, subjectId),
+    [stem, partText, isCs, subjectId],
   );
 
   const [mode, setMode] = useState<PartInputMode>(() =>
@@ -163,42 +170,51 @@ export function PartAnswerEditor({
     commitTable({ headers: nextHeaders, rows: nextRows });
   };
 
+  const visibleModes = useMemo(
+    () => MODES.filter((m) => allowedModes.includes(m.value) || m.value === mode),
+    [allowedModes, mode],
+  );
+
   return (
     <div className="stack-sm" style={{ gap: 6 }}>
-      <div className="answer-mode-bar">
-        <div
-          className="answer-mode-pills"
-          role="tablist"
-          aria-label={`Answer mode for ${partDisplay}`}
-        >
-          {MODES.map((m) => (
-            <button
-              key={m.value}
-              type="button"
-              role="tab"
-              aria-selected={mode === m.value}
-              className={`answer-mode-pill ${mode === m.value ? "active" : ""}`}
-              onClick={() => handleModeSwitch(m.value)}
+      {(visibleModes.length > 1 || hasNonTableNotes) && (
+        <div className="answer-mode-bar">
+          {visibleModes.length > 1 && (
+            <div
+              className="answer-mode-pills"
+              role="tablist"
+              aria-label={`Answer mode for ${partDisplay}`}
             >
-              {m.label}
-            </button>
-          ))}
+              {visibleModes.map((m) => (
+                <button
+                  key={m.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={mode === m.value}
+                  className={`answer-mode-pill ${mode === m.value ? "active" : ""}`}
+                  onClick={() => handleModeSwitch(m.value)}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          )}
+          {hasNonTableNotes && (
+            <div className="row" style={{ gap: 6 }}>
+              <span className="muted" style={{ fontSize: "0.75rem" }}>
+                Text notes preserved until table is applied
+              </span>
+              <button
+                type="button"
+                className="btn btn-ghost btn-xs"
+                onClick={() => commitTable(activeTable)}
+              >
+                Replace with table
+              </button>
+            </div>
+          )}
         </div>
-        {hasNonTableNotes && (
-          <div className="row" style={{ gap: 6 }}>
-            <span className="muted" style={{ fontSize: "0.75rem" }}>
-              Text notes preserved until table is applied
-            </span>
-            <button
-              type="button"
-              className="btn btn-ghost btn-xs"
-              onClick={() => commitTable(activeTable)}
-            >
-              Replace with table
-            </button>
-          </div>
-        )}
-      </div>
+      )}
 
       {mode === "table" ? (
         <div className="answer-table-wrap">
