@@ -1,6 +1,5 @@
 import { useMemo } from "react";
 import type {
-  ClarityTrendPoint,
   CsGamePlayRow,
   CsTerminlePuzzle,
   DrillSummaryResponse,
@@ -29,63 +28,6 @@ interface TodayViewProps {
   onOpenTerminle: () => void;
   onOpenTopics: () => void;
   onEditScope: () => void;
-}
-
-const DEFAULT_DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-
-function buildSparklineGeometry(trend: ClarityTrendPoint[], fallbackAvg: number) {
-  const pointsSource =
-    trend.length === 7
-      ? trend
-      : DEFAULT_DAYS.map((label) => ({
-          day: label,
-          label,
-          score: null,
-          attempts: 0,
-        }));
-
-  // Carry forward or interpolate missing days smoothly around user baseline clarity
-  let lastKnown = fallbackAvg;
-  const values = pointsSource.map((pt) => {
-    if (typeof pt.score === "number") {
-      lastKnown = pt.score;
-      return pt.score;
-    }
-    return lastKnown;
-  });
-
-  const width = 280;
-  const height = 74;
-  const padX = 8;
-  const padY = 10;
-  const minVal = Math.max(0, Math.min(...values, 40) - 8);
-  const maxVal = Math.min(100, Math.max(...values, 80) + 8);
-  const span = Math.max(12, maxVal - minVal);
-
-  const coords = values.map((val, idx) => {
-    const x =
-      padX + (idx * (width - padX * 2)) / Math.max(1, values.length - 1);
-    const y =
-      height - padY - ((val - minVal) / span) * (height - padY * 2);
-    return { x: Number(x.toFixed(1)), y: Number(y.toFixed(1)), val };
-  });
-
-  const linePoints = coords.map((c) => `${c.x},${c.y}`).join(" ");
-  const last = coords[coords.length - 1];
-  const first = coords[0];
-  const areaPath = `M ${first.x},${height} L ${coords
-    .map((c) => `${c.x},${c.y}`)
-    .join(" L ")} L ${last.x},${height} Z`;
-
-  return {
-    labels: pointsSource.map((p) => p.label),
-    coords,
-    linePoints,
-    areaPath,
-    startVal: Math.round(values[0]),
-    endVal: Math.round(values[values.length - 1]),
-    hasActivity: pointsSource.some((p) => p.attempts > 0),
-  };
 }
 
 export function TodayView({
@@ -212,18 +154,6 @@ export function TodayView({
 
     return missed;
   }, [summary.topicClarity, dailyQueue.items, clarityMap]);
-
-  const avgClarity = useMemo(() => {
-    const practiced = summary.topicClarity.filter((t) => t.attemptsCount > 0);
-    if (practiced.length === 0) return 0;
-    const sum = practiced.reduce((acc, t) => acc + t.clarityScore, 0);
-    return Math.round(sum / practiced.length);
-  }, [summary.topicClarity]);
-
-  const spark = useMemo(
-    () => buildSparklineGeometry(summary.clarityTrend ?? [], avgClarity),
-    [summary.clarityTrend, avgClarity],
-  );
 
   const hasCs = userSubjects.some((s) => s.subjectId === "cs");
   const utcToday = getUtcDateString();
@@ -381,60 +311,7 @@ export function TodayView({
           )}
         </div>
 
-        <aside className="home-secondary" aria-label="Progress summary">
-          {/* 7-Day Clarity Trend */}
-          <div className="side-card">
-            <div className="clarity-head">
-              <span className="micro-label">7-Day Clarity</span>
-              <span className="clarity-stat">
-                {spark.hasActivity
-                  ? `${spark.startVal}% -> ${spark.endVal}%`
-                  : `${avgClarity}% avg`}
-              </span>
-            </div>
-
-            <svg
-              className="clarity-svg"
-              viewBox="0 0 280 74"
-              width="280"
-              height="74"
-              aria-hidden="true"
-            >
-              <defs>
-                <linearGradient id="clarityGrad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="var(--accent)" stopOpacity="0.22" />
-                  <stop offset="100%" stopColor="var(--accent)" stopOpacity="0" />
-                </linearGradient>
-              </defs>
-              <path d={spark.areaPath} fill="url(#clarityGrad)" />
-              <polyline
-                fill="none"
-                stroke="var(--accent)"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                points={spark.linePoints}
-              />
-              {spark.coords.map((c, idx) => (
-                <circle
-                  key={idx}
-                  cx={c.x}
-                  cy={c.y}
-                  r={idx === spark.coords.length - 1 ? 4 : 2.2}
-                  fill="var(--surface)"
-                  stroke="var(--accent)"
-                  strokeWidth="2"
-                />
-              ))}
-            </svg>
-
-            <div className="clarity-days" aria-hidden="true">
-              {spark.labels.map((lbl, idx) => (
-                <span key={`${lbl}-${idx}`}>{lbl}</span>
-              ))}
-            </div>
-          </div>
-
+        <aside className="home-secondary" aria-label="Syllabus scope summary">
           {/* Segmented Syllabus Scope Bar */}
           <div className="side-card">
             <div className="scope-bar-head">
