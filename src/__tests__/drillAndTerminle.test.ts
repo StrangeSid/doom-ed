@@ -20,6 +20,7 @@ import {
 import {
   buildDefaultAnswerTable,
   buildTableHtml,
+  CLASSIFICATION_META,
   cleanStemWithParts,
   compareTopicCodes,
   compareUnitKeys,
@@ -27,6 +28,7 @@ import {
   formatCsStructuredBlocks,
   formatVraiFauxAnswer,
   getAllowedPartInputModes,
+  getClassificationMeta,
   getCompactTopicLabel,
   getTopicColorTier,
   getTopicStatus,
@@ -1164,5 +1166,37 @@ describe("Quill answer serialization and hydration", () => {
       '<style>.x{color:red}</style><script>bad()</script>' +
       '<p><span title="a > b">&#169; 2026</span> &amp; x &#x2264; 5</p>';
     assert.equal(quillHtmlToStudentAnswer(weirdHtml), "© 2026 & x ≤ 5");
+  });
+});
+
+describe("CLASSIFICATION_META", () => {
+  it("defines clear labels, shortLabels, and descriptions for all 5 classifications", () => {
+    const expectedValues = [
+      "got_it",
+      "careless",
+      "concept_gap",
+      "command_term",
+      "no_clue",
+    ] as const;
+
+    assert.equal(CLASSIFICATION_META.length, expectedValues.length);
+    for (const value of expectedValues) {
+      const meta = getClassificationMeta(value);
+      assert.equal(meta.value, value);
+      assert.ok(meta.label.trim().length > 0, `${value} label missing`);
+      assert.ok(meta.shortLabel.trim().length > 0, `${value} shortLabel missing`);
+      assert.ok(meta.description.trim().length > 0, `${value} description missing`);
+    }
+
+    assert.equal(getClassificationMeta("got_it").label, "Fully understood");
+    assert.equal(getClassificationMeta("got_it").needsReviewPrompt, false);
+    assert.equal(getClassificationMeta("careless").label, "Minor slip");
+    assert.equal(getClassificationMeta("careless").needsReviewPrompt, false);
+    assert.equal(getClassificationMeta("command_term").label, "Missed what was asked");
+    assert.equal(getClassificationMeta("command_term").needsReviewPrompt, true);
+    assert.equal(getClassificationMeta("concept_gap").label, "Concept gap");
+    assert.equal(getClassificationMeta("concept_gap").needsReviewPrompt, true);
+    assert.equal(getClassificationMeta("no_clue").label, "Stuck / Couldn't start");
+    assert.equal(getClassificationMeta("no_clue").needsReviewPrompt, true);
   });
 });

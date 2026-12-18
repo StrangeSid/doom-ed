@@ -6,7 +6,12 @@ import type {
   TopicClarityRow,
 } from "../types.ts";
 import { loadResources } from "../lib/data.ts";
-import { getCompactTopicLabel, getSubjectName, getTopicTitle } from "../lib/format.ts";
+import {
+  getClassificationMeta,
+  getCompactTopicLabel,
+  getSubjectName,
+  getTopicTitle,
+} from "../lib/format.ts";
 
 interface LearnDrawerProps {
   open: boolean;
@@ -161,13 +166,16 @@ export function LearnDrawer({
             </div>
             <div className="row" style={{ gap: 8, marginTop: 4 }}>
               <span className="pill pill-danger">
-                Concept gaps: {clarityRow?.conceptGaps ?? 0}
+                {getClassificationMeta("concept_gap").shortLabel}:{" "}
+                {clarityRow?.conceptGaps ?? 0}
               </span>
               <span className="pill pill-warn">
-                Command terms: {clarityRow?.commandTermMisses ?? 0}
+                {getClassificationMeta("command_term").shortLabel}:{" "}
+                {clarityRow?.commandTermMisses ?? 0}
               </span>
               <span className="pill">
-                Careless: {clarityRow?.carelessCount ?? 0}
+                {getClassificationMeta("careless").shortLabel}:{" "}
+                {clarityRow?.carelessCount ?? 0}
               </span>
             </div>
           </div>

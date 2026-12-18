@@ -14,7 +14,11 @@ import {
   type WeakAreaItem,
   type WeakAreaSort,
 } from "../lib/weakAreas.ts";
-import { getSubjectName, mergeMarkschemeBlocks } from "../lib/format.ts";
+import {
+  getClassificationMeta,
+  getSubjectName,
+  mergeMarkschemeBlocks,
+} from "../lib/format.ts";
 import { MathText } from "./MathText.tsx";
 
 interface WeakAreasViewProps {
@@ -28,16 +32,23 @@ interface WeakAreasViewProps {
   onGoToDrill: () => void;
 }
 
-const CLASSIFICATION_META: Record<
-  Classification,
-  { label: string; pillClass: string }
-> = {
-  no_clue: { label: "No clue", pillClass: "pill pill-danger" },
-  concept_gap: { label: "Concept gap", pillClass: "pill pill-warn" },
-  command_term: { label: "Command term", pillClass: "pill pill-accent" },
-  careless: { label: "Careless", pillClass: "pill weak-pill-careless" },
-  got_it: { label: "Recovered", pillClass: "pill pill-ok" },
+const CLASSIFICATION_BADGE_CLASS: Record<Classification, string> = {
+  no_clue: "pill pill-danger",
+  concept_gap: "pill pill-warn",
+  command_term: "pill pill-accent",
+  careless: "pill weak-pill-careless",
+  got_it: "pill pill-ok",
 };
+
+function getWeakAreaClassificationBadge(cls: Classification): {
+  label: string;
+  pillClass: string;
+} {
+  return {
+    label: cls === "got_it" ? "Recovered" : getClassificationMeta(cls).shortLabel,
+    pillClass: CLASSIFICATION_BADGE_CLASS[cls],
+  };
+}
 
 const SORT_OPTIONS: Array<{ value: WeakAreaSort; label: string }> = [
   { value: "priority", label: "Priority" },
@@ -131,16 +142,22 @@ export function WeakAreasView({
 
   const filterPills: Array<{ id: WeakAreaFilter; label: string }> = [
     { id: "active", label: `Active (${summary.activeTotal})` },
-    { id: "no_clue", label: `No clue (${summary.byClassification.no_clue})` },
+    {
+      id: "no_clue",
+      label: `${getClassificationMeta("no_clue").shortLabel} (${summary.byClassification.no_clue})`,
+    },
     {
       id: "concept_gap",
-      label: `Concept gap (${summary.byClassification.concept_gap})`,
+      label: `${getClassificationMeta("concept_gap").shortLabel} (${summary.byClassification.concept_gap})`,
     },
     {
       id: "command_term",
-      label: `Command term (${summary.byClassification.command_term})`,
+      label: `${getClassificationMeta("command_term").shortLabel} (${summary.byClassification.command_term})`,
     },
-    { id: "careless", label: `Careless (${summary.byClassification.careless})` },
+    {
+      id: "careless",
+      label: `${getClassificationMeta("careless").shortLabel} (${summary.byClassification.careless})`,
+    },
     { id: "recovered", label: `Recovered (${summary.recoveredTotal})` },
   ];
 
@@ -163,8 +180,11 @@ export function WeakAreasView({
         <div>
           <h1 className="home-title">Weak Areas</h1>
           <p className="home-sub">
-            Specific prompts and skills from questions you tagged as No clue,
-            Concept gap, Command term, or Careless.
+            Specific prompts and skills from questions you tagged as{" "}
+            {getClassificationMeta("no_clue").label},{" "}
+            {getClassificationMeta("concept_gap").label},{" "}
+            {getClassificationMeta("command_term").label}, or{" "}
+            {getClassificationMeta("careless").label}.
           </p>
         </div>
 
@@ -268,9 +288,12 @@ export function WeakAreasView({
         <div className="card weak-empty-card stack-sm">
           <h2 className="section-title">No weak areas logged yet</h2>
           <p className="muted" style={{ margin: 0 }}>
-            When you check an answer in Drill and tag it as No clue, Concept
-            gap, Command term, or Careless, the exact question prompt and skills
-            will appear here for targeted practice.
+            When you check an answer in Drill and tag it as{" "}
+            {getClassificationMeta("no_clue").label},{" "}
+            {getClassificationMeta("concept_gap").label},{" "}
+            {getClassificationMeta("command_term").label}, or{" "}
+            {getClassificationMeta("careless").label}, the exact question prompt
+            and skills will appear here for targeted practice.
           </p>
           <div style={{ marginTop: 4 }}>
             <button
@@ -321,7 +344,9 @@ export function WeakAreasView({
       ) : (
         <div className="weak-area-list">
           {filteredItems.map((item) => {
-            const clsMeta = CLASSIFICATION_META[item.state.lastClassification];
+            const clsMeta = getWeakAreaClassificationBadge(
+              item.state.lastClassification,
+            );
             const hasAssets = Boolean(item.question?.assets?.length);
             const showTopicTitle =
               item.topicTitle &&

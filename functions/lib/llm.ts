@@ -201,7 +201,32 @@ function normalizeParts(
 
 function toStringArray(value: unknown): string[] {
   if (!Array.isArray(value)) return [];
-  return value.map((item) => String(item).trim()).filter(Boolean);
+  return value
+    .filter(
+      (item): item is string | number =>
+        typeof item === "string" || typeof item === "number"
+    )
+    .map((item) => String(item).trim())
+    .filter(Boolean);
+}
+
+function dedupeGuidancePointers(
+  candidates: string[],
+  missedPoints: string[],
+  limit: number
+): string[] {
+  const seen = new Set(missedPoints.map((pt) => pt.trim().toLowerCase()));
+  const result: string[] = [];
+  for (const raw of candidates) {
+    const trimmed = raw.trim();
+    if (!trimmed) continue;
+    const key = trimmed.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(trimmed);
+    if (result.length >= limit) break;
+  }
+  return result;
 }
 
 /** Validate that a question has an id, subject, and either a non-empty stem or non-empty part prompts. */
@@ -367,48 +392,16 @@ const VALID_CLASSIFICATIONS = new Set<Classification>([
   "no_clue",
 ]);
 
-/** Generate a short IB examiner AI review of a student's answer against the markscheme. */
-export async function reviewStudentAnswer(
-  env: Env,
+/** Parse raw LLM JSON output into a normalized AnswerReviewResponse with guidance pointer fallbacks. */
+export function parseAnswerReviewResponse(
+  raw: string,
   input: {
     question: QuestionRecord;
     studentAnswer: string;
+    maxMarks: number;
   }
-): Promise<AnswerReviewResponse> {
-  const { question, studentAnswer } = input;
-  const maxMarks = Math.max(
-    1,
-    question.total || question.parts.reduce((acc, p) => acc + (p[2] || 0), 0) || 1
-  );
-
-  const systemPrompt = [
-    "You are an expert IB Diploma examiner reviewing a student's written answer against the official markscheme.",
-    "Give a concise, honest, 2-3 sentence review noting what earns marks and what key points/command terms are missing.",
-    "Return strictly valid JSON with keys:",
-    "summary (string, concise 2-3 sentences),",
-    "estimatedMarks (integer between 0 and maxMarks),",
-    "verdict ('strong' | 'partial' | 'needs_work'),",
-    "missedPoints (array of 0-3 short strings naming missed markscheme points),",
-    "suggestedClassification ('got_it' | 'careless' | 'command_term' | 'concept_gap' | 'no_clue').",
-  ].join(" ");
-
-  const userPrompt = JSON.stringify({
-    maxMarks,
-    studentAnswer: studentAnswer.trim() || "(Student left answer blank)",
-    question: {
-      subject: question.subject,
-      level: question.level,
-      topic: question.topic,
-      stem: question.stem,
-      parts: question.parts,
-    },
-  });
-
-  const raw = await callChatCompletion(env, [
-    { role: "system", content: systemPrompt },
-    { role: "user", content: userPrompt },
-  ]);
-
+): AnswerReviewResponse {
+  const { question, studentAnswer, maxMarks } = input;
   const parsed = extractJsonObject(raw);
   const summary =
     typeof parsed.summary === "string" && parsed.summary.trim()
@@ -431,6 +424,21 @@ export async function reviewStudentAnswer(
         : "needs_work";
 
   const missedPoints = toStringArray(parsed.missedPoints).slice(0, 3);
+  const parsedPointers = dedupeGuidancePointers(
+    toStringArray(parsed.guidancePointers),
+    missedPoints,
+    4
+  );
+  const fallbackPointers =
+    verdict !== "strong"
+      ? dedupeGuidancePointers(
+          question.parts.flatMap(([, , , lines]) => toStringArray(lines)),
+          missedPoints,
+          3
+        )
+      : [];
+  const guidancePointers =
+    parsedPointers.length > 0 ? parsedPointers : fallbackPointers;
   const suggestedRaw = String(parsed.suggestedClassification ?? "");
   const suggestedClassification = VALID_CLASSIFICATIONS.has(
     suggestedRaw as Classification
@@ -444,6 +452,57 @@ export async function reviewStudentAnswer(
     maxMarks,
     verdict,
     missedPoints,
+    guidancePointers,
     suggestedClassification,
   };
+}
+
+/** Generate a short IB examiner AI review of a student's answer against the markscheme. */
+export async function reviewStudentAnswer(
+  env: Env,
+  input: {
+    question: QuestionRecord;
+    studentAnswer: string;
+  }
+): Promise<AnswerReviewResponse> {
+  const { question, studentAnswer } = input;
+  const maxMarks = Math.max(
+    1,
+    question.total || question.parts.reduce((acc, p) => acc + (p[2] || 0), 0) || 1
+  );
+
+  const systemPrompt = [
+    "You are an expert IB Diploma examiner reviewing a student's written answer against the official markscheme.",
+    "Give a concise, honest, 2-3 sentence review noting what earns marks and what key points/command terms are missing, plus concrete, correct pointers the student should include in their response.",
+    "Return strictly valid JSON with keys:",
+    "summary (string, concise 2-3 sentences),",
+    "estimatedMarks (integer between 0 and maxMarks),",
+    "verdict ('strong' | 'partial' | 'needs_work'),",
+    "missedPoints (array of 0-3 short strings naming missed markscheme points),",
+    "guidancePointers (array of 2-4 concise, actionable bullet pointers telling the student what specific concepts, definitions, formulas, calculations, or command-term framing to include in their response to earn full marks),",
+    "suggestedClassification ('got_it' | 'careless' | 'command_term' | 'concept_gap' | 'no_clue').",
+  ].join(" ");
+
+  const userPrompt = JSON.stringify({
+    maxMarks,
+    studentAnswer: studentAnswer.trim() || "(Student left answer blank)",
+    question: {
+      subject: question.subject,
+      level: question.level,
+      topic: question.topic,
+      stem: question.stem,
+      parts: question.parts,
+    },
+  });
+
+  const raw = await callChatCompletion(env, [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: userPrompt },
+  ]);
+
+  return parseAnswerReviewResponse(raw, {
+    question,
+    studentAnswer,
+    maxMarks,
+  });
 }

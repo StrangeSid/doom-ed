@@ -13,6 +13,7 @@ export interface ClassificationMeta {
   value: Classification;
   label: string;
   shortLabel: string;
+  description: string;
   pillClass: string;
   needsReviewPrompt: boolean;
 }
@@ -20,15 +21,17 @@ export interface ClassificationMeta {
 export const CLASSIFICATION_META: ClassificationMeta[] = [
   {
     value: "got_it",
-    label: "Got it",
-    shortLabel: "Got it",
+    label: "Fully understood",
+    shortLabel: "Understood",
+    description: "Correct & confident. Revisit in 3+ days.",
     pillClass: "pill-ok",
     needsReviewPrompt: false,
   },
   {
     value: "careless",
-    label: "Careless",
-    shortLabel: "Careless",
+    label: "Minor slip",
+    shortLabel: "Minor slip",
+    description: "Knew the concept, small slip or arithmetic error. Retry in ~1.5 days.",
     pillClass: "pill-warn",
     needsReviewPrompt: false,
   },
@@ -36,20 +39,23 @@ export const CLASSIFICATION_META: ClassificationMeta[] = [
     value: "concept_gap",
     label: "Concept gap",
     shortLabel: "Concept gap",
+    description: "Need to review the core idea or formula. Retry in 1 day & track in Weak Areas.",
     pillClass: "pill-danger",
     needsReviewPrompt: true,
   },
   {
     value: "command_term",
-    label: "Command term",
-    shortLabel: "Command term",
+    label: "Missed what was asked",
+    shortLabel: "Question demand",
+    description: "Content OK, but missed command term or markscheme structure. Retry in 2 days.",
     pillClass: "pill-warn",
     needsReviewPrompt: true,
   },
   {
     value: "no_clue",
-    label: "No clue",
-    shortLabel: "No clue",
+    label: "Stuck / Couldn't start",
+    shortLabel: "Stuck",
+    description: "Blank or unsure how to begin. Retry in 12 hours & prioritize in Weak Areas.",
     pillClass: "pill-danger",
     needsReviewPrompt: true,
   },

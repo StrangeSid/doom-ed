@@ -21,6 +21,7 @@ import {
   formatCaseStudyBlocks,
   formatCsStructuredBlocks,
   formatVraiFauxAnswer,
+  getClassificationMeta,
   getCompactTopicLabel,
   getSubjectName,
   getTopicTitle,
@@ -391,8 +392,8 @@ export function DrillView({
       setCompletedCount((c) => Math.max(c, index + 1));
       setRecordedChoice(classification);
 
-      const meta = CLASSIFICATION_META.find((m) => m.value === classification);
-      if (meta?.needsReviewPrompt) {
+      const meta = getClassificationMeta(classification);
+      if (meta.needsReviewPrompt) {
         setNeedsLearnPrompt(true);
       } else {
         advanceNext();
@@ -1118,20 +1119,36 @@ export function DrillView({
                   </div>
 
                   {aiReview.missedPoints.length > 0 && (
-                    <ul
-                      style={{
-                        margin: 0,
-                        paddingLeft: 18,
-                        fontSize: "0.86rem",
-                        color: "var(--ink-2)",
-                      }}
-                    >
-                      {aiReview.missedPoints.map((pt, idx) => (
-                        <li key={idx}>
-                          <MathText text={pt} />
-                        </li>
-                      ))}
-                    </ul>
+                    <div className="stack-sm" style={{ gap: 4 }}>
+                      <span className="micro-label">Missed markscheme points</span>
+                      <ul
+                        style={{
+                          margin: 0,
+                          paddingLeft: 18,
+                          fontSize: "0.86rem",
+                          color: "var(--ink-2)",
+                        }}
+                      >
+                        {aiReview.missedPoints.map((pt, idx) => (
+                          <li key={idx}>
+                            <MathText text={pt} />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {(aiReview.guidancePointers?.length ?? 0) > 0 && (
+                    <div className="ai-pointers-box">
+                      <span className="micro-label">Pointers to include in your response</span>
+                      <ul className="ai-pointers-list">
+                        {aiReview.guidancePointers.map((pt, idx) => (
+                          <li key={idx}>
+                            <MathText text={pt} />
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
 
                   {reportOpen && (
@@ -1263,30 +1280,40 @@ export function DrillView({
 
               {/* 1-5 Self Classification */}
               <div className="stack-sm">
-                <span className="micro-label">Classify understanding &amp; next</span>
-                <div className="classify-grid">
-                  {CLASSIFICATION_META.map((item) => (
-                    <button
-                      key={item.value}
-                      type="button"
-                      className={`classify-btn ${
-                        aiReview?.suggestedClassification === item.value
-                          ? "suggested"
-                          : ""
-                      }`}
-                      disabled={recording}
-                      onClick={() => handleClassify(item.value)}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
+                <div className="stack-sm" style={{ gap: 2 }}>
+                  <span id="classify-heading" className="micro-label">How did this go?</span>
+                  <span className="muted" style={{ fontSize: "0.78rem" }}>
+                    Pick what fits best &mdash; sets when this returns and tracks Weak Areas.
+                  </span>
+                </div>
+                <div className="classify-grid" role="group" aria-labelledby="classify-heading">
+                  {CLASSIFICATION_META.map((item) => {
+                    const isSuggested = aiReview?.suggestedClassification === item.value;
+                    return (
+                      <button
+                        key={item.value}
+                        type="button"
+                        className={`classify-btn ${isSuggested ? "suggested" : ""}`}
+                        disabled={recording}
+                        onClick={() => handleClassify(item.value)}
+                      >
+                        <span className="classify-btn-head">
+                          <span className="classify-title">{item.label}</span>
+                          {isSuggested && (
+                            <span className="classify-suggested-tag">AI pick</span>
+                          )}
+                        </span>
+                        <span className="classify-desc">{item.description}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               {needsLearnPrompt && recordedChoice && (
                 <div className="banner banner-warn row-between">
                   <span>
-                    Saved as <strong>{recordedChoice.replace("_", " ")}</strong> &mdash; topic
+                    Saved as <strong>{getClassificationMeta(recordedChoice).label}</strong> &mdash; topic
                     flagged for focused review.
                   </span>
                   <div className="row" style={{ gap: 8 }}>

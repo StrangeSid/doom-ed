@@ -180,6 +180,7 @@ export interface AnswerReviewResponse {
   maxMarks: number;
   verdict: "strong" | "partial" | "needs_work";
   missedPoints: string[];
+  guidancePointers: string[];
   suggestedClassification?: Classification;
 }
 

@@ -7,8 +7,8 @@ import {
   DAY_MS,
   HOUR_MS,
 } from "../lib/scheduler.ts";
-import { hasValidQuestionContent } from "../lib/llm.ts";
-import type { Classification } from "../../src/types.ts";
+import { hasValidQuestionContent, parseAnswerReviewResponse } from "../lib/llm.ts";
+import type { Classification, QuestionRecord } from "../../src/types.ts";
 
 const NOW = 1_750_000_000_000;
 
@@ -300,5 +300,250 @@ describe("hasValidQuestionContent", () => {
       }),
       false
     );
+  });
+});
+
+describe("parseAnswerReviewResponse", () => {
+  const sampleQuestion: QuestionRecord = {
+    id: "PHY-HL-2024-05-TZ1-P2-Q01",
+    subject: "physics",
+    topic: "A.2",
+    topicCodes: ["A.2"],
+    level: "HL",
+    era: "2024",
+    prov: "May 2024 · TZ1 · Paper 2 · Q1",
+    session: "May",
+    tz: "TZ1",
+    paper: "2",
+    paperLabel: "Paper 2",
+    qNo: "1",
+    type: "structured",
+    typeLabel: "Structured",
+    ao: ["AO2"],
+    difficulty: "core",
+    total: 4,
+    stem: "A block slides down a rough incline.",
+    parts: [
+      [
+        "(a)",
+        "Calculate the net acceleration of the block.",
+        4,
+        [
+          "  Resolve weight along slope: mg sin(theta)  ",
+          "Subtract friction force f = mu N",
+          "Apply F_net = ma to find acceleration",
+          "Extra fourth markscheme note",
+        ],
+      ],
+    ],
+  };
+
+  it("parses guidancePointers from LLM JSON and caps them at 4 items", () => {
+    const res = parseAnswerReviewResponse(
+      JSON.stringify({
+        summary: "Good start, but missing friction.",
+        estimatedMarks: 2,
+        verdict: "partial",
+        missedPoints: ["Did not subtract friction"],
+        guidancePointers: [
+          "State F_net = mg sin(theta) - mu mg cos(theta)",
+          "Show substitution of g = 9.81 m s^-2",
+          "Include units m s^-2 in final answer",
+          "Round final answer to 2 sig figs",
+          "Fifth pointer should be trimmed",
+        ],
+        suggestedClassification: "careless",
+      }),
+      {
+        question: sampleQuestion,
+        studentAnswer: "a = g sin(theta)",
+        maxMarks: 4,
+      }
+    );
+
+    assert.equal(res.verdict, "partial");
+    assert.equal(res.estimatedMarks, 2);
+    assert.deepEqual(res.guidancePointers, [
+      "State F_net = mg sin(theta) - mu mg cos(theta)",
+      "Show substitution of g = 9.81 m s^-2",
+      "Include units m s^-2 in final answer",
+      "Round final answer to 2 sig figs",
+    ]);
+    assert.equal(res.suggestedClassification, "careless");
+  });
+
+  it("falls back to up to 3 markscheme lines when guidancePointers missing and verdict is not strong", () => {
+    const res = parseAnswerReviewResponse(
+      JSON.stringify({
+        summary: "Incomplete derivation.",
+        estimatedMarks: 1,
+        verdict: "needs_work",
+        missedPoints: ["Missing force balance"],
+      }),
+      {
+        question: sampleQuestion,
+        studentAnswer: "F = ma",
+        maxMarks: 4,
+      }
+    );
+
+    assert.deepEqual(res.guidancePointers, [
+      "Resolve weight along slope: mg sin(theta)",
+      "Subtract friction force f = mu N",
+      "Apply F_net = ma to find acceleration",
+    ]);
+  });
+
+  it("returns empty guidancePointers when verdict is strong and none are provided", () => {
+    const res = parseAnswerReviewResponse(
+      JSON.stringify({
+        summary: "Complete and clear working.",
+        estimatedMarks: 4,
+        verdict: "strong",
+        missedPoints: [],
+        guidancePointers: [],
+        suggestedClassification: "got_it",
+      }),
+      {
+        question: sampleQuestion,
+        studentAnswer: "Full working...",
+        maxMarks: 4,
+      }
+    );
+
+    assert.deepEqual(res.guidancePointers, []);
+    assert.equal(res.suggestedClassification, "got_it");
+  });
+
+  it("falls back to markscheme lines when verdict is partial or whitespace-only guidancePointers are returned", () => {
+    const partialRes = parseAnswerReviewResponse(
+      JSON.stringify({
+        summary: "Partially correct.",
+        estimatedMarks: 2,
+        verdict: "partial",
+        missedPoints: [],
+        guidancePointers: ["   ", "\t\n"],
+      }),
+      {
+        question: sampleQuestion,
+        studentAnswer: "mg sin(theta)",
+        maxMarks: 4,
+      }
+    );
+
+    assert.equal(partialRes.verdict, "partial");
+    assert.deepEqual(partialRes.guidancePointers, [
+      "Resolve weight along slope: mg sin(theta)",
+      "Subtract friction force f = mu N",
+      "Apply F_net = ma to find acceleration",
+    ]);
+  });
+
+  it("infers verdict when missing/invalid and returns empty fallback when question.parts is empty", () => {
+    const noPartsQuestion: QuestionRecord = {
+      ...sampleQuestion,
+      parts: [],
+    };
+
+    const inferredPartial = parseAnswerReviewResponse(
+      JSON.stringify({
+        summary: "Partial working.",
+        estimatedMarks: 2,
+        verdict: "bogus_verdict",
+      }),
+      {
+        question: noPartsQuestion,
+        studentAnswer: "Some attempt",
+        maxMarks: 4,
+      }
+    );
+    assert.equal(inferredPartial.verdict, "partial");
+    assert.deepEqual(inferredPartial.guidancePointers, []);
+
+    const inferredStrong = parseAnswerReviewResponse(
+      JSON.stringify({
+        summary: "Strong answer.",
+        estimatedMarks: 3,
+      }),
+      {
+        question: sampleQuestion,
+        studentAnswer: "Good attempt",
+        maxMarks: 4,
+      }
+    );
+    assert.equal(inferredStrong.verdict, "strong");
+    assert.deepEqual(inferredStrong.guidancePointers, []);
+  });
+
+  it("filters non-string/number array items and deduplicates guidancePointers internally and against missedPoints", () => {
+    const res = parseAnswerReviewResponse(
+      JSON.stringify({
+        summary: "Needs clearer steps.",
+        estimatedMarks: 1,
+        verdict: "needs_work",
+        missedPoints: [
+          null,
+          { bad: true },
+          "  Subtract friction force f = mu N  ",
+          false,
+        ],
+        guidancePointers: [
+          null,
+          undefined,
+          { nested: "object" },
+          "subtract friction force f = mu n",
+          "  State F_net = ma clearly  ",
+          "state f_net = ma clearly",
+          42,
+        ],
+      }),
+      {
+        question: sampleQuestion,
+        studentAnswer: "F = ma",
+        maxMarks: 4,
+      }
+    );
+
+    assert.deepEqual(res.missedPoints, ["Subtract friction force f = mu N"]);
+    assert.deepEqual(res.guidancePointers, ["State F_net = ma clearly", "42"]);
+
+    // Also verifies markscheme fallback filtering + dedupe against missedPoints
+    const noisyQuestion: QuestionRecord = {
+      ...sampleQuestion,
+      parts: [
+        [
+          "(a)",
+          "Calculate acceleration.",
+          4,
+          [
+            null as unknown as string,
+            { obj: 1 } as unknown as string,
+            "  subtract friction force f = mu n ",
+            "Resolve weight along slope: mg sin(theta)",
+            "resolve weight along slope: mg sin(theta)",
+            "Apply F_net = ma",
+          ],
+        ],
+      ],
+    };
+    const fallbackRes = parseAnswerReviewResponse(
+      JSON.stringify({
+        summary: "Missing friction.",
+        estimatedMarks: 1,
+        verdict: "needs_work",
+        missedPoints: ["Subtract friction force f = mu N"],
+        guidancePointers: ["  "],
+      }),
+      {
+        question: noisyQuestion,
+        studentAnswer: "mg sin(theta)",
+        maxMarks: 4,
+      }
+    );
+
+    assert.deepEqual(fallbackRes.guidancePointers, [
+      "Resolve weight along slope: mg sin(theta)",
+      "Apply F_net = ma",
+    ]);
   });
 });

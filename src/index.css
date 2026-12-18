@@ -1567,6 +1567,31 @@ html.dark .brand-ghost-lens {
   gap: 10px;
 }
 
+.ai-pointers-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  background: var(--surface-subtle);
+}
+
+.ai-pointers-box .micro-label {
+  color: var(--ink-2);
+}
+
+.ai-pointers-list {
+  margin: 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+  color: var(--ink);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .markscheme-box {
   border-left: 2px solid var(--good);
   background: var(--surface-subtle);
@@ -1577,19 +1602,21 @@ html.dark .brand-ghost-lens {
 
 .classify-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
   gap: 8px;
 }
 
 .classify-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   min-height: 44px;
   border: 1px solid var(--border-strong);
   background: var(--surface);
   border-radius: var(--radius);
-  padding: 8px 6px;
-  text-align: center;
-  font-size: 0.78rem;
-  font-weight: 600;
+  padding: 10px 12px;
+  text-align: left;
   cursor: pointer;
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
@@ -1599,10 +1626,54 @@ html.dark .brand-ghost-lens {
   background: var(--accent-soft);
 }
 
+.classify-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .classify-btn.suggested {
   border-color: var(--accent);
   background: var(--accent-soft);
+}
+
+.classify-btn-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+
+.classify-title {
+  font-weight: 650;
+  font-size: 0.84rem;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.classify-btn.suggested .classify-title {
   color: var(--accent);
+}
+
+.classify-desc {
+  font-size: 0.74rem;
+  font-weight: 400;
+  line-height: 1.38;
+  color: var(--ink-2);
+}
+
+.classify-suggested-tag {
+  flex-shrink: 0;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--surface);
+  border: 1px solid var(--accent);
+  border-radius: 999px;
+  padding: 1px 6px;
+  line-height: 1.35;
 }
 
 /* Meter */
@@ -2592,9 +2663,6 @@ html.dark .brand-ghost-lens {
 }
 
 @media (max-width: 600px) {
-  .classify-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .spotlight-card,
   .topic-row,
   .fr-item {
@@ -2614,6 +2682,12 @@ html.dark .brand-ghost-lens {
   }
   .weak-part-marks {
     grid-column: 2;
+  }
+}
+
+@media (max-width: 520px) {
+  .classify-grid {
+    grid-template-columns: 1fr;
   }
 }
 

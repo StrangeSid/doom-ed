@@ -9,6 +9,7 @@ import type {
 } from "../types.ts";
 import type { DailyQueueResult } from "../lib/drillPlanner.ts";
 import {
+  getClassificationMeta,
   getCompactTopicLabel,
   getSubjectName,
   getTopicColorTier,
@@ -139,10 +140,10 @@ export function TodayView({
       const cmdCount = row.commandTermMisses;
       const tagText =
         gapCount > 0
-          ? `${gapCount} concept ${gapCount === 1 ? "gap" : "gaps"}`
+          ? `${gapCount} ${getClassificationMeta("concept_gap").shortLabel.toLowerCase()}`
           : cmdCount > 0
-            ? `${cmdCount} command ${cmdCount === 1 ? "miss" : "misses"}`
-            : `${row.carelessCount} careless`;
+            ? `${cmdCount} ${getClassificationMeta("command_term").shortLabel.toLowerCase()}`
+            : `${row.carelessCount} ${getClassificationMeta("careless").shortLabel.toLowerCase()}`;
       missed.push({
         subjectId: row.subjectId,
         topicCode: row.topicCode,
