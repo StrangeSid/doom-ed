@@ -83,8 +83,19 @@ function getInitialTheme(): Theme {
   return "light";
 }
 
+function getInitialSidebarCollapsed(): boolean {
+  try {
+    return localStorage.getItem("doom-ed-sidebar-collapsed") === "true";
+  } catch {
+    return false;
+  }
+}
+
 export function App() {
   const [theme, setTheme] = useState<Theme>(getInitialTheme);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(
+    getInitialSidebarCollapsed,
+  );
   const [tab, setTab] = useState<NavTab>(parseHashTab);
   const [authChecked, setAuthChecked] = useState(false);
   const [user, setUser] = useState<User | null>(null);
@@ -129,9 +140,24 @@ export function App() {
     });
   }, []);
 
+  const toggleSidebar = useCallback(() => {
+    setSidebarCollapsed((prev) => !prev);
+  }, []);
+
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
   }, [theme]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        "doom-ed-sidebar-collapsed",
+        sidebarCollapsed ? "true" : "false",
+      );
+    } catch {
+      // Ignore storage errors
+    }
+  }, [sidebarCollapsed]);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -384,7 +410,7 @@ export function App() {
   const activeDrillTitle = customDrill?.title ?? "Today's Drill";
 
   return (
-    <div className="app-shell">
+    <div className={sidebarCollapsed ? "app-shell sidebar-collapsed" : "app-shell"}>
       <a className="skip-link" href="#mainContent">
         Skip to content
       </a>
@@ -396,9 +422,38 @@ export function App() {
             <button
               type="button"
               className="brand"
+              title="doom-ed — Today"
+              aria-label="doom-ed home"
               onClick={() => navigate("today")}
             >
               <BrandLogo size="sm" />
+            </button>
+            <button
+              type="button"
+              className="sidebar-toggle"
+              aria-label={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              aria-expanded={!sidebarCollapsed}
+              title={sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+              onClick={toggleSidebar}
+            >
+              <svg
+                className="ico"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <rect width="18" height="18" x="3" y="3" rx="2" />
+                <path d="M9 3v18" />
+                {sidebarCollapsed ? (
+                  <path d="m14 9 3 3-3 3" />
+                ) : (
+                  <path d="m16 15-3-3 3-3" />
+                )}
+              </svg>
             </button>
           </div>
         </div>
@@ -408,6 +463,8 @@ export function App() {
             type="button"
             className="nav-tab"
             aria-selected={tab === "today"}
+            aria-label="Today"
+            title="Today"
             onClick={() => navigate("today")}
           >
             <svg
@@ -430,6 +487,8 @@ export function App() {
             type="button"
             className="nav-tab"
             aria-selected={tab === "drill"}
+            aria-label="Drill"
+            title="Drill"
             onClick={() => {
               setCustomDrill(null);
               navigate("drill");
@@ -455,6 +514,8 @@ export function App() {
             type="button"
             className="nav-tab"
             aria-selected={tab === "topics"}
+            aria-label="Topics"
+            title="Topics"
             onClick={() => navigate("topics")}
           >
             <svg
@@ -478,6 +539,8 @@ export function App() {
               type="button"
               className="nav-tab"
               aria-selected={tab === "terminle"}
+              aria-label="Terminle"
+              title="Terminle"
               onClick={() => navigate("terminle")}
             >
               <svg
@@ -501,6 +564,8 @@ export function App() {
             type="button"
             className="nav-tab"
             aria-selected={tab === "requests"}
+            aria-label="Feature Requests"
+            title="Feature Requests"
             onClick={() => navigate("requests")}
           >
             <svg
@@ -522,6 +587,8 @@ export function App() {
             type="button"
             className="nav-tab"
             aria-selected={subjectsModalOpen}
+            aria-label="Subjects"
+            title="Subjects"
             onClick={() => setSubjectsModalStep("subjects")}
           >
             <svg
@@ -553,6 +620,7 @@ export function App() {
               type="button"
               className="theme-btn"
               title="Toggle theme (shortcut: d)"
+              aria-label="Dark theme"
               aria-pressed={theme === "dark"}
               onClick={toggleTheme}
             >
@@ -591,9 +659,24 @@ export function App() {
               className="theme-btn"
               style={{ flex: "0 0 auto" }}
               onClick={handleSignOut}
+              aria-label="Sign out"
               title="Sign out"
             >
-              Out
+              <svg
+                className="ico"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+                <polyline points="16 17 21 12 16 7" />
+                <line x1="21" y1="12" x2="9" y2="12" />
+              </svg>
+              <span>Out</span>
             </button>
           </div>
         </div>

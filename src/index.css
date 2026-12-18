@@ -155,6 +155,7 @@ button, input, textarea, select {
   display: grid;
   grid-template-columns: 216px minmax(0, 1fr);
   min-height: 100dvh;
+  transition: grid-template-columns 0.16s ease;
 }
 
 .sidebar {
@@ -181,7 +182,29 @@ button, input, textarea, select {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 4px 10px 8px;
+}
+
+.sidebar-toggle {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: color 0.14s ease, background-color 0.14s ease;
+}
+
+.sidebar-toggle:hover {
+  color: var(--ink);
+  background: var(--surface-hover);
 }
 
 .brand {
@@ -194,6 +217,7 @@ button, input, textarea, select {
   color: var(--ink);
   background: transparent;
   border: 0;
+  border-radius: 6px;
   padding: 2px 0;
   cursor: pointer;
 }
@@ -348,6 +372,62 @@ html.dark .brand-ghost-lens {
 .theme-btn:hover {
   color: var(--ink);
   background: var(--surface-hover);
+}
+
+@media (min-width: 861px) {
+  .sidebar {
+    overflow-x: hidden;
+  }
+  .app-shell.sidebar-collapsed {
+    grid-template-columns: 64px minmax(0, 1fr);
+  }
+  .app-shell.sidebar-collapsed .brand-row {
+    flex-direction: column;
+    justify-content: center;
+    padding: 4px 0 8px;
+  }
+  .app-shell.sidebar-collapsed .brand {
+    width: 100%;
+    min-height: 40px;
+    justify-content: center;
+  }
+  .app-shell.sidebar-collapsed .brand-lockup {
+    gap: 0;
+  }
+  .app-shell.sidebar-collapsed .brand-wordmark {
+    display: none;
+  }
+  .app-shell.sidebar-collapsed .sidebar-toggle {
+    width: 100%;
+    min-height: 40px;
+  }
+  .app-shell.sidebar-collapsed .nav-tab {
+    justify-content: center;
+    padding: 0;
+    gap: 0;
+  }
+  .app-shell.sidebar-collapsed .nav-tab span {
+    display: none;
+  }
+  .app-shell.sidebar-collapsed .sidebar-streak,
+  .app-shell.sidebar-collapsed .sidebar-user {
+    display: none;
+  }
+  .app-shell.sidebar-collapsed .sidebar-foot-actions {
+    flex-direction: column;
+    align-items: center;
+  }
+  .app-shell.sidebar-collapsed .theme-btn {
+    flex: 0 0 auto;
+    width: 100%;
+    min-width: 0;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+  }
+  .app-shell.sidebar-collapsed .theme-btn span {
+    display: none;
+  }
 }
 
 /* Main Workspace Pane */
@@ -2211,6 +2291,9 @@ html.dark .answer-mode-pill.active {
   }
   .brand-row {
     padding: 0;
+  }
+  .sidebar-toggle {
+    display: none;
   }
   .sidebar-foot {
     margin-top: 0;
