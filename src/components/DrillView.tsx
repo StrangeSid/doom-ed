@@ -21,12 +21,12 @@ import {
   formatCaseStudyBlocks,
   formatCsStructuredBlocks,
   getCompactTopicLabel,
-  getDifficultyPillClass,
   getSubjectName,
   getTopicTitle,
   isCsCodeLine,
   normalizePartLabelDisplay,
   organizePartsForDisplay,
+  parseMcqPart,
 } from "../lib/format.ts";
 import { tokenizePythonLine } from "../lib/terminle.ts";
 import { MathText } from "./MathText.tsx";
@@ -199,6 +199,17 @@ export function DrillView({
   } | null>(null);
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [completedCount, setCompletedCount] = useState(0);
+  const [scratchpadOpen, setScratchpadOpen] = useState(false);
+  const [lightboxAsset, setLightboxAsset] = useState<{ src: string; alt: string } | null>(null);
+
+  useEffect(() => {
+    if (!lightboxAsset) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxAsset(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [lightboxAsset]);
 
   const shuffledCacheRef = useRef<Map<string, QuestionRecord>>(new Map());
 
@@ -271,6 +282,8 @@ export function DrillView({
     setAnswers({});
     setWorking("");
     setRevealed(false);
+    setScratchpadOpen(false);
+    setLightboxAsset(null);
     setHiddenImages({});
     setStartedAt(Date.now());
     setRecordedChoice(null);
@@ -487,31 +500,70 @@ export function DrillView({
 
   return (
     <div className="drill-wrap">
-      {/* Draft 3/4 Drill Toolbar */}
+      {/* Compact Single-Row Drill Toolbar */}
       <div className="drill-toolbar">
-        <div className="seg-row" role="tablist" aria-label="Queued drill items">
-          {queue.map((item, i) => (
-            <button
-              key={item.question.id}
-              type="button"
-              role="tab"
-              aria-selected={i === index}
-              className="seg-btn mono"
-              onClick={() => selectIndex(i)}
-              title={getTopicTitle(manifest, item.question.subject, item.question.topic)}
-            >
-              {getCompactTopicLabel(manifest, item.question.subject, item.question.topic)}
-            </button>
-          ))}
+        <div className="drill-stepper">
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={index === 0}
+            onClick={() => selectIndex(index - 1)}
+            aria-label="Previous question"
+          >
+            &larr;
+          </button>
+          <span className="mono muted" style={{ fontSize: "0.82rem", padding: "0 4px" }}>
+            {index + 1} / {queue.length}
+          </span>
+          <button
+            type="button"
+            className="btn btn-ghost btn-sm"
+            disabled={index + 1 >= queue.length}
+            onClick={() => selectIndex(index + 1)}
+            aria-label="Next question"
+          >
+            &rarr;
+          </button>
+          {queue.length > 1 && (
+            <div className="seg-row" role="tablist" aria-label="Session items">
+              {queue.slice(0, 12).map((item, i) => {
+                const chipTopic = getCompactTopicLabel(
+                  manifest,
+                  item.question.subject,
+                  item.question.topic,
+                );
+                const sameTopicRun = queue.every(
+                  (x) => x.question.topic === queue[0].question.topic,
+                );
+                return (
+                  <button
+                    key={item.question.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={i === index}
+                    className="seg-btn mono"
+                    onClick={() => selectIndex(i)}
+                    title={`${chipTopic} · ${getTopicTitle(
+                      manifest,
+                      item.question.subject,
+                      item.question.topic,
+                    )}`}
+                  >
+                    {sameTopicRun ? `${i + 1}` : chipTopic}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        <div className="row" style={{ gap: 8 }}>
+        <div className="row" style={{ gap: 6 }}>
           <button
             type="button"
             className="btn btn-ghost btn-sm"
             onClick={() => setStimulusHidden((v) => !v)}
           >
-            {stimulusHidden ? "Show stimulus" : "Hide stimulus"}
+            {stimulusHidden ? "Show prompt" : "Hide prompt"}
           </button>
           <button
             type="button"
@@ -519,11 +571,11 @@ export function DrillView({
             disabled={aiBusy !== null || autoShuffling}
             onClick={handleManualShuffle}
           >
-            {aiBusy === "variant" || autoShuffling ? "Shuffling..." : "AI Shuffle"}
+            {aiBusy === "variant" || autoShuffling ? "Shuffling..." : "Shuffle"}
           </button>
           <button
             type="button"
-            className="btn btn-sm"
+            className="btn btn-ghost btn-sm"
             onClick={() => onOpenLearn(question.subject, question.topic)}
           >
             Resources
@@ -649,6 +701,10 @@ export function DrillView({
                       </a>
                     );
                   }
+                  const figAlt =
+                    asset.for_part && asset.for_part !== "all"
+                      ? `Diagram for part ${asset.for_part}`
+                      : `Figure ${idx + 1}`;
                   return (
                     <div key={key} className="stack-sm" style={{ gap: 4 }}>
                       {asset.for_part && asset.for_part !== "all" && (
@@ -656,18 +712,25 @@ export function DrillView({
                           Diagram &middot; Part ({asset.for_part.replace(/^[()]+|[()]+$/g, "")})
                         </span>
                       )}
-                      <img
-                        src={src}
-                        alt={
-                          asset.for_part && asset.for_part !== "all"
-                            ? `Diagram for part ${asset.for_part}`
-                            : `Figure ${idx + 1}`
-                        }
-                        className="figure-img"
-                        onError={() =>
-                          setHiddenImages((prev) => ({ ...prev, [key]: true }))
-                        }
-                      />
+                      <button
+                        type="button"
+                        className="figure-zoom-btn"
+                        aria-label={`Enlarge ${figAlt}`}
+                        title="Click to enlarge"
+                        onClick={() => setLightboxAsset({ src, alt: figAlt })}
+                      >
+                        <img
+                          src={src}
+                          alt={figAlt}
+                          className="figure-img"
+                          onError={() =>
+                            setHiddenImages((prev) => ({ ...prev, [key]: true }))
+                          }
+                        />
+                      </button>
+                      <span className="muted" style={{ fontSize: "0.74rem" }}>
+                        Click image to enlarge
+                      </span>
                     </div>
                   );
                 })}
@@ -677,15 +740,19 @@ export function DrillView({
         )}
 
         <section className="work-pane">
-          {/* Clean Metadata (no retest schedule!) */}
+          {/* Flat Editorial Metadata (no pill bloat) */}
           <div className="meta-line">
             {question.prov && <span>{question.prov}</span>}
-            <span className={`pill ${getDifficultyPillClass(question.difficulty)}`}>
-              {question.difficulty}
-            </span>
-            {question.total > 0 && <span>Total {question.total} marks</span>}
+            {question.difficulty !== "core" && (
+              <span>&middot; {question.difficulty}</span>
+            )}
+            {question.total > 0 && (
+              <span>
+                &middot; {question.total} {question.total === 1 ? "mark" : "marks"}
+              </span>
+            )}
             {question.isAiVariant && (
-              <span className="pill pill-accent">AI Shuffled</span>
+              <span className="pill pill-accent">Shuffled</span>
             )}
           </div>
 
@@ -697,7 +764,7 @@ export function DrillView({
 
           {errorBanner && <div className="banner banner-error">{errorBanner}</div>}
 
-          {/* Question Parts (distinctly ordered and nested under parent letter headers) */}
+          {/* Question Parts (distinctly ordered, nested subparts, and crisp A/B/C/D MCQ cards) */}
           <div className="stack-md">
             {organizedParts.map((part) => {
               const idx = part.index;
@@ -705,10 +772,17 @@ export function DrillView({
               const showPartText =
                 Boolean(part.text) &&
                 !(organizedParts.length === 1 && part.text.trim() === displayStem.trim());
+              const parsedMcq = !part.isHeaderOnly ? parseMcqPart(part.text) : null;
               const partBlocks =
-                showPartText && isCs ? formatCsStructuredBlocks(part.text) : null;
+                !parsedMcq && showPartText && isCs ? formatCsStructuredBlocks(part.text) : null;
               const useCodeTextarea =
-                !part.isHeaderOnly && isCsCodeAnswerPart(displayStem, part.text, isCs);
+                !parsedMcq &&
+                !part.isHeaderOnly &&
+                isCsCodeAnswerPart(displayStem, part.text, isCs);
+              const correctMcqLetter =
+                revealed && parsedMcq
+                  ? (part.markschemeLines.join(" ").trim().match(/^([A-D])\b/i)?.[1]?.toUpperCase() ?? null)
+                  : null;
               return (
                 <div
                   key={`${question.id}-part-${idx}`}
@@ -724,93 +798,164 @@ export function DrillView({
                       </span>
                     )}
                   </div>
-                  {showPartText &&
-                    (partBlocks ? (
-                      <div className="stack-sm">
-                        {partBlocks.map((pb, pbi) =>
-                          pb.kind === "code" ? (
-                            renderCsCodeBlock(pb.text, `part-${idx}-code-${pbi}`)
-                          ) : (
-                            <div
-                              key={pbi}
-                              className="question-stem"
-                              style={{ fontSize: "0.92rem" }}
-                            >
-                              {renderCsInlineText(pb.text, stemAssets.length > 0)}
-                            </div>
-                          ),
-                        )}
-                      </div>
-                    ) : (
-                      <div className="question-stem" style={{ fontSize: "0.92rem" }}>
-                        <MathText text={part.text} hasAssets={stemAssets.length > 0} />
-                      </div>
-                    ))}
-                  {!part.isHeaderOnly && (
-                    <textarea
-                      id={`drill-part-${question.id}-${idx}`}
-                      name={`partAnswer-${idx}`}
-                      className={`textarea ${useCodeTextarea ? "codeans" : ""}`}
-                      placeholder={
-                        useCodeTextarea
-                          ? `Write code / trace for ${partDisplay} (Tab indents)...`
-                          : `Draft your response for ${partDisplay}...`
-                      }
-                      value={answers[idx] ?? ""}
-                      onKeyDown={
-                        useCodeTextarea
-                          ? (e) => {
-                              if (e.key !== "Tab") return;
-                              e.preventDefault();
-                              const ta = e.currentTarget;
-                              const start = ta.selectionStart ?? 0;
-                              const end = ta.selectionEnd ?? 0;
-                              const val = answers[idx] ?? "";
-                              if (e.shiftKey) {
-                                const lineStart = val.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
-                                const prefix = val.slice(lineStart, start);
-                                const rm = Math.min(4, prefix.search(/\S|$/) >= 0 ? prefix.search(/\S|$/) : prefix.length);
-                                if (rm > 0) {
-                                  const updated = val.slice(0, lineStart) + val.slice(lineStart + rm);
-                                  setAnswers((prev) => ({ ...prev, [idx]: updated }));
-                                  requestAnimationFrame(() => {
-                                    ta.selectionStart = ta.selectionEnd = Math.max(lineStart, start - rm);
-                                  });
-                                }
-                              } else {
-                                const updated = val.slice(0, start) + "    " + val.slice(end);
-                                setAnswers((prev) => ({ ...prev, [idx]: updated }));
-                                requestAnimationFrame(() => {
-                                  ta.selectionStart = ta.selectionEnd = start + 4;
-                                });
+                  {parsedMcq ? (
+                    <div className="stack-sm">
+                      {parsedMcq.prompt && (
+                        <div className="question-stem" style={{ fontSize: "0.94rem" }}>
+                          <MathText text={parsedMcq.prompt} hasAssets={stemAssets.length > 0} />
+                        </div>
+                      )}
+                      {parsedMcq.optionsDegenerate && stemAssets.length > 0 && (
+                        <span className="muted" style={{ fontSize: "0.82rem" }}>
+                          Choices A&ndash;D are shown in the diagram on the left.
+                        </span>
+                      )}
+                      <div className="mcq-list" role="radiogroup" aria-label={`Options for ${partDisplay}`}>
+                        {parsedMcq.options.map((opt) => {
+                          const isSelected = (answers[idx] ?? "") === opt.letter;
+                          const isRight = correctMcqLetter === opt.letter;
+                          const isWrong =
+                            revealed && isSelected && correctMcqLetter && correctMcqLetter !== opt.letter;
+                          return (
+                            <button
+                              key={opt.letter}
+                              type="button"
+                              role="radio"
+                              aria-checked={isSelected}
+                              className={`mcq-option ${isSelected ? "selected" : ""} ${
+                                isRight ? "is-correct" : isWrong ? "is-wrong" : ""
+                              }`}
+                              onClick={() =>
+                                setAnswers((prev) => ({ ...prev, [idx]: opt.letter }))
                               }
-                            }
-                          : undefined
-                      }
-                      onChange={(e) =>
-                        setAnswers((prev) => ({ ...prev, [idx]: e.target.value }))
-                      }
-                    />
+                            >
+                              <span className="mcq-letter">{opt.letter}</span>
+                              <span>
+                                {parsedMcq.optionsDegenerate ? (
+                                  `Option ${opt.letter}`
+                                ) : (
+                                  <MathText text={opt.text} hasAssets={stemAssets.length > 0} />
+                                )}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      {showPartText &&
+                        (partBlocks ? (
+                          <div className="stack-sm">
+                            {partBlocks.map((pb, pbi) =>
+                              pb.kind === "code" ? (
+                                renderCsCodeBlock(pb.text, `part-${idx}-code-${pbi}`)
+                              ) : (
+                                <div
+                                  key={pbi}
+                                  className="question-stem"
+                                  style={{ fontSize: "0.92rem" }}
+                                >
+                                  {renderCsInlineText(pb.text, stemAssets.length > 0)}
+                                </div>
+                              ),
+                            )}
+                          </div>
+                        ) : (
+                          <div className="question-stem" style={{ fontSize: "0.92rem" }}>
+                            <MathText text={part.text} hasAssets={stemAssets.length > 0} />
+                          </div>
+                        ))}
+                      {!part.isHeaderOnly && (
+                        <textarea
+                          id={`drill-part-${question.id}-${idx}`}
+                          name={`partAnswer-${idx}`}
+                          className={`textarea ${useCodeTextarea ? "codeans" : ""}`}
+                          placeholder={
+                            useCodeTextarea
+                              ? `Write code / trace for ${partDisplay} (Tab indents)...`
+                              : `Draft your response for ${partDisplay}...`
+                          }
+                          value={answers[idx] ?? ""}
+                          onKeyDown={
+                            useCodeTextarea
+                              ? (e) => {
+                                  if (e.key !== "Tab") return;
+                                  e.preventDefault();
+                                  const ta = e.currentTarget;
+                                  const start = ta.selectionStart ?? 0;
+                                  const end = ta.selectionEnd ?? 0;
+                                  const val = answers[idx] ?? "";
+                                  if (e.shiftKey) {
+                                    const lineStart = val.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+                                    const prefix = val.slice(lineStart, start);
+                                    const rm = Math.min(4, prefix.search(/\S|$/) >= 0 ? prefix.search(/\S|$/) : prefix.length);
+                                    if (rm > 0) {
+                                      const updated = val.slice(0, lineStart) + val.slice(lineStart + rm);
+                                      setAnswers((prev) => ({ ...prev, [idx]: updated }));
+                                      requestAnimationFrame(() => {
+                                        ta.selectionStart = ta.selectionEnd = Math.max(lineStart, start - rm);
+                                      });
+                                    }
+                                  } else {
+                                    const updated = val.slice(0, start) + "    " + val.slice(end);
+                                    setAnswers((prev) => ({ ...prev, [idx]: updated }));
+                                    requestAnimationFrame(() => {
+                                      ta.selectionStart = ta.selectionEnd = start + 4;
+                                    });
+                                  }
+                                }
+                              : undefined
+                          }
+                          onChange={(e) =>
+                            setAnswers((prev) => ({ ...prev, [idx]: e.target.value }))
+                          }
+                        />
+                      )}
+                    </>
                   )}
                 </div>
               );
             })}
           </div>
 
-          {/* Scratchpad */}
+          {/* Collapsible Scratchpad (hidden by default so answer area stays uncluttered) */}
           <div>
-            <label className="label" htmlFor="drill-working">
-              Scratchpad (optional)
-            </label>
-            <textarea
-              id="drill-working"
-              name="working"
-              className="textarea"
-              style={{ minHeight: 68 }}
-              placeholder="Formulas, key definitions, diagram notes..."
-              value={working}
-              onChange={(e) => setWorking(e.target.value)}
-            />
+            {!scratchpadOpen ? (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ padding: "0 4px" }}
+                onClick={() => setScratchpadOpen(true)}
+              >
+                + Scratchpad notes
+              </button>
+            ) : (
+              <div>
+                <div className="row-between" style={{ marginBottom: 4 }}>
+                  <label className="label" htmlFor="drill-working" style={{ margin: 0 }}>
+                    Scratchpad
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    style={{ minHeight: 28, padding: "0 6px" }}
+                    onClick={() => setScratchpadOpen(false)}
+                  >
+                    Hide
+                  </button>
+                </div>
+                <textarea
+                  id="drill-working"
+                  name="working"
+                  className="textarea"
+                  style={{ minHeight: 68 }}
+                  placeholder="Formulas, working, key definitions..."
+                  value={working}
+                  onChange={(e) => setWorking(e.target.value)}
+                />
+              </div>
+            )}
           </div>
 
           {/* Action Row: Review (calls LLM + shows Markscheme) & Markscheme only */}
@@ -991,16 +1136,25 @@ export function DrillView({
                         const src = resolveAssetUrl(asset, question);
                         const key = `${question.id}-msimg-${sIdx}`;
                         if (!src || hiddenImages[key]) return null;
+                        const alt = `Markscheme figure ${sIdx + 1}`;
                         return (
-                          <img
+                          <button
                             key={key}
-                            src={src}
-                            alt={`Markscheme figure ${sIdx + 1}`}
-                            className="figure-img"
-                            onError={() =>
-                              setHiddenImages((prev) => ({ ...prev, [key]: true }))
-                            }
-                          />
+                            type="button"
+                            className="figure-zoom-btn"
+                            aria-label={`Enlarge ${alt}`}
+                            title="Click to enlarge"
+                            onClick={() => setLightboxAsset({ src, alt })}
+                          >
+                            <img
+                              src={src}
+                              alt={alt}
+                              className="figure-img"
+                              onError={() =>
+                                setHiddenImages((prev) => ({ ...prev, [key]: true }))
+                              }
+                            />
+                          </button>
                         );
                       })}
                     </div>
@@ -1058,6 +1212,31 @@ export function DrillView({
           )}
         </section>
       </div>
+
+      {lightboxAsset && (
+        <div
+          className="lightbox-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-label={lightboxAsset.alt}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setLightboxAsset(null);
+          }}
+        >
+          <img
+            src={lightboxAsset.src}
+            alt={lightboxAsset.alt}
+            className="lightbox-img"
+          />
+          <button
+            type="button"
+            className="btn btn-sm"
+            onClick={() => setLightboxAsset(null)}
+          >
+            Close preview (Esc)
+          </button>
+        </div>
+      )}
     </div>
   );
 }

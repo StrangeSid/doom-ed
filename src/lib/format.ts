@@ -532,6 +532,47 @@ export function cleanStemWithParts(
   return cleaned;
 }
 
+export interface ParsedMcqPart {
+  prompt: string;
+  options: Array<{ letter: "A" | "B" | "C" | "D"; text: string }>;
+  optionsDegenerate: boolean;
+}
+
+/**
+ * Extracts A/B/C/D options from an IB Paper 1 / Paper 1A multiple-choice part prompt.
+ * Marks `optionsDegenerate: true` when upstream OCR extracted identical placeholders (e.g. all "s p").
+ */
+export function parseMcqPart(rawText: string): ParsedMcqPart | null {
+  const cleaned = sanitizeExtractedText(rawText);
+  if (!cleaned) return null;
+  const lines = cleaned.split("\n");
+  const optionLines: Array<{ idx: number; letter: "A" | "B" | "C" | "D"; text: string }> = [];
+
+  for (let i = 0; i < lines.length; i += 1) {
+    const m = lines[i].trim().match(/^([A-D])\.\s*(.*)$/);
+    if (m) {
+      optionLines.push({
+        idx: i,
+        letter: m[1] as "A" | "B" | "C" | "D",
+        text: m[2].trim(),
+      });
+    }
+  }
+
+  if (optionLines.length !== 4) return null;
+  if (optionLines.map((o) => o.letter).join("") !== "ABCD") return null;
+
+  const promptLines = lines.slice(0, optionLines[0].idx);
+  const distinctTexts = new Set(optionLines.map((o) => o.text.toLowerCase()));
+  const optionsDegenerate = distinctTexts.size <= 1;
+
+  return {
+    prompt: promptLines.join("\n").trim(),
+    options: optionLines.map(({ letter, text }) => ({ letter, text })),
+    optionsDegenerate,
+  };
+}
+
 export function isCodeKeywordOrExpr(token: string): boolean {
   return CS_KEYWORDS.test(token);
 }

@@ -6,7 +6,7 @@ import type {
   TopicClarityRow,
   UserSubject,
 } from "../types.ts";
-import { buildDailyQueue, filterQuestions } from "../lib/drillPlanner.ts";
+import { buildDailyQueue, buildTopicQueue, filterQuestions } from "../lib/drillPlanner.ts";
 import {
   DAILY_PUZZLE_COUNT,
   evaluateTerminleGuess,
@@ -28,6 +28,7 @@ import {
   getTopicStatus,
   getUnitInfo,
   organizePartsForDisplay,
+  parseMcqPart,
   sanitizeExtractedText,
 } from "../lib/format.ts";
 
@@ -541,5 +542,32 @@ describe("unit & case study formatters", () => {
     ]);
     assert.ok(!trimmed.includes("(a) Write down"));
     assert.ok(trimmed.includes("[Maximum mark: 5]"));
+  });
+
+  it("caps default buildTopicQueue length and parses normal vs degenerate MCQ options", () => {
+    const many = Array.from({ length: 25 }, (_, i) =>
+      makeQuestion(`econ-3.3-${i}`, "economics", "3.3"),
+    );
+    const topicQueue = buildTopicQueue({
+      questions: many,
+      subjectId: "economics",
+      topicCode: "3.3",
+      questionStates: [],
+      topicClarity: [],
+    });
+    assert.equal(topicQueue.length, 10);
+
+    const normalMcq = parseMcqPart(
+      "Which gas turns limewater milky?\nA. Oxygen\nB. Nitrogen\nC. Carbon dioxide\nD. Hydrogen",
+    );
+    assert.ok(normalMcq);
+    assert.equal(normalMcq.optionsDegenerate, false);
+    assert.equal(normalMcq.options[2]?.text, "Carbon dioxide");
+
+    const degenMcq = parseMcqPart(
+      "Which row correctly shows the shape of s and p atomic orbitals?\nA. s p\nB. s p\nC. s p\nD. s p",
+    );
+    assert.ok(degenMcq);
+    assert.equal(degenMcq.optionsDegenerate, true);
   });
 });

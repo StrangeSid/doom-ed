@@ -350,13 +350,14 @@ export function buildTopicQueue(input: BuildTopicQueueInput): PlannedQuestion[] 
     bucket: tier === 0 ? "due_retest" : clarityScore < WEAK_CLARITY_THRESHOLD ? "weak_topic" : "fresh",
     reason:
       tier === 0 && st
-        ? `Due retest (${st.lastClassification.replace("_", " ")})`
+        ? `Priority review (${st.lastClassification.replace("_", " ")})`
         : !st
           ? "Unseen in topic"
           : "Topic review",
   }));
 
-  return typeof input.limit === "number" ? mapped.slice(0, input.limit) : mapped;
+  const maxItems = typeof input.limit === "number" ? input.limit : 10;
+  return maxItems > 0 ? mapped.slice(0, maxItems) : mapped;
 }
 
 export function filterQuestions(
