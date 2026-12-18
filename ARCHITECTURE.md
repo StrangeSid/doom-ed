@@ -4,7 +4,7 @@ Technical reference for `doom-ed` (branch `v2` — the clean-slate rewrite deplo
 
 ## Stack Overview
 
-- **Frontend**: React 19, TypeScript, Vite (`src/`), KaTeX (`katex`) for math typography, custom CSS tokens & responsive `216px` sidebar rail (`src/index.css`).
+- **Frontend**: React 19, TypeScript, Vite (`src/`), Quill v2 (`quill`) rich-text editor, KaTeX (`katex`) for math typography, custom CSS tokens & collapsible `216px` / `64px` icon-only sidebar rail (`src/index.css`, `src/styles/quill-editor.css`).
 - **Backend APIs**: Cloudflare Pages Functions (`functions/api/**`).
 - **Database**: Cloudflare D1 (`doom-ed-db`, SQLite) defined in `schema.sql`.
 - **Question Assets / Media**: Cloudflare R2 (`ibqb-images` bound to `env.IMAGES`) with upstream fallback (`IMAGE_UPSTREAM_FALLBACK`) via `functions/img/[[path]].ts`.
@@ -14,6 +14,7 @@ Technical reference for `doom-ed` (branch `v2` — the clean-slate rewrite deplo
 
 ```text
 ├── index.html                  # Theme bootstrap & SPA entry
+├── ROADMAP.md                  # Planned spec for Subject-wise & Topic-wise Specific Drills
 ├── schema.sql                  # D1 tables and indexes
 ├── wrangler.toml               # Pages output dir, D1/R2/AI bindings, env vars
 ├── scripts/
@@ -21,32 +22,42 @@ Technical reference for `doom-ed` (branch `v2` — the clean-slate rewrite deplo
 │   ├── build_resources_catalog.py # Builds public/data/resources.json from local ib-resource-scraping index
 │   └── build_cs_terminle.py    # Generates public/data/cs_terminle.json Python tracing puzzles
 ├── src/
-│   ├── App.tsx                 # Session bootstrap, hash router, 216px rail shell, onboarding trigger
-│   ├── index.css               # Design tokens (light/dark), rail, home grid, split drill, colour tiers
+│   ├── App.tsx                 # Session bootstrap, hash router (#weak-areas, etc.), collapsible rail shell, onboarding trigger
+│   ├── index.css               # Design tokens (light/dark), 216px/64px rail, sticky .reading-pane, split drill, colour tiers
 │   ├── types.ts                # Shared frontend/backend TypeScript interfaces
+│   ├── styles/
+│   │   └── quill-editor.css    # Quill v2 snow toolbar, table bar, and light/dark token styling
 │   ├── lib/
 │   │   ├── api.ts              # Typed API client (/api/*)
 │   │   ├── data.ts             # Manifest/chunk/resource loaders + image URL resolution
 │   │   ├── drillPlanner.ts     # Deterministic queue builder & search/filter helpers
-│   │   ├── format.ts           # Case study/Markdown/table parser, unit extractor, colour clarity tiers
-│   │   └── terminle.ts         # Deterministic UTC puzzle selection, answer normalization, Python tokenizer
-│   └── components/
-│       ├── AuthScreen.tsx      # Email/password, OTP, and Google OAuth login UI
-│       ├── OnboardingModal.tsx # 2-step popup (Subjects + Next Exam Syllabus Scope)
-│       ├── TodayView.tsx       # Flush-left Home: Priority/Missed topics, Terminle card, 7d sparkline, Segmented scope
-│       ├── DrillView.tsx       # Split-pane reader, auto-AI-shuffle, LLM Review + Report mistake, 5-way classify
-│       ├── TopicsView.tsx      # Colour-coded unit/subtopic tree & live scope checkboxes
-│       ├── CsTerminleView.tsx  # Python trace game (visible only when `cs` subject is enrolled)
-│       ├── FeatureRequestsView.tsx # Community feature requests & upvotes
-│       ├── LearnDrawer.tsx     # Slide-over IB resources drawer
-│       └── MathText.tsx        # Inline/block KaTeX renderer
+│   │   ├── format.ts           # Case study/Markdown/table/Quill HTML serializer, unit extractor, classification labels & colour tiers
+│   │   ├── terminle.ts         # Deterministic UTC puzzle selection, answer normalization, Python tokenizer
+│   │   └── weakAreas.ts        # Prompt/command-term extraction, weak-area grouping, filtering & sorting
+│   ├── components/
+│   │   ├── AuthScreen.tsx      # Email/password, OTP, and Google OAuth login UI
+│   │   ├── OnboardingModal.tsx # 2-step popup (Subjects + Next Exam Syllabus Scope)
+│   │   ├── TodayView.tsx       # Flush-left Home: Priority/Missed topics, Terminle card, 7d sparkline, Segmented scope
+│   │   ├── DrillView.tsx       # Sticky .reading-pane, auto-AI-shuffle, LLM Review + guidancePointers, 5-way classify
+│   │   ├── PartAnswerEditor.tsx # Quill v2 rich-text & editable table answer input + Markdown serialization
+│   │   ├── TopicsView.tsx      # Colour-coded unit/subtopic tree & live scope checkboxes
+│   │   ├── WeakAreasView.tsx   # Weak Areas dashboard: filters, command-term chips, markscheme preview, targeted drill launch
+│   │   ├── CsTerminleView.tsx  # Python trace game (visible only when `cs` subject is enrolled)
+│   │   ├── FeatureRequestsView.tsx # Community feature requests & upvotes
+│   │   ├── LearnDrawer.tsx     # Slide-over IB resources drawer
+│   │   └── MathText.tsx        # Inline/block KaTeX renderer
+│   └── __tests__/
+│       ├── drillAndTerminle.test.ts # Planner, format/Quill serialization, and Terminle unit tests
+│       └── weakAreas.test.ts   # Weak-area prompt/command-term extraction, filtering & summary unit tests
 └── functions/
     ├── lib/
     │   ├── crypto.ts           # PBKDF2 password hashing, SHA-256 session tokens, cookies
     │   ├── db.ts               # Session resolution, D1 mappers, streak calculator
     │   ├── env.ts              # Env bindings & JSON response helpers
-    │   ├── llm.ts              # Variant shuffle, mistake explanation, and short answer review prompts
+    │   ├── llm.ts              # Variant shuffle, mistake explanation, and parseAnswerReviewResponse + guidancePointers
     │   └── scheduler.ts        # Spaced interval & topic clarity scoring engine
+    ├── __tests__/
+    │   └── scheduler.test.ts   # Scheduler & LLM response parsing unit tests
     └── api/
         ├── health.ts           # GET /api/health
         ├── auth/*              # register, login, logout, me, otp-request, otp-verify, google, google-callback
@@ -70,10 +81,18 @@ Technical reference for `doom-ed` (branch `v2` — the clean-slate rewrite deplo
 
 ## Spaced Scheduling, Auto-Shuffle & Topic Clarity
 
-- **`functions/lib/scheduler.ts`**: Maps each classification (`got_it`, `careless`, `command_term`, `concept_gap`, `no_clue`) to stability intervals and updates `question_states` + `topic_clarity` (`clarity_score` 0–100). Schedule timestamps are kept strictly internal and omitted from student-facing UI.
-- **`src/lib/drillPlanner.ts`**: Builds daily and per-topic drill queues prioritized by urgency (`next_due_at`, miss severity) followed by low-clarity topics (`< 65%`) and unseen curriculum items, constrained strictly by each subject's `focusTopics` scope and `SL`/`HL` level.
+- **`functions/lib/scheduler.ts`**: Maps each internal classification key (`got_it`, `careless`, `command_term`, `concept_gap`, `no_clue` — displayed via `CLASSIFICATION_META` in `src/lib/format.ts` as *Fully understood*, *Minor slip*, *Missed what was asked*, *Concept gap*, and *Stuck / Couldn't start*) to stability intervals and updates `question_states` + `topic_clarity` (`clarity_score` 0–100). Schedule timestamps are kept strictly internal and omitted from student-facing UI.
+- **`src/lib/drillPlanner.ts`**: Builds daily and per-topic drill queues prioritized by urgency (`next_due_at`, miss severity) followed by low-clarity topics (`< 65%`) and unseen curriculum items, constrained strictly by each subject's `focusTopics` scope and `SL`/`HL` level. Planned Subject-wise & Topic-wise Specific Drills (`buildCustomDrillQueue`) are specified in [ROADMAP.md](./ROADMAP.md).
+- **`src/lib/weakAreas.ts` & `src/components/WeakAreasView.tsx`**: Powers the `#weak-areas` dashboard (`src/App.tsx`), extracting question focus headlines, per-part prompts, IB command terms, and markscheme previews from `questionStates` so students can filter by classification/subject and launch targeted Weak Areas drills (`startWeakAreasDrill`).
 - **Auto-Shuffle on Repeats**: When `questionStates` records `attemptsCount > 0` for a canonical `questionId`, `DrillView` automatically calls `/api/llm/variant` (`mode: "shuffle"`) and tracks the variant attempt back to `sourceQuestionId`.
 - **Colour Tiers (`src/lib/format.ts`)**: `>= 75%` (`mastered`, green), `55%–74%` (`reviewing`, teal), `< 55%` (`needs_work`, amber), `0` attempts (`unseen`, grey).
+
+## Drill Workspace, Rich-Text Editor & AI Review
+
+- **Collapsible Rail (`src/App.tsx`, `src/index.css`)**: Desktop navigation rail toggles between `216px` expanded and `64px` icon-only (`.app-shell.sidebar-collapsed`), persisted in `localStorage` (`doom-ed-sidebar-collapsed`).
+- **Sticky Reading Pane (`src/components/DrillView.tsx`, `src/index.css`)**: At desktop widths (`>= 961px`), `.drill-split .reading-pane` stays sticky (`max-height: calc(100dvh - 140px)`) and scrolls independently from `.work-pane` so long case studies and figures stay visible alongside answer inputs.
+- **Quill v2 Answer Editor (`src/components/PartAnswerEditor.tsx`, `src/styles/quill-editor.css`, `src/lib/format.ts`)**: Wraps Quill v2 (`quill/dist/quill.snow.css`) with bold/italic/underline, ordered/bullet lists, subscript/superscript, inline code/code blocks, and editable tables (auto-seeded via `inferDefaultPartInputMode` + `buildDefaultAnswerTable`). Serializes bidirectionally with Markdown/plain text via `quillHtmlToStudentAnswer` and `studentAnswerToQuillHtml`.
+- **AI Review & Guidance Pointers (`functions/lib/llm.ts`, `src/components/DrillView.tsx`)**: `reviewStudentAnswer` and `parseAnswerReviewResponse` normalize `estimatedMarks`, `verdict`, `missedPoints`, `suggestedClassification`, and up to 4 actionable `guidancePointers` (falling back to up to 3 markscheme lines when `guidancePointers` are omitted on non-`strong` reviews). `DrillView` renders `guidancePointers` inside `.ai-pointers-box` ("Pointers to include in your response").
 
 ## Data Build Pipeline
 
