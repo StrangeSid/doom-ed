@@ -437,7 +437,8 @@ html.dark .brand-ghost-lens {
 }
 
 .page-measure {
-  max-width: 1040px;
+  width: 100%;
+  max-width: 100%;
   margin: 0;
 }
 
@@ -882,7 +883,8 @@ html.dark .brand-ghost-lens {
 
 /* HOME (Draft 3 Left-Aligned Two-Column Spotlight & Trend/Scope) */
 .home-measure {
-  max-width: 1040px;
+  width: 100%;
+  max-width: 100%;
   margin: 0;
 }
 
@@ -1176,7 +1178,8 @@ html.dark .brand-ghost-lens {
 
 /* DRILL VIEW (Draft 3 / Draft 4 Split-Pane Architecture) */
 .drill-wrap {
-  max-width: 1040px;
+  width: 100%;
+  max-width: 100%;
   margin: 0;
 }
 
@@ -1325,7 +1328,7 @@ html.dark .brand-ghost-lens {
 }
 
 .drill-split.stimulus-collapsed {
-  grid-template-columns: minmax(0, 720px);
+  grid-template-columns: minmax(0, 920px);
   justify-content: start;
 }
 
@@ -1335,7 +1338,7 @@ html.dark .brand-ghost-lens {
 }
 .reading-pane .question-stem,
 .reading-pane .case-study-body {
-  max-width: 65ch;
+  max-width: 100%;
 }
 
 .reading-pane,
