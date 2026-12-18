@@ -645,7 +645,7 @@ export function parseVraiFauxPart(rawText: string): ParsedVraiFauxPart | null {
   };
 }
 
-function escapeRegExp(text: string): string {
+export function escapeRegExp(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
@@ -739,32 +739,85 @@ const ABBREVIATIONS = new Set([
   "no.",
   "inc.",
   "ltd.",
+  "corp.",
   "co.",
   "u.s.",
   "u.k.",
 ]);
 
-function splitIntoSentences(text: string): string[] {
+function findClosingInlineDollar(
+  input: string,
+  openIdx: number,
+): {
+  closeIdx: number;
+  scanLimit: number;
+  rawInner: string;
+  afterClose: string;
+  isCurrency: boolean;
+} | null {
+  const lineEnd = input.indexOf("\n", openIdx + 1);
+  const scanLimit = lineEnd === -1 ? input.length : lineEnd;
+  let closeIdx = -1;
+  let j = openIdx + 1;
+  while (j < scanLimit) {
+    if (input[j] === "\\") {
+      j += 2;
+      continue;
+    }
+    if (input[j] === "$") {
+      closeIdx = j;
+      break;
+    }
+    j += 1;
+  }
+  if (closeIdx === -1) return null;
+  const rawInner = input.slice(openIdx + 1, closeIdx);
+  const beforeOpen = input.slice(Math.max(0, openIdx - 3), openIdx);
+  const afterClose = input.slice(closeIdx + 1, Math.min(scanLimit, closeIdx + 28));
+  return {
+    closeIdx,
+    scanLimit,
+    rawInner,
+    afterClose,
+    isCurrency: isCurrencyPair(beforeOpen, rawInner, afterClose),
+  };
+}
+
+/**
+ * Splits prose into sentences while preserving decimals, abbreviations, and LaTeX math spans
+ * without letting unpaired currency `$` tokens desynchronize subsequent sentence boundaries.
+ */
+export function splitIntoSentences(text: string): string[] {
   const sentences: string[] = [];
   let start = 0;
-  let inInlineMath = false;
-  let inDisplayMath = false;
 
   for (let i = 0; i < text.length; i += 1) {
     const ch = text[i];
 
-    // Track $...$ and $$...$$ so sentence boundaries inside math aren't split
+    // Skip over balanced math delimiters without locking on unpaired currency `$`
     if (ch === "$" && text[i - 1] !== "\\") {
       if (text[i + 1] === "$") {
-        inDisplayMath = !inDisplayMath;
-        i += 1;
-      } else if (!inDisplayMath) {
-        inInlineMath = !inInlineMath;
+        const closeIdx = text.indexOf("$$", i + 2);
+        if (closeIdx !== -1) {
+          i = closeIdx + 1;
+        }
+        continue;
+      }
+      const inlineMatch = findClosingInlineDollar(text, i);
+      if (inlineMatch && !inlineMatch.isCurrency) {
+        i = inlineMatch.closeIdx;
       }
       continue;
     }
 
-    if (inInlineMath || inDisplayMath) continue;
+    if (ch === "\\" && (text[i + 1] === "(" || text[i + 1] === "[")) {
+      const closeToken = text[i + 1] === "(" ? "\\)" : "\\]";
+      const closeIdx = text.indexOf(closeToken, i + 2);
+      if (closeIdx !== -1) {
+        i = closeIdx + 1;
+        continue;
+      }
+    }
 
     if (ch === "." || ch === "!" || ch === "?") {
       // Skip decimals or ellipses like 3.14 or ...
@@ -790,7 +843,7 @@ function splitIntoSentences(text: string): string[] {
         while (nextIdx < text.length && /\s/.test(text[nextIdx])) {
           nextIdx += 1;
         }
-        if (nextIdx < text.length && /[A-Z0-9“"'(\[$]/.test(text[nextIdx])) {
+        if (nextIdx < text.length && /[A-Z0-9“"'(\[$*]/.test(text[nextIdx])) {
           const sentence = text.slice(start, end).trim();
           if (sentence) sentences.push(sentence);
           start = nextIdx;
@@ -1497,27 +1550,10 @@ export function splitMathSegments(input: string): MathSegment[] {
       continue;
     }
 
-    const lineEnd = input.indexOf("\n", openIdx + 1);
-    const scanLimit = lineEnd === -1 ? input.length : lineEnd;
-    let closeIdx = -1;
-    let j = openIdx + 1;
-    while (j < scanLimit) {
-      if (input[j] === "\\") {
-        j += 2;
-        continue;
-      }
-      if (input[j] === "$") {
-        closeIdx = j;
-        break;
-      }
-      j += 1;
-    }
-
-    if (closeIdx !== -1) {
-      const rawInner = input.slice(openIdx + 1, closeIdx);
-      const beforeOpen = input.slice(Math.max(0, openIdx - 3), openIdx);
-      const afterClose = input.slice(closeIdx + 1, Math.min(scanLimit, closeIdx + 28));
-      if (!isCurrencyPair(beforeOpen, rawInner, afterClose)) {
+    const inlineMatch = findClosingInlineDollar(input, openIdx);
+    if (inlineMatch) {
+      const { closeIdx, rawInner, afterClose, isCurrency } = inlineMatch;
+      if (!isCurrency) {
         const inner = unwrapNestedDelimiters(rawInner);
         if (inner) {
           out.push({ kind: "math", value: inner, display: false });
