@@ -25,6 +25,7 @@ TARGET_RTYPES = (
     "specimen",
     "markscheme",
     "questionbank",
+    "other",
 )
 
 RTYPE_RANK: dict[str, int] = {
@@ -35,6 +36,7 @@ RTYPE_RANK: dict[str, int] = {
     "specimen": 74,
     "boundary": 70,
     "questionbank": 64,
+    "other": 58,
     "markscheme": 40,
 }
 
@@ -282,6 +284,8 @@ def is_junk_row(rtype: str, url: str, source: str, level: str, norm_blob: str) -
     """Filter out crawl artifacts, non-DP curricula, and misclassified past-paper booklets."""
     lower_url = url.lower()
     if lower_url.endswith("/index.html") or lower_url.endswith(JUNK_EXTS):
+        return True
+    if rtype == "other" and not re.search(r"\b(?:tsm|teacher\s+support|guide|faq|syllabus|notes)\b", norm_blob):
         return True
     if "savemyexams/sme-assets-pdfs" in lower_url:
         return True

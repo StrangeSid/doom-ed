@@ -1,4 +1,5 @@
 import katex from "katex";
+import { sanitizeExtractedText } from "../lib/format.ts";
 
 interface MathTextProps {
   text: string;
@@ -10,7 +11,19 @@ type Segment =
   | { kind: "text"; value: string }
   | { kind: "math"; value: string; display: boolean };
 
-const MATH_PATTERN = /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$)/g;
+const MATH_PATTERN =
+  /(\$\$[\s\S]+?\$\$|\\\[[\s\S]+?\\\]|\\\([\s\S]+?\\\)|\$[^$\n]+?\$)/g;
+
+function unwrapNestedDelimiters(expr: string): string {
+  let out = expr.trim();
+  while (
+    (out.startsWith("\\(") && out.endsWith("\\)")) ||
+    (out.startsWith("\\[") && out.endsWith("\\]"))
+  ) {
+    out = out.slice(2, -2).trim();
+  }
+  return out;
+}
 
 function splitMathSegments(input: string): Segment[] {
   const out: Segment[] = [];
@@ -23,17 +36,28 @@ function splitMathSegments(input: string): Segment[] {
     }
     const raw = match[0];
     if (raw.startsWith("$$") && raw.endsWith("$$")) {
-      out.push({ kind: "math", value: raw.slice(2, -2).trim(), display: true });
+      out.push({
+        kind: "math",
+        value: unwrapNestedDelimiters(raw.slice(2, -2)),
+        display: true,
+      });
     } else if (raw.startsWith("\\[") && raw.endsWith("\\]")) {
-      out.push({ kind: "math", value: raw.slice(2, -2).trim(), display: true });
+      out.push({
+        kind: "math",
+        value: unwrapNestedDelimiters(raw.slice(2, -2)),
+        display: true,
+      });
     } else if (raw.startsWith("\\(") && raw.endsWith("\\)")) {
-      out.push({ kind: "math", value: raw.slice(2, -2).trim(), display: false });
+      out.push({
+        kind: "math",
+        value: unwrapNestedDelimiters(raw.slice(2, -2)),
+        display: false,
+      });
     } else if (raw.startsWith("$") && raw.endsWith("$")) {
-      let inner = raw.slice(1, -1).trim();
-      if (inner.startsWith("\\(") && inner.endsWith("\\)")) {
-        inner = inner.slice(2, -2).trim();
+      const inner = unwrapNestedDelimiters(raw.slice(1, -1));
+      if (inner) {
+        out.push({ kind: "math", value: inner, display: false });
       }
-      out.push({ kind: "math", value: inner, display: false });
     }
     lastIndex = idx + raw.length;
   }
@@ -44,10 +68,16 @@ function splitMathSegments(input: string): Segment[] {
   return out;
 }
 
-export function MathText({ text, hasAssets = false, className }: MathTextProps) {
-  const cleaned = hasAssets
-    ? text.replace(/\s*\[image\]\s*/g, " [see figure] ")
-    : text.replace(/\s*\[image\]\s*/g, " ");
+export function MathText({
+  text,
+  hasAssets = false,
+  className,
+}: MathTextProps) {
+  const cleaned = sanitizeExtractedText(
+    hasAssets
+      ? text.replace(/\s*\[image\]\s*/g, " [see figure] ")
+      : text.replace(/\s*\[image\]\s*/g, " "),
+  );
 
   const segments = splitMathSegments(cleaned);
 
@@ -63,12 +93,7 @@ export function MathText({ text, hasAssets = false, className }: MathTextProps) 
             throwOnError: false,
             strict: false,
           });
-          return (
-            <span
-              key={i}
-              dangerouslySetInnerHTML={{ __html: html }}
-            />
-          );
+          return <span key={i} dangerouslySetInnerHTML={{ __html: html }} />;
         } catch {
           return <code key={i}>{seg.value}</code>;
         }

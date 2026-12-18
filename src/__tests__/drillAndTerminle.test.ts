@@ -18,6 +18,7 @@ import {
   tokenizePythonLine,
 } from "../lib/terminle.ts";
 import {
+  cleanStemWithParts,
   compareTopicCodes,
   compareUnitKeys,
   formatCaseStudyBlocks,
@@ -26,6 +27,8 @@ import {
   getTopicColorTier,
   getTopicStatus,
   getUnitInfo,
+  organizePartsForDisplay,
+  sanitizeExtractedText,
 } from "../lib/format.ts";
 
 function makeQuestion(
@@ -505,5 +508,38 @@ describe("unit & case study formatters", () => {
     assert.ok(blocks[1]?.text.includes("  if (N > 0) AND (N mod 2 = 0) then"));
     assert.ok(blocks[1]?.text.includes("    mystery(N-2)"));
     assert.ok(blocks[1]?.text.includes("end mystery"));
+  });
+
+  it("sanitizes replacement-diamond lines and structures hierarchical question parts cleanly", () => {
+    const dirtyFrench = "Pour quelle raison Jade doit-elle travailler ? \ufffd\ufffd\ufffd\ufffd\n\nNotes/Notas:";
+    assert.equal(
+      sanitizeExtractedText(dirtyFrench),
+      "Pour quelle raison Jade doit-elle travailler ?",
+    );
+
+    const organized = organizePartsForDisplay([
+      ["(a)", "Write down the value of", null, []],
+      ["(i)", "$\\(f(2)\\)$", null, ["A1"]],
+      ["(i(ii)))", "$(f \\circ f)(2)$", 2, ["A1"]],
+      ["(b)", "Sketch the graph of $g$.", 3, ["M1 A2"]],
+    ]);
+    assert.equal(organized[0]?.isHeaderOnly, true);
+    assert.equal(organized[1]?.isSubpart, true);
+    assert.equal(organized[1]?.labelDisplay, "(a)(i)");
+    assert.equal(organized[2]?.isSubpart, true);
+    assert.equal(organized[2]?.labelDisplay, "(a)(ii)");
+    assert.equal(organized[3]?.isSubpart, false);
+    assert.equal(organized[3]?.labelDisplay, "(b)");
+
+    const rawStem =
+      "[Maximum mark: 5]\n\nThe graph of for is shown in the following diagram. (a) Write down the value of (i) ; (ii) . [2] (b) Let for . On the axes above, sketch the graph of . [3]";
+    const trimmed = cleanStemWithParts(rawStem, [
+      ["(a)", "Write down the value of", null, []],
+      ["(i)", "$f(2)$", null, []],
+      ["(ii)", "$(f \\circ f)(2)$", 2, []],
+      ["(b)", "Sketch $g$.", 3, []],
+    ]);
+    assert.ok(!trimmed.includes("(a) Write down"));
+    assert.ok(trimmed.includes("[Maximum mark: 5]"));
   });
 });

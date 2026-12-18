@@ -1134,6 +1134,18 @@ html.dark .brand-ghost-lens {
   border-top: 0;
 }
 
+.part-block.is-subpart {
+  margin-left: 14px;
+  padding-left: 14px;
+  padding-top: 10px;
+  border-top: 0;
+  border-left: 2px solid var(--border-strong);
+}
+
+.part-block.is-header-only {
+  padding-bottom: 2px;
+}
+
 .part-head {
   display: flex;
   justify-content: space-between;

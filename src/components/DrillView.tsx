@@ -17,6 +17,7 @@ import {
 } from "../lib/api.ts";
 import {
   CLASSIFICATION_META,
+  cleanStemWithParts,
   formatCaseStudyBlocks,
   formatCsStructuredBlocks,
   getCompactTopicLabel,
@@ -24,23 +25,29 @@ import {
   getSubjectName,
   getTopicTitle,
   isCsCodeLine,
+  normalizePartLabelDisplay,
+  organizePartsForDisplay,
 } from "../lib/format.ts";
 import { tokenizePythonLine } from "../lib/terminle.ts";
 import { MathText } from "./MathText.tsx";
 
-function formatPartLabel(label: string, idx: number): string {
-  const trimmed = label.trim();
-  if (!trimmed) return `Part ${idx + 1}`;
-  if (trimmed === "(i(ii)))") return "(ii)";
-  if (trimmed.startsWith("(") && trimmed.endsWith(")")) return trimmed;
-  if (trimmed.endsWith(")")) return trimmed;
-  return `(${trimmed})`;
-}
+const formatPartLabel = normalizePartLabelDisplay;
 
-function isMarkschemeAsset(asset: { location?: string; for_part?: string }): boolean {
+function isMarkschemeAsset(asset: {
+  kind?: string;
+  key?: string;
+  location?: string;
+  for_part?: string;
+}): boolean {
   if (asset.location === "markscheme") return true;
   const fp = (asset.for_part ?? "").trim().toLowerCase();
-  return /scheme|markscheme/.test(fp) || fp === "ms";
+  if (/scheme|markscheme/.test(fp) || fp === "ms") return true;
+  // revisionhub extracts question graphs as kind:"diagram" (or with for_part),
+  // whereas markscheme solution sketches come through as kind:"image" with no for_part.
+  if (asset.key?.startsWith("revisionhub:") && asset.kind === "image" && !fp) {
+    return true;
+  }
+  return false;
 }
 
 function mergeMarkschemeBlocks(lines: string[]): string[] {
@@ -470,10 +477,12 @@ export function DrillView({
   const schemeAssets = assets.filter((a) => isMarkschemeAsset(a));
   const topicTitle = getTopicTitle(manifest, question.subject, question.topic);
   const compactTopic = getCompactTopicLabel(manifest, question.subject, question.topic);
-  const structuredBlocks = shouldRenderStructuredBlocks(question.stem, isCs)
+  const displayStem = cleanStemWithParts(question.stem, question.parts);
+  const organizedParts = organizePartsForDisplay(question.parts);
+  const structuredBlocks = shouldRenderStructuredBlocks(displayStem, isCs)
     ? isCs
-      ? formatCsStructuredBlocks(question.stem)
-      : formatCaseStudyBlocks(question.stem)
+      ? formatCsStructuredBlocks(displayStem)
+      : formatCaseStudyBlocks(displayStem)
     : null;
 
   return (
@@ -604,7 +613,7 @@ export function DrillView({
               </div>
             ) : (
               <div className="question-stem">
-                <MathText text={question.stem} hasAssets={stemAssets.length > 0} />
+                <MathText text={displayStem} hasAssets={stemAssets.length > 0} />
               </div>
             )}
 
@@ -641,15 +650,25 @@ export function DrillView({
                     );
                   }
                   return (
-                    <img
-                      key={key}
-                      src={src}
-                      alt={`Figure ${idx + 1}`}
-                      className="figure-img"
-                      onError={() =>
-                        setHiddenImages((prev) => ({ ...prev, [key]: true }))
-                      }
-                    />
+                    <div key={key} className="stack-sm" style={{ gap: 4 }}>
+                      {asset.for_part && asset.for_part !== "all" && (
+                        <span className="muted mono" style={{ fontSize: "0.75rem" }}>
+                          Diagram &middot; Part ({asset.for_part.replace(/^[()]+|[()]+$/g, "")})
+                        </span>
+                      )}
+                      <img
+                        src={src}
+                        alt={
+                          asset.for_part && asset.for_part !== "all"
+                            ? `Diagram for part ${asset.for_part}`
+                            : `Figure ${idx + 1}`
+                        }
+                        className="figure-img"
+                        onError={() =>
+                          setHiddenImages((prev) => ({ ...prev, [key]: true }))
+                        }
+                      />
+                    </div>
                   );
                 })}
               </div>
@@ -664,7 +683,7 @@ export function DrillView({
             <span className={`pill ${getDifficultyPillClass(question.difficulty)}`}>
               {question.difficulty}
             </span>
-            <span>Total {question.total} marks</span>
+            {question.total > 0 && <span>Total {question.total} marks</span>}
             {question.isAiVariant && (
               <span className="pill pill-accent">AI Shuffled</span>
             )}
@@ -678,23 +697,30 @@ export function DrillView({
 
           {errorBanner && <div className="banner banner-error">{errorBanner}</div>}
 
-          {/* Question Parts */}
+          {/* Question Parts (distinctly ordered and nested under parent letter headers) */}
           <div className="stack-md">
-            {question.parts.map(([label, text, marks], idx) => {
-              const partDisplay = formatPartLabel(label, idx);
+            {organizedParts.map((part) => {
+              const idx = part.index;
+              const partDisplay = part.labelDisplay;
               const showPartText =
-                Boolean(text) &&
-                !(question.parts.length === 1 && text.trim() === question.stem.trim());
+                Boolean(part.text) &&
+                !(organizedParts.length === 1 && part.text.trim() === displayStem.trim());
               const partBlocks =
-                showPartText && isCs ? formatCsStructuredBlocks(text) : null;
-              const useCodeTextarea = isCsCodeAnswerPart(question.stem, text, isCs);
+                showPartText && isCs ? formatCsStructuredBlocks(part.text) : null;
+              const useCodeTextarea =
+                !part.isHeaderOnly && isCsCodeAnswerPart(displayStem, part.text, isCs);
               return (
-                <div key={`${question.id}-part-${idx}`} className="part-block">
+                <div
+                  key={`${question.id}-part-${idx}`}
+                  className={`part-block ${part.isSubpart ? "is-subpart" : ""} ${
+                    part.isHeaderOnly ? "is-header-only" : ""
+                  }`}
+                >
                   <div className="part-head">
                     <span>Part {partDisplay}</span>
-                    {typeof marks === "number" && marks > 0 && (
+                    {part.marks !== null && (
                       <span className="part-marks">
-                        [{marks} {marks === 1 ? "mark" : "marks"}]
+                        [{part.marks} {part.marks === 1 ? "mark" : "marks"}]
                       </span>
                     )}
                   </div>
@@ -717,53 +743,55 @@ export function DrillView({
                       </div>
                     ) : (
                       <div className="question-stem" style={{ fontSize: "0.92rem" }}>
-                        <MathText text={text} hasAssets={stemAssets.length > 0} />
+                        <MathText text={part.text} hasAssets={stemAssets.length > 0} />
                       </div>
                     ))}
-                  <textarea
-                    id={`drill-part-${question.id}-${idx}`}
-                    name={`partAnswer-${idx}`}
-                    className={`textarea ${useCodeTextarea ? "codeans" : ""}`}
-                    placeholder={
-                      useCodeTextarea
-                        ? `Write code / trace for ${partDisplay} (Tab indents)...`
-                        : `Draft your response for ${partDisplay}...`
-                    }
-                    value={answers[idx] ?? ""}
-                    onKeyDown={
-                      useCodeTextarea
-                        ? (e) => {
-                            if (e.key !== "Tab") return;
-                            e.preventDefault();
-                            const ta = e.currentTarget;
-                            const start = ta.selectionStart ?? 0;
-                            const end = ta.selectionEnd ?? 0;
-                            const val = answers[idx] ?? "";
-                            if (e.shiftKey) {
-                              const lineStart = val.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
-                              const prefix = val.slice(lineStart, start);
-                              const rm = Math.min(4, prefix.search(/\S|$/) >= 0 ? prefix.search(/\S|$/) : prefix.length);
-                              if (rm > 0) {
-                                const updated = val.slice(0, lineStart) + val.slice(lineStart + rm);
+                  {!part.isHeaderOnly && (
+                    <textarea
+                      id={`drill-part-${question.id}-${idx}`}
+                      name={`partAnswer-${idx}`}
+                      className={`textarea ${useCodeTextarea ? "codeans" : ""}`}
+                      placeholder={
+                        useCodeTextarea
+                          ? `Write code / trace for ${partDisplay} (Tab indents)...`
+                          : `Draft your response for ${partDisplay}...`
+                      }
+                      value={answers[idx] ?? ""}
+                      onKeyDown={
+                        useCodeTextarea
+                          ? (e) => {
+                              if (e.key !== "Tab") return;
+                              e.preventDefault();
+                              const ta = e.currentTarget;
+                              const start = ta.selectionStart ?? 0;
+                              const end = ta.selectionEnd ?? 0;
+                              const val = answers[idx] ?? "";
+                              if (e.shiftKey) {
+                                const lineStart = val.lastIndexOf("\n", Math.max(0, start - 1)) + 1;
+                                const prefix = val.slice(lineStart, start);
+                                const rm = Math.min(4, prefix.search(/\S|$/) >= 0 ? prefix.search(/\S|$/) : prefix.length);
+                                if (rm > 0) {
+                                  const updated = val.slice(0, lineStart) + val.slice(lineStart + rm);
+                                  setAnswers((prev) => ({ ...prev, [idx]: updated }));
+                                  requestAnimationFrame(() => {
+                                    ta.selectionStart = ta.selectionEnd = Math.max(lineStart, start - rm);
+                                  });
+                                }
+                              } else {
+                                const updated = val.slice(0, start) + "    " + val.slice(end);
                                 setAnswers((prev) => ({ ...prev, [idx]: updated }));
                                 requestAnimationFrame(() => {
-                                  ta.selectionStart = ta.selectionEnd = Math.max(lineStart, start - rm);
+                                  ta.selectionStart = ta.selectionEnd = start + 4;
                                 });
                               }
-                            } else {
-                              const updated = val.slice(0, start) + "    " + val.slice(end);
-                              setAnswers((prev) => ({ ...prev, [idx]: updated }));
-                              requestAnimationFrame(() => {
-                                ta.selectionStart = ta.selectionEnd = start + 4;
-                              });
                             }
-                          }
-                        : undefined
-                    }
-                    onChange={(e) =>
-                      setAnswers((prev) => ({ ...prev, [idx]: e.target.value }))
-                    }
-                  />
+                          : undefined
+                      }
+                      onChange={(e) =>
+                        setAnswers((prev) => ({ ...prev, [idx]: e.target.value }))
+                      }
+                    />
+                  )}
                 </div>
               );
             })}
@@ -919,11 +947,14 @@ export function DrillView({
               {revealed && (
                 <div className="stack-md">
                   <span className="micro-label">Marking Scheme</span>
-                  {question.parts.map(([label, , , markschemeLines], idx) => {
-                    const partDisplay = formatPartLabel(label, idx);
-                    const mergedMs = mergeMarkschemeBlocks(markschemeLines);
-                    return (
-                      <div key={`ms-${question.id}-${idx}`} className="markscheme-box">
+                  {organizedParts
+                    .filter((p) => !p.isHeaderOnly || p.markschemeLines.length > 0)
+                    .map((part) => {
+                      const idx = part.index;
+                      const partDisplay = part.labelDisplay;
+                      const mergedMs = mergeMarkschemeBlocks(part.markschemeLines);
+                      return (
+                        <div key={`ms-${question.id}-${idx}`} className="markscheme-box">
                         <div className="mono" style={{ fontSize: 12, fontWeight: 600 }}>
                           Part {partDisplay}
                         </div>

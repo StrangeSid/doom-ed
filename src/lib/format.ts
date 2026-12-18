@@ -423,6 +423,115 @@ export function formatCsStructuredBlocks(raw: string): CaseStudyBlock[] {
   return blocks;
 }
 
+/**
+ * Cleans PDF replacement-diamond junk (e.g. dotted answer lines from French B),
+ * dangling bilingual Notes/Notas labels, and inline raw Mathpix image URLs.
+ */
+export function sanitizeExtractedText(raw: string): string {
+  if (!raw) return "";
+  return raw
+    .replace(/\r\n/g, "\n")
+    .replace(/\s*\ufffd{2,}\s*/g, " ")
+    .replace(/\ufffd/g, "")
+    .replace(/\\?\[[^\]]*\]?!\[\]\\?\(https:\/\/cdn\.mathpix\.com\/[^)]+\)/gi, "")
+    .replace(/!\[\]\(https:\/\/cdn\.mathpix\.com\/[^)]+\)/gi, "")
+    .replace(/\n*\bNotes\s*\/\s*Notas\s*:?\s*$/i, "")
+    .replace(/[ \t]+\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
+export function normalizePartLabelDisplay(label: string, idx: number): string {
+  let trimmed = label.trim();
+  if (!trimmed) return `(${idx + 1})`;
+  trimmed = trimmed.replace(/^\(i\((i+)\)\)\)$/i, "($1)");
+  if (trimmed === "(i(ii)))") return "(ii)";
+  if (trimmed.startsWith("(") && trimmed.endsWith(")")) return trimmed;
+  if (trimmed.endsWith(")")) return `(${trimmed}`;
+  return `(${trimmed})`;
+}
+
+export interface OrganizedPart {
+  index: number;
+  labelDisplay: string;
+  text: string;
+  marks: number | null;
+  markschemeLines: string[];
+  isHeaderOnly: boolean;
+  isSubpart: boolean;
+  parentLabel?: string;
+}
+
+const ROMAN_PART_RE = /^\((?:i|ii|iii|iv|v|vi|vii|viii)\)$/i;
+const LETTER_PART_RE = /^\([a-h]\)$/i;
+
+/**
+ * Organizes question parts cleanly so header-only letter parts like
+ * "(a) Write down the value of" render distinctly above nested "(i)", "(ii)" subparts
+ * without forcing an empty textarea for the parent header.
+ */
+export function organizePartsForDisplay(
+  parts: Array<[string, string, number | null, string[]]>,
+): OrganizedPart[] {
+  const labels = parts.map(([lbl], i) => normalizePartLabelDisplay(lbl, i));
+  let activeParentLetter = "";
+
+  return parts.map(([_, rawText, marks, msLines], idx) => {
+    const labelDisplay = labels[idx];
+    const cleanText = sanitizeExtractedText(rawText);
+    const isRoman = ROMAN_PART_RE.test(labelDisplay);
+    const isLetter = LETTER_PART_RE.test(labelDisplay);
+    const nextLabel = labels[idx + 1] ?? "";
+    const nextIsRoman = ROMAN_PART_RE.test(nextLabel);
+
+    if (isLetter) {
+      activeParentLetter = labelDisplay;
+    }
+
+    const isHeaderOnly =
+      isLetter &&
+      (marks === null || marks === 0) &&
+      nextIsRoman &&
+      cleanText.length > 0 &&
+      cleanText.length < 140;
+
+    return {
+      index: idx,
+      labelDisplay: isRoman && activeParentLetter ? `${activeParentLetter}${labelDisplay}` : labelDisplay,
+      text: cleanText,
+      marks: typeof marks === "number" && marks > 0 ? marks : null,
+      markschemeLines: (msLines ?? []).map(sanitizeExtractedText).filter(Boolean),
+      isHeaderOnly,
+      isSubpart: isRoman && Boolean(activeParentLetter),
+      parentLabel: isRoman ? activeParentLetter : undefined,
+    };
+  });
+}
+
+/**
+ * When upstream stem holds a broken inline summary like "(a) ... (i) ; (ii) . (b) ..."
+ * while `parts` already contains the real parts with intact LaTeX, keep only the clean stem setup.
+ */
+export function cleanStemWithParts(
+  stem: string,
+  parts: Array<[string, string, number | null, string[]]>,
+): string {
+  const cleaned = sanitizeExtractedText(stem);
+  if (!cleaned || parts.length < 2) return cleaned;
+
+  const hasPartA = parts.some(([lbl]) => /^\(?a\)?/i.test(lbl.trim()));
+  const idxA = cleaned.search(/(?:^|\s)\(a\)\s+/);
+  if (hasPartA && idxA > 15) {
+    const tail = cleaned.slice(idxA);
+    const hasSecondMarker = /\([b-e]\)|\((?:i|ii)\)/i.test(tail);
+    const looksBrokenMath = /\bfor\s+[.,]|\(\s*i\s*\)\s*;|\bvalue of\s*\(i\)\s*;/i.test(tail);
+    if (hasSecondMarker && (looksBrokenMath || parts.length >= 2)) {
+      return cleaned.slice(0, idxA).trim();
+    }
+  }
+  return cleaned;
+}
+
 export function isCodeKeywordOrExpr(token: string): boolean {
   return CS_KEYWORDS.test(token);
 }
