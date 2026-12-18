@@ -32,12 +32,14 @@ import { OnboardingModal, type OnboardingStep } from "./components/OnboardingMod
 import { TodayView } from "./components/TodayView.tsx";
 import { DrillView } from "./components/DrillView.tsx";
 import { TopicsView, type TopicFilterKind } from "./components/TopicsView.tsx";
+import { WeakAreasView } from "./components/WeakAreasView.tsx";
+import type { WeakAreaItem } from "./lib/weakAreas.ts";
 import { CsTerminleView } from "./components/CsTerminleView.tsx";
 import { FeatureRequestsView } from "./components/FeatureRequestsView.tsx";
 import { LearnDrawer } from "./components/LearnDrawer.tsx";
 import { BrandLogo } from "./components/BrandLogo.tsx";
 
-type NavTab = "today" | "drill" | "topics" | "terminle" | "requests";
+type NavTab = "today" | "drill" | "topics" | "weak-areas" | "terminle" | "requests";
 type Theme = "light" | "dark";
 
 const EMPTY_SUMMARY: DrillSummaryResponse = {
@@ -58,6 +60,7 @@ function parseHashTab(): NavTab {
   if (
     hash === "drill" ||
     hash === "topics" ||
+    hash === "weak-areas" ||
     hash === "terminle" ||
     hash === "requests" ||
     hash === "today"
@@ -388,6 +391,25 @@ export function App() {
     navigate("drill");
   };
 
+  const startWeakAreasDrill = (items: WeakAreaItem[], title: string) => {
+    const planned: PlannedQuestion[] = [];
+    for (const item of items) {
+      if (!item.question) continue;
+      const tag = item.state.lastClassification.replace("_", " ");
+      planned.push({
+        question: item.question,
+        bucket: "due_retest",
+        reason: item.isRecovered ? "Recovered check" : `Weak area (${tag})`,
+      });
+    }
+    if (planned.length === 0) return;
+    setCustomDrill({
+      title,
+      items: planned,
+    });
+    navigate("drill");
+  };
+
   if (!authChecked) {
     return (
       <div className="auth-shell">
@@ -532,6 +554,31 @@ export function App() {
               <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
             </svg>
             <span>Topics</span>
+          </button>
+
+          <button
+            type="button"
+            className="nav-tab"
+            aria-selected={tab === "weak-areas"}
+            aria-label="Weak Areas"
+            title="Weak Areas"
+            onClick={() => navigate("weak-areas")}
+          >
+            <svg
+              className="ico"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <circle cx="12" cy="12" r="9" />
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 3v3M12 18v3M3 12h3M18 12h3" />
+            </svg>
+            <span>Weak Areas</span>
           </button>
 
           {hasCs && (
@@ -708,6 +755,7 @@ export function App() {
               setTopicsFilter("all");
               navigate("topics");
             }}
+            onOpenWeakAreas={() => navigate("weak-areas")}
             onEditScope={() => setSubjectsModalStep("scope")}
           />
         )}
@@ -742,6 +790,24 @@ export function App() {
               setLearnTarget({ subjectId, topicCode })
             }
             onSubjectsUpdated={(next) => setSummary((prev) => ({ ...prev, subjects: next }))}
+          />
+        )}
+
+        {tab === "weak-areas" && (
+          <WeakAreasView
+            manifest={manifest}
+            userSubjects={summary.subjects}
+            questions={questions}
+            questionStates={summary.questionStates}
+            questionsLoading={questionsLoading}
+            onPracticeWeakAreas={startWeakAreasDrill}
+            onOpenLearn={(subjectId, topicCode) =>
+              setLearnTarget({ subjectId, topicCode })
+            }
+            onGoToDrill={() => {
+              setCustomDrill(null);
+              navigate("drill");
+            }}
           />
         )}
 

@@ -130,101 +130,103 @@ export function LearnDrawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <aside className="drawer stack-md">
-        <div className="row-between">
-          <div>
-            <div className="row" style={{ gap: 6 }}>
-              <span className="pill">{subjectName}</span>
-              <span className="pill mono">
-                {getCompactTopicLabel(manifest, subjectId, topicCode)}
+      <aside className="drawer">
+        <div className="stack-md">
+          <div className="row-between">
+            <div>
+              <div className="row" style={{ gap: 6 }}>
+                <span className="pill">{subjectName}</span>
+                <span className="pill mono">
+                  {getCompactTopicLabel(manifest, subjectId, topicCode)}
+                </span>
+              </div>
+              <h2 className="section-title" style={{ marginTop: 8 }}>
+                {topicTitle}
+              </h2>
+            </div>
+            <button type="button" className="btn btn-sm" onClick={onClose}>
+              Close
+            </button>
+          </div>
+
+          <div className="card card-sm stack-sm">
+            <div className="row-between">
+              <span style={{ fontSize: 13, fontWeight: 500 }}>Topic clarity</span>
+              <span className="mono" style={{ fontSize: 13 }}>
+                {clarityRow ? `${clarityScore}%` : "Unseen (0% baseline)"}
               </span>
             </div>
-            <h2 className="section-title" style={{ marginTop: 8 }}>
-              {topicTitle}
-            </h2>
+            <div className="meter">
+              <div className="meter-fill" style={{ width: `${clarityScore}%` }} />
+            </div>
+            <div className="row" style={{ gap: 8, marginTop: 4 }}>
+              <span className="pill pill-danger">
+                Concept gaps: {clarityRow?.conceptGaps ?? 0}
+              </span>
+              <span className="pill pill-warn">
+                Command terms: {clarityRow?.commandTermMisses ?? 0}
+              </span>
+              <span className="pill">
+                Careless: {clarityRow?.carelessCount ?? 0}
+              </span>
+            </div>
           </div>
-          <button type="button" className="btn btn-sm" onClick={onClose}>
-            Close
-          </button>
-        </div>
 
-        <div className="card card-sm stack-sm">
-          <div className="row-between">
-            <span style={{ fontSize: 13, fontWeight: 500 }}>Topic clarity</span>
-            <span className="mono" style={{ fontSize: 13 }}>
-              {clarityRow ? `${clarityScore}%` : "Unseen (0% baseline)"}
-            </span>
-          </div>
-          <div className="meter">
-            <div className="meter-fill" style={{ width: `${clarityScore}%` }} />
-          </div>
-          <div className="row" style={{ gap: 8, marginTop: 4 }}>
-            <span className="pill pill-danger">
-              Concept gaps: {clarityRow?.conceptGaps ?? 0}
-            </span>
-            <span className="pill pill-warn">
-              Command terms: {clarityRow?.commandTermMisses ?? 0}
-            </span>
-            <span className="pill">
-              Careless: {clarityRow?.carelessCount ?? 0}
-            </span>
-          </div>
-        </div>
+          {loading && <p className="muted">Loading IB resources...</p>}
+          {error && <div className="banner banner-error">{error}</div>}
 
-        {loading && <p className="muted">Loading IB resources...</p>}
-        {error && <div className="banner banner-error">{error}</div>}
+          {!loading && !error && groupedResources.size === 0 && (
+            <p className="muted" style={{ fontSize: 13.5 }}>
+              No catalogued online resources found for this subject yet.
+            </p>
+          )}
 
-        {!loading && !error && groupedResources.size === 0 && (
-          <p className="muted" style={{ fontSize: 13.5 }}>
-            No catalogued online resources found for this subject yet.
-          </p>
-        )}
-
-        <div className="stack-md">
-          {RESOURCE_GROUPS.map((group) => {
-            const items = groupedResources.get(group);
-            if (!items || items.length === 0) return null;
-            return (
-              <div key={group} className="stack-sm">
-                <h3 style={{ margin: 0, fontSize: 13.5, fontWeight: 600 }}>{group}</h3>
-                {items.slice(0, 12).map((item) => (
-                  <a
-                    key={item.sha256 + item.url}
-                    href={item.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="subtle-link-card"
-                  >
-                    <div style={{ minWidth: 0 }}>
-                      <div
-                        style={{
-                          fontSize: 13.5,
-                          fontWeight: 500,
-                          overflow: "hidden",
-                          textOverflow: "ellipsis",
-                          whiteSpace: "nowrap",
-                        }}
-                      >
-                        {item.title}
+          <div className="stack-md">
+            {RESOURCE_GROUPS.map((group) => {
+              const items = groupedResources.get(group);
+              if (!items || items.length === 0) return null;
+              return (
+                <div key={group} className="stack-sm">
+                  <h3 style={{ margin: 0, fontSize: 13.5, fontWeight: 600 }}>{group}</h3>
+                  {items.slice(0, 12).map((item) => (
+                    <a
+                      key={item.sha256 + item.url}
+                      href={item.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="subtle-link-card"
+                    >
+                      <div style={{ minWidth: 0 }}>
+                        <div
+                          style={{
+                            fontSize: 13.5,
+                            fontWeight: 500,
+                            overflow: "hidden",
+                            textOverflow: "ellipsis",
+                            whiteSpace: "nowrap",
+                          }}
+                        >
+                          {item.title}
+                        </div>
+                        <div className="row" style={{ gap: 6, marginTop: 3 }}>
+                          {item.year && <span className="pill mono">{item.year}</span>}
+                          {item.level && <span className="pill">{item.level}</span>}
+                          {item.source && (
+                            <span className="muted" style={{ fontSize: 12 }}>
+                              {item.source}
+                            </span>
+                          )}
+                        </div>
                       </div>
-                      <div className="row" style={{ gap: 6, marginTop: 3 }}>
-                        {item.year && <span className="pill mono">{item.year}</span>}
-                        {item.level && <span className="pill">{item.level}</span>}
-                        {item.source && (
-                          <span className="muted" style={{ fontSize: 12 }}>
-                            {item.source}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                    <span className="muted" style={{ fontSize: 12.5, flexShrink: 0 }}>
-                      Open ↗
-                    </span>
-                  </a>
-                ))}
-              </div>
-            );
-          })}
+                      <span className="muted" style={{ fontSize: 12.5, flexShrink: 0 }}>
+                        Open ↗
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
         </div>
       </aside>
     </div>

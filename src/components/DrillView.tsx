@@ -25,6 +25,7 @@ import {
   getSubjectName,
   getTopicTitle,
   isAudioMissingQuestion,
+  mergeMarkschemeBlocks,
   normalizePartLabelDisplay,
   organizePartsForDisplay,
   parseVraiFauxAnswer,
@@ -57,35 +58,6 @@ function isMarkschemeAsset(asset: {
     return true;
   }
   return false;
-}
-
-function mergeMarkschemeBlocks(lines: string[]): string[] {
-  const merged: string[] = [];
-  let inBlock = false;
-  let buf: string[] = [];
-
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (trimmed === "$$") {
-      if (!inBlock) {
-        inBlock = true;
-        buf = ["$$"];
-      } else {
-        buf.push("$$");
-        merged.push(buf.join("\n"));
-        inBlock = false;
-        buf = [];
-      }
-    } else if (inBlock) {
-      buf.push(line);
-    } else {
-      merged.push(line);
-    }
-  }
-  if (inBlock && buf.length > 0) {
-    merged.push(buf.join("\n"));
-  }
-  return merged;
 }
 
 function shouldRenderStructuredBlocks(stem: string, isCs: boolean): boolean {

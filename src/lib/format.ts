@@ -2436,3 +2436,36 @@ export function studentAnswerToQuillHtml(raw: string): string {
 
   return out.join("");
 }
+
+/**
+ * Merges multi-line `$$` display-math blocks inside markscheme line arrays so
+ * KaTeX receives complete display equations instead of split delimiter lines.
+ */
+export function mergeMarkschemeBlocks(lines: string[]): string[] {
+  const merged: string[] = [];
+  let inBlock = false;
+  let buf: string[] = [];
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    if (trimmed === "$$") {
+      if (!inBlock) {
+        inBlock = true;
+        buf = ["$$"];
+      } else {
+        buf.push("$$");
+        merged.push(buf.join("\n"));
+        inBlock = false;
+        buf = [];
+      }
+    } else if (inBlock) {
+      buf.push(line);
+    } else {
+      merged.push(line);
+    }
+  }
+  if (inBlock && buf.length > 0) {
+    merged.push(buf.join("\n"));
+  }
+  return merged;
+}

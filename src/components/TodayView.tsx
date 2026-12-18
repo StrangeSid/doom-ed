@@ -34,6 +34,7 @@ interface TodayViewProps {
   onStartTopicDrill: (subjectId: string, topicCode: string) => void;
   onOpenTerminle: () => void;
   onOpenTopics: () => void;
+  onOpenWeakAreas?: () => void;
   onEditScope: () => void;
 }
 
@@ -49,6 +50,7 @@ export function TodayView({
   onStartTopicDrill,
   onOpenTerminle,
   onOpenTopics,
+  onOpenWeakAreas,
   onEditScope,
 }: TodayViewProps) {
   const clarityMap = useMemo(
@@ -222,9 +224,20 @@ export function TodayView({
       <div className="home-grid">
         <div className="home-primary">
           <div>
-            <span className="micro-label">
-              {hasMissedSection ? "Top missed topics" : "Priority focus topics"}
-            </span>
+            <div className="row-between" style={{ gap: 8 }}>
+              <span className="micro-label">
+                {hasMissedSection ? "Top missed topics" : "Priority focus topics"}
+              </span>
+              {onOpenWeakAreas && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-xs"
+                  onClick={onOpenWeakAreas}
+                >
+                  Weak areas &rarr;
+                </button>
+              )}
+            </div>
 
             {spotlightTopics.length === 0 ? (
               <div className="side-card" style={{ marginTop: 12 }}>
