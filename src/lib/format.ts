@@ -1582,3 +1582,821 @@ export function pruneFocusTopicsForLevel(
   );
   return focusTopics.filter((code) => allowedCodes.has(code));
 }
+
+function escapeHtml(text: string): string {
+  return text
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function decodeHtmlEntities(text: string): string {
+  return text
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&#(\d+);/g, (raw, dec: string) => {
+      const code = Number.parseInt(dec, 10);
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : raw;
+    })
+    .replace(/&#x([0-9a-f]+);/gi, (raw, hex: string) => {
+      const code = Number.parseInt(hex, 16);
+      return Number.isFinite(code) && code >= 0 && code <= 0x10ffff
+        ? String.fromCodePoint(code)
+        : raw;
+    })
+    .replace(/&quot;/gi, '"')
+    .replace(/&#0*39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&amp;/gi, "&");
+}
+
+function buildQuillTableHtml(
+  headers: string[],
+  rows: string[][],
+  formatCell: (cell: string) => string,
+): string {
+  if (headers.length === 0 && rows.length === 0) return "";
+  const width = Math.max(1, headers.length, ...rows.map((r) => r.length));
+  const trs: string[] = [];
+  if (headers.length > 0) {
+    const normHeaders = normalizeRowWidth(headers, width);
+    trs.push(`<tr>${normHeaders.map((c) => `<td>${formatCell(c)}</td>`).join("")}</tr>`);
+  }
+  for (const row of rows) {
+    const normRow = normalizeRowWidth(row, width);
+    trs.push(`<tr>${normRow.map((c) => `<td>${formatCell(c)}</td>`).join("")}</tr>`);
+  }
+  return `<table><tbody>${trs.join("")}</tbody></table>`;
+}
+
+/** Builds clean `<table><tbody><tr><td>...</td></tr></tbody></table>` HTML with escaped cell text. */
+export function buildTableHtml(headers: string[], rows: string[][]): string {
+  return buildQuillTableHtml(headers, rows, escapeHtml);
+}
+
+type HtmlNode =
+  | { type: "text"; value: string }
+  | { type: "element"; tag: string; attrs: Record<string, string>; children: HtmlNode[] };
+
+const VOID_HTML_TAGS = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "param",
+  "source",
+  "track",
+  "wbr",
+]);
+
+function parseTagAttrs(rawAttrs: string): Record<string, string> {
+  const attrs = Object.create(null) as Record<string, string>;
+  const attrRe = /([a-zA-Z0-9_-]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
+  for (const m of rawAttrs.matchAll(attrRe)) {
+    const key = m[1].toLowerCase();
+    const val = m[2] ?? m[3] ?? m[4] ?? "";
+    attrs[key] = decodeHtmlEntities(val);
+  }
+  return attrs;
+}
+
+function findTagEnd(html: string, from: number): number {
+  let quote: '"' | "'" | null = null;
+  for (let i = from; i < html.length; i += 1) {
+    const ch = html[i];
+    if (quote) {
+      if (ch === quote) quote = null;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      quote = ch;
+    } else if (ch === ">") {
+      return i;
+    }
+  }
+  return -1;
+}
+
+function parseHtmlFragment(html: string): HtmlNode[] {
+  const root: { tag: string; attrs: Record<string, string>; children: HtmlNode[] } = {
+    tag: "#root",
+    attrs: Object.create(null) as Record<string, string>,
+    children: [],
+  };
+  const stack = [root];
+  let pos = 0;
+
+  while (pos < html.length) {
+    const lt = html.indexOf("<", pos);
+    if (lt === -1) {
+      const tail = html.slice(pos);
+      if (tail) stack[stack.length - 1].children.push({ type: "text", value: decodeHtmlEntities(tail) });
+      break;
+    }
+
+    if (lt > pos) {
+      stack[stack.length - 1].children.push({
+        type: "text",
+        value: decodeHtmlEntities(html.slice(pos, lt)),
+      });
+    }
+
+    if (html.startsWith("<!--", lt)) {
+      const endComment = html.indexOf("-->", lt + 4);
+      pos = endComment === -1 ? html.length : endComment + 3;
+      continue;
+    }
+
+    const gt = findTagEnd(html, lt + 1);
+    if (gt === -1) {
+      stack[stack.length - 1].children.push({
+        type: "text",
+        value: decodeHtmlEntities(html.slice(lt)),
+      });
+      break;
+    }
+
+    const inside = html.slice(lt + 1, gt).trim();
+    pos = gt + 1;
+
+    if (!inside) continue;
+
+    if (inside.startsWith("/")) {
+      const closeTag = inside.slice(1).trim().toLowerCase();
+      for (let k = stack.length - 1; k >= 1; k -= 1) {
+        if (stack[k].tag === closeTag) {
+          stack.length = k;
+          break;
+        }
+      }
+      continue;
+    }
+
+    const selfClosing = inside.endsWith("/");
+    const cleanInside = selfClosing ? inside.slice(0, -1).trim() : inside;
+    const tagMatch = cleanInside.match(/^([a-zA-Z][a-zA-Z0-9-]*)(?:\s+([\s\S]*))?$/);
+    if (!tagMatch) {
+      stack[stack.length - 1].children.push({
+        type: "text",
+        value: decodeHtmlEntities(html.slice(lt, gt + 1)),
+      });
+      continue;
+    }
+
+    const tag = tagMatch[1].toLowerCase();
+    if (tag === "script" || tag === "style") {
+      if (!selfClosing) {
+        const closeRe = new RegExp(`</${tag}\\s*>`, "i");
+        const closeMatch = closeRe.exec(html.slice(pos));
+        pos = closeMatch ? pos + closeMatch.index + closeMatch[0].length : html.length;
+      }
+      continue;
+    }
+
+    const attrs = tagMatch[2] ? parseTagAttrs(tagMatch[2]) : (Object.create(null) as Record<string, string>);
+    const node: HtmlNode & { type: "element" } = { type: "element", tag, attrs, children: [] };
+    stack[stack.length - 1].children.push(node);
+
+    if (!selfClosing && !VOID_HTML_TAGS.has(tag)) {
+      stack.push(node);
+    }
+  }
+
+  return root.children;
+}
+
+function hasHtmlClass(node: HtmlNode, className: string): boolean {
+  if (node.type !== "element") return false;
+  const cls = node.attrs.class;
+  if (!cls) return false;
+  return cls.split(/\s+/).includes(className);
+}
+
+function wrapInlineToken(inner: string, prefix: string, suffix: string): string {
+  if (!inner) return "";
+  if (!inner.trim()) return inner;
+  const m = inner.match(/^(\s*)([\s\S]*?)(\s*)$/);
+  if (!m) return `${prefix}${inner}${suffix}`;
+  return `${m[1]}${prefix}${m[2]}${suffix}${m[3]}`;
+}
+
+function collectPlainText(nodes: HtmlNode[]): string {
+  let out = "";
+  for (const node of nodes) {
+    if (node.type === "text") {
+      out += node.value;
+      continue;
+    }
+    if (node.tag === "br") {
+      out += "\n";
+      continue;
+    }
+    if (node.tag === "select" || hasHtmlClass(node, "ql-ui")) {
+      continue;
+    }
+    out += collectPlainText(node.children);
+  }
+  return out;
+}
+
+function longestBacktickRun(text: string): number {
+  let max = 0;
+  for (const m of text.matchAll(/`+/g)) {
+    if (m[0].length > max) max = m[0].length;
+  }
+  return max;
+}
+
+function renderInlineCode(raw: string): string {
+  if (!raw) return "";
+  const tickLen = longestBacktickRun(raw) + 1;
+  const ticks = "`".repeat(tickLen);
+  const pad = tickLen > 1 && (raw.startsWith("`") || raw.endsWith("`")) ? " " : "";
+  return `${ticks}${pad}${raw}${pad}${ticks}`;
+}
+
+function renderInlineNodes(nodes: HtmlNode[]): string {
+  let out = "";
+  for (let i = 0; i < nodes.length; i += 1) {
+    const node = nodes[i];
+    if (node.type === "text") {
+      out += node.value;
+      continue;
+    }
+    if (node.tag === "select" || hasHtmlClass(node, "ql-ui")) {
+      continue;
+    }
+    if (node.tag === "br") {
+      out += "\n";
+      continue;
+    }
+    if (node.tag === "code") {
+      out += renderInlineCode(collectPlainText(node.children));
+      continue;
+    }
+    const inner = renderInlineNodes(node.children);
+    switch (node.tag) {
+      case "strong":
+      case "b":
+        out += wrapInlineToken(inner, "**", "**");
+        break;
+      case "em":
+      case "i":
+        out += wrapInlineToken(inner, "*", "*");
+        break;
+      case "s":
+      case "strike":
+      case "del":
+        out += wrapInlineToken(inner, "~~", "~~");
+        break;
+      case "u":
+        out += wrapInlineToken(inner, "<u>", "</u>");
+        break;
+      case "sub":
+        out += wrapInlineToken(inner, "<sub>", "</sub>");
+        break;
+      case "sup":
+        out += wrapInlineToken(inner, "<sup>", "</sup>");
+        break;
+      case "p":
+      case "div": {
+        const trimmed = inner.trim();
+        if (trimmed) {
+          if (out && !out.endsWith("\n") && !out.endsWith(" ")) out += " ";
+          out += trimmed;
+        }
+        break;
+      }
+      default:
+        out += inner;
+        break;
+    }
+  }
+  return out;
+}
+
+function renderCodeBlockNode(node: HtmlNode & { type: "element" }): string {
+  let code = "";
+  if (node.tag === "pre") {
+    code = collectPlainText(node.children).replace(/^\n/, "").replace(/\n$/, "");
+  } else {
+    const lines: string[] = [];
+    for (const child of node.children) {
+      if (child.type === "element" && hasHtmlClass(child, "ql-code-block")) {
+        lines.push(collectPlainText(child.children).replace(/\n$/, ""));
+      }
+    }
+    code = lines.length > 0 ? lines.join("\n") : collectPlainText(node.children).replace(/\n$/, "");
+  }
+  const fence = "`".repeat(Math.max(3, longestBacktickRun(code) + 1));
+  return `${fence}\n${code}\n${fence}`;
+}
+
+function renderListNode(node: HtmlNode & { type: "element" }, ordered: boolean, depth = 0): string {
+  const lines: string[] = [];
+  let index = 1;
+
+  for (const child of node.children) {
+    if (child.type !== "element" || child.tag !== "li") continue;
+
+    const inlineParts: HtmlNode[] = [];
+    const nestedLists: Array<HtmlNode & { type: "element" }> = [];
+    for (const liChild of child.children) {
+      if (liChild.type === "element" && (liChild.tag === "ul" || liChild.tag === "ol")) {
+        nestedLists.push(liChild);
+      } else {
+        inlineParts.push(liChild);
+      }
+    }
+
+    const listKind = child.attrs["data-list"];
+    const isOrdered =
+      listKind === "ordered" ? true : listKind === "bullet" ? false : ordered;
+    const itemText = renderInlineNodes(inlineParts).replace(/\s*\n\s*/g, " ").trim();
+
+    if (itemText || nestedLists.length === 0) {
+      const indent = "  ".repeat(depth);
+      const bullet = isOrdered ? `${index}. ` : "- ";
+      lines.push(`${indent}${bullet}${itemText}`.trimEnd());
+    }
+    if (isOrdered) index += 1;
+
+    for (const nested of nestedLists) {
+      const nestedOut = renderListNode(nested, nested.tag === "ol", depth + 1);
+      if (nestedOut) lines.push(nestedOut);
+    }
+  }
+
+  return lines.join("\n");
+}
+
+function extractTableRows(containerNodes: HtmlNode[]): string[][] {
+  const rows: string[][] = [];
+  for (const node of containerNodes) {
+    if (node.type !== "element") continue;
+    if (node.tag === "tr") {
+      const cells: string[] = [];
+      for (const cell of node.children) {
+        if (cell.type === "element" && (cell.tag === "td" || cell.tag === "th")) {
+          const cellText = renderInlineNodes(cell.children).replace(/\s*\n\s*/g, " ").trim();
+          cells.push(cellText);
+        }
+      }
+      if (cells.length > 0) rows.push(cells);
+    } else if (node.tag === "thead" || node.tag === "tbody" || node.tag === "tfoot") {
+      rows.push(...extractTableRows(node.children));
+    }
+  }
+  return rows;
+}
+
+function renderTableNode(node: HtmlNode & { type: "element" }): string {
+  const theadRows: string[][] = [];
+  const otherRows: string[][] = [];
+
+  for (const child of node.children) {
+    if (child.type !== "element") continue;
+    if (child.tag === "thead") {
+      theadRows.push(...extractTableRows([child]));
+    } else if (child.tag === "tbody" || child.tag === "tfoot" || child.tag === "tr") {
+      otherRows.push(...extractTableRows([child]));
+    }
+  }
+
+  if (theadRows.length > 0) {
+    return serializeMarkdownTable(theadRows[0], [...theadRows.slice(1), ...otherRows]);
+  }
+  if (otherRows.length > 0) {
+    return serializeMarkdownTable(otherRows[0], otherRows.slice(1));
+  }
+  return "";
+}
+
+const BLOCK_TAGS = new Set([
+  "p",
+  "div",
+  "pre",
+  "ul",
+  "ol",
+  "table",
+  "blockquote",
+  "h1",
+  "h2",
+  "h3",
+  "h4",
+  "h5",
+  "h6",
+]);
+
+function renderHtmlBlocks(nodes: HtmlNode[]): string[] {
+  const blocks: string[] = [];
+  let inlineBuf: HtmlNode[] = [];
+
+  const flushInline = () => {
+    if (inlineBuf.length === 0) return;
+    const text = renderInlineNodes(inlineBuf).trim();
+    inlineBuf = [];
+    if (text) blocks.push(text);
+  };
+
+  for (const node of nodes) {
+    if (node.type === "text" || !BLOCK_TAGS.has(node.tag)) {
+      inlineBuf.push(node);
+      continue;
+    }
+
+    flushInline();
+
+    if (node.tag === "pre" || (node.tag === "div" && hasHtmlClass(node, "ql-code-block-container"))) {
+      blocks.push(renderCodeBlockNode(node));
+      continue;
+    }
+    if (node.tag === "ul") {
+      const listMd = renderListNode(node, false);
+      if (listMd) blocks.push(listMd);
+      continue;
+    }
+    if (node.tag === "ol") {
+      const listMd = renderListNode(node, true);
+      if (listMd) blocks.push(listMd);
+      continue;
+    }
+    if (node.tag === "table") {
+      const tableMd = renderTableNode(node);
+      if (tableMd) blocks.push(tableMd);
+      continue;
+    }
+
+    const hasBlockChild = node.children.some(
+      (child) => child.type === "element" && BLOCK_TAGS.has(child.tag),
+    );
+    if (node.tag === "div" && hasBlockChild) {
+      blocks.push(...renderHtmlBlocks(node.children));
+      continue;
+    }
+
+    const text = renderInlineNodes(node.children)
+      .split("\n")
+      .map((line) => line.trimEnd())
+      .join("\n")
+      .trim();
+    if (text) blocks.push(text);
+  }
+
+  flushInline();
+  return blocks;
+}
+
+/**
+ * Converts Quill `getSemanticHTML()` output into clean, compact Markdown/text
+ * suitable for LLM grading and persistent answer state.
+ */
+export function quillHtmlToStudentAnswer(html: string): string {
+  if (!html || !html.trim()) return "";
+  const nodes = parseHtmlFragment(html);
+  const blocks = renderHtmlBlocks(nodes);
+  return blocks.join("\n\n").trim();
+}
+
+function matchInlineCodeAt(text: string, pos: number): { code: string; nextPos: number } | null {
+  if (text[pos] !== "`") return null;
+  let tickEnd = pos;
+  while (tickEnd < text.length && text[tickEnd] === "`") tickEnd += 1;
+  const tickLen = tickEnd - pos;
+
+  let j = tickEnd;
+  while (j < text.length) {
+    if (text[j] === "\n") return null;
+    if (text[j] === "`") {
+      let closeEnd = j;
+      while (closeEnd < text.length && text[closeEnd] === "`") closeEnd += 1;
+      if (closeEnd - j === tickLen) {
+        let code = text.slice(tickEnd, j);
+        if (code.length >= 2 && code.startsWith(" ") && code.endsWith(" ") && /[^ ]/.test(code)) {
+          code = code.slice(1, -1);
+        }
+        return { code, nextPos: closeEnd };
+      }
+      j = closeEnd;
+      continue;
+    }
+    j += 1;
+  }
+  return null;
+}
+
+const WHITELISTED_INLINE_OPEN_RE = /^<(u|sub|sup)>/i;
+
+function findBalancedInlineTagEnd(
+  text: string,
+  tag: "u" | "sub" | "sup",
+  afterOpenGt: number,
+): { innerEnd: number; nextPos: number } | null {
+  const openToken = `<${tag}>`;
+  const closeToken = `</${tag}>`;
+  let depth = 1;
+  let j = afterOpenGt;
+
+  while (j < text.length) {
+    if (text[j] === "`") {
+      const codeMatch = matchInlineCodeAt(text, j);
+      if (codeMatch) {
+        j = codeMatch.nextPos;
+        continue;
+      }
+    }
+    if (text[j] === "<") {
+      const slice = text.slice(j, j + closeToken.length).toLowerCase();
+      if (slice.startsWith(openToken)) {
+        depth += 1;
+        j += openToken.length;
+        continue;
+      }
+      if (slice === closeToken) {
+        depth -= 1;
+        if (depth === 0) {
+          return { innerEnd: j, nextPos: j + closeToken.length };
+        }
+        j += closeToken.length;
+        continue;
+      }
+    }
+    j += 1;
+  }
+
+  return null;
+}
+
+function findInlineMarkerClose(
+  text: string,
+  marker: "**" | "~~" | "*",
+  afterOpen: number,
+): { innerEnd: number; nextPos: number } | null {
+  if (afterOpen >= text.length || /\s/.test(text[afterOpen])) return null;
+
+  let j = afterOpen;
+  while (j < text.length) {
+    if (text[j] === "\n") return null;
+    if (text[j] === "`") {
+      const codeMatch = matchInlineCodeAt(text, j);
+      if (codeMatch) {
+        j = codeMatch.nextPos;
+        continue;
+      }
+    }
+
+    if (marker === "**" || marker === "~~") {
+      const ch = marker[0];
+      if (text.startsWith(marker, j)) {
+        let runEnd = j + 2;
+        while (runEnd < text.length && text[runEnd] === ch) runEnd += 1;
+        const closeIdx = runEnd - 2;
+        if (closeIdx > afterOpen && !/\s/.test(text[closeIdx - 1])) {
+          return { innerEnd: closeIdx, nextPos: runEnd };
+        }
+        j = runEnd;
+        continue;
+      }
+    } else if (text[j] === "*") {
+      if (text[j + 1] === "*") {
+        j += 2;
+        continue;
+      }
+      if (j > afterOpen && !/\s/.test(text[j - 1])) {
+        return { innerEnd: j, nextPos: j + 1 };
+      }
+    }
+
+    j += 1;
+  }
+
+  return null;
+}
+
+function formatInlineMarkdownToHtml(text: string): string {
+  let out = "";
+  let pos = 0;
+
+  while (pos < text.length) {
+    const ch = text[pos];
+
+    if (ch === "`") {
+      const codeMatch = matchInlineCodeAt(text, pos);
+      if (codeMatch) {
+        out += `<code>${escapeHtml(codeMatch.code)}</code>`;
+        pos = codeMatch.nextPos;
+        continue;
+      }
+    }
+
+    if (ch === "<") {
+      const openMatch = text.slice(pos).match(WHITELISTED_INLINE_OPEN_RE);
+      if (openMatch) {
+        const tag = openMatch[1].toLowerCase() as "u" | "sub" | "sup";
+        const afterGt = pos + openMatch[0].length;
+        const balanced = findBalancedInlineTagEnd(text, tag, afterGt);
+        if (balanced) {
+          const innerHtml = formatInlineMarkdownToHtml(text.slice(afterGt, balanced.innerEnd));
+          out += `<${tag}>${innerHtml}</${tag}>`;
+          pos = balanced.nextPos;
+          continue;
+        }
+      }
+    }
+
+    if (ch === "*" && text[pos + 1] === "*") {
+      const boldClose = findInlineMarkerClose(text, "**", pos + 2);
+      if (boldClose) {
+        const innerHtml = formatInlineMarkdownToHtml(text.slice(pos + 2, boldClose.innerEnd));
+        out += `<strong>${innerHtml}</strong>`;
+        pos = boldClose.nextPos;
+        continue;
+      }
+    }
+
+    if (ch === "~" && text[pos + 1] === "~") {
+      const strikeClose = findInlineMarkerClose(text, "~~", pos + 2);
+      if (strikeClose) {
+        const innerHtml = formatInlineMarkdownToHtml(text.slice(pos + 2, strikeClose.innerEnd));
+        out += `<s>${innerHtml}</s>`;
+        pos = strikeClose.nextPos;
+        continue;
+      }
+    }
+
+    if (ch === "*" && text[pos + 1] !== "*") {
+      const emClose = findInlineMarkerClose(text, "*", pos + 1);
+      if (emClose) {
+        const innerHtml = formatInlineMarkdownToHtml(text.slice(pos + 1, emClose.innerEnd));
+        out += `<em>${innerHtml}</em>`;
+        pos = emClose.nextPos;
+        continue;
+      }
+    }
+
+    out += escapeHtml(ch);
+    pos += 1;
+  }
+
+  return out;
+}
+
+interface ParsedListItem {
+  indent: number;
+  ordered: boolean;
+  text: string;
+}
+
+function renderListItemsToHtml(items: ParsedListItem[]): string {
+  if (items.length === 0) return "";
+  let html = "";
+  const stack: Array<{ tag: "ul" | "ol"; indent: number }> = [];
+
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i];
+    const tag: "ul" | "ol" = item.ordered ? "ol" : "ul";
+
+    while (stack.length > 0 && item.indent < stack[stack.length - 1].indent) {
+      const closed = stack.pop()!;
+      html += `</li></${closed.tag}>`;
+    }
+
+    if (stack.length === 0) {
+      stack.push({ tag, indent: item.indent });
+      html += `<${tag}><li>${formatInlineMarkdownToHtml(item.text)}`;
+    } else if (item.indent > stack[stack.length - 1].indent) {
+      stack.push({ tag, indent: item.indent });
+      html += `<${tag}><li>${formatInlineMarkdownToHtml(item.text)}`;
+    } else if (stack[stack.length - 1].tag !== tag) {
+      const closed = stack.pop()!;
+      html += `</li></${closed.tag}>`;
+      stack.push({ tag, indent: item.indent });
+      html += `<${tag}><li>${formatInlineMarkdownToHtml(item.text)}`;
+    } else {
+      html += `</li><li>${formatInlineMarkdownToHtml(item.text)}`;
+    }
+  }
+
+  while (stack.length > 0) {
+    const closed = stack.pop()!;
+    html += `</li></${closed.tag}>`;
+  }
+
+  return html;
+}
+
+const LIST_LINE_RE = /^(\s*)(?:([-*])|(\d+)\.)\s+(.*)$/;
+
+/**
+ * Converts plain text / Markdown student answers (paragraphs, inline formatting,
+ * lists, fenced code blocks, and Markdown pipe tables) into safe, escaped HTML
+ * for Quill `clipboard.dangerouslyPasteHTML`.
+ */
+export function studentAnswerToQuillHtml(raw: string): string {
+  if (!raw || !raw.trim()) return "";
+  const lines = raw.replace(/\r\n/g, "\n").split("\n");
+  const out: string[] = [];
+
+  let i = 0;
+  while (i < lines.length) {
+    const line = lines[i];
+    const trimmed = line.trim();
+
+    if (!trimmed) {
+      i += 1;
+      continue;
+    }
+
+    // Fenced code block (``` or ````)
+    const fenceMatch = trimmed.match(/^(`{3,})/);
+    if (fenceMatch) {
+      const fence = fenceMatch[1];
+      const closeFenceRe = new RegExp(`^\`{${fence.length},}\\s*$`);
+      const codeLines: string[] = [];
+      i += 1;
+      while (i < lines.length && !closeFenceRe.test(lines[i].trim())) {
+        codeLines.push(lines[i]);
+        i += 1;
+      }
+      if (i < lines.length && closeFenceRe.test(lines[i].trim())) {
+        i += 1;
+      }
+      out.push(`<pre>${escapeHtml(codeLines.join("\n"))}</pre>`);
+      continue;
+    }
+
+    // Markdown pipe table
+    if (/^\|.*\|$/.test(trimmed) && i + 1 < lines.length && /^\|.*\|$/.test(lines[i + 1].trim())) {
+      const tableLines: string[] = [trimmed];
+      let j = i + 1;
+      while (j < lines.length && /^\|.*\|$/.test(lines[j].trim())) {
+        tableLines.push(lines[j].trim());
+        j += 1;
+      }
+      const parsedTable = parseMarkdownTable(tableLines.join("\n"));
+      if (parsedTable) {
+        const tableHtml = buildQuillTableHtml(
+          parsedTable.headers,
+          parsedTable.rows,
+          formatInlineMarkdownToHtml,
+        );
+        if (tableHtml) out.push(tableHtml);
+        i = j;
+        continue;
+      }
+    }
+
+    // Ordered or unordered list
+    const listMatch = line.match(LIST_LINE_RE);
+    if (listMatch) {
+      const items: ParsedListItem[] = [];
+      while (i < lines.length) {
+        const m = lines[i].match(LIST_LINE_RE);
+        if (!m) break;
+        items.push({
+          indent: Math.floor(m[1].length / 2),
+          ordered: Boolean(m[3]),
+          text: m[4].trim(),
+        });
+        i += 1;
+      }
+      out.push(renderListItemsToHtml(items));
+      continue;
+    }
+
+    // Regular paragraph lines until blank line or next block construct
+    const paraLines: string[] = [];
+    while (i < lines.length) {
+      const cur = lines[i];
+      const curTrim = cur.trim();
+      if (!curTrim) break;
+      if (/^`{3,}/.test(curTrim)) break;
+      if (LIST_LINE_RE.test(cur)) break;
+      if (
+        /^\|.*\|$/.test(curTrim) &&
+        i + 1 < lines.length &&
+        /^\|.*\|$/.test(lines[i + 1].trim()) &&
+        isPipeTableSeparator(parsePipeRow(lines[i + 1].trim()))
+      ) {
+        break;
+      }
+      paraLines.push(cur);
+      i += 1;
+    }
+    for (const pLine of paraLines) {
+      out.push(`<p>${formatInlineMarkdownToHtml(pLine)}</p>`);
+    }
+  }
+
+  return out.join("");
+}

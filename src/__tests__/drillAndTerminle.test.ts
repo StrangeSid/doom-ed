@@ -19,6 +19,7 @@ import {
 } from "../lib/terminle.ts";
 import {
   buildDefaultAnswerTable,
+  buildTableHtml,
   cleanStemWithParts,
   compareTopicCodes,
   compareUnitKeys,
@@ -42,11 +43,13 @@ import {
   parseVraiFauxAnswer,
   parseVraiFauxPart,
   pruneFocusTopicsForLevel,
+  quillHtmlToStudentAnswer,
   resolveMcqOptions,
   resolveQuestionPromptFallback,
   sanitizeExtractedText,
   serializeMarkdownTable,
   splitMathSegments,
+  studentAnswerToQuillHtml,
 } from "../lib/format.ts";
 
 function makeQuestion(
@@ -1005,5 +1008,161 @@ describe("unit & case study formatters", () => {
     assert.deepEqual(getAllowedPartInputModes("history", "Source...", "Compare and contrast..."), ["text"]);
     assert.deepEqual(getAllowedPartInputModes("chemistry", "Table...", "Complete the table"), ["text", "table"]);
     assert.deepEqual(getAllowedPartInputModes("cs", "Algorithm...", "Write pseudocode"), ["text", "code", "table"]);
+  });
+});
+
+describe("Quill answer serialization and hydration", () => {
+  it("normalizes empty Quill HTML states to an empty string", () => {
+    assert.equal(quillHtmlToStudentAnswer(""), "");
+    assert.equal(quillHtmlToStudentAnswer("<p><br></p>"), "");
+    assert.equal(quillHtmlToStudentAnswer("<p>&nbsp;  </p><p><br></p>"), "");
+  });
+
+  it("converts inline formatting, scripts, entities, lists, code blocks, and tables to Markdown", () => {
+    const html = [
+      "<p><strong>Force</strong>&nbsp;=&nbsp;<em>m</em>&nbsp;*&nbsp;<u>a</u>&nbsp;+&nbsp;<s>err</s>&nbsp;+&nbsp;H<sub>2</sub>O&nbsp;+&nbsp;x<sup>2</sup>&nbsp;+&nbsp;<code>x &lt; y &amp; z &gt; 0</code></p>",
+      "<p>Literal&nbsp;&lt;b&gt;tag&lt;/b&gt;&nbsp;&quot;quoted&quot;&#39;s</p>",
+      "<ol><li>First</li><li>Second<ul><li>Sub&nbsp;bullet</li></ul></li></ol>",
+      "<pre>\nfor i in range(3):\n    print(i)\n</pre>",
+      "<table><tbody><tr><td>A</td><td>B</td><td>A AND B</td></tr><tr><td>FALSE</td><td>TRUE</td><td>FALSE</td></tr></tbody></table>",
+    ].join("");
+
+    const md = quillHtmlToStudentAnswer(html);
+    assert.equal(
+      md,
+      [
+        "**Force** = *m* * <u>a</u> + ~~err~~ + H<sub>2</sub>O + x<sup>2</sup> + `x < y & z > 0`",
+        "",
+        "Literal <b>tag</b> \"quoted\"'s",
+        "",
+        "1. First",
+        "2. Second",
+        "  - Sub bullet",
+        "",
+        "```",
+        "for i in range(3):",
+        "    print(i)",
+        "```",
+        "",
+        "| A | B | A AND B |",
+        "| --- | --- | --- |",
+        "| FALSE | TRUE | FALSE |",
+      ].join("\n"),
+    );
+
+    // Supports ql-code-block-container DOM and thead/single-row tables
+    const containerHtml =
+      '<div class="ql-code-block-container"><select class="ql-ui"></select><div class="ql-code-block">x := 1</div><div class="ql-code-block">output x</div></div>' +
+      "<table><thead><tr><th>Input</th><th>Out</th></tr></thead><tbody><tr><td>1</td><td>0</td></tr></tbody></table>" +
+      "<table><tbody><tr><td>OnlyHeaderA</td><td>OnlyHeaderB</td></tr></tbody></table>";
+    assert.equal(
+      quillHtmlToStudentAnswer(containerHtml),
+      [
+        "```",
+        "x := 1",
+        "output x",
+        "```",
+        "",
+        "| Input | Out |",
+        "| --- | --- |",
+        "| 1 | 0 |",
+        "",
+        "| OnlyHeaderA | OnlyHeaderB |",
+        "| --- | --- |",
+      ].join("\n"),
+    );
+  });
+
+  it("escapes unsafe HTML while round-tripping Markdown, lists, code blocks, and pipe tables", () => {
+    assert.equal(studentAnswerToQuillHtml(""), "");
+
+    const raw = [
+      "Check `a < b & **literal**` and **bold** + *italic* + <u>under</u> + H<sub>2</sub>O + x<sup>2</sup> + 2 * 3 < 7 <script>alert(1)</script>",
+      "",
+      "- Alpha",
+      "- Beta",
+      "",
+      "1. One",
+      "2. Two",
+      "",
+      "```",
+      "if (x < 5 && y > 0) {",
+      "  return x;",
+      "}",
+      "```",
+      "",
+      "| A | B | A NOR B |",
+      "| --- | --- | --- |",
+      "| FALSE | FALSE | TRUE |",
+    ].join("\n");
+
+    const html = studentAnswerToQuillHtml(raw);
+    assert.ok(!html.includes("<script>"));
+    assert.ok(html.includes("&lt;script&gt;alert(1)&lt;/script&gt;"));
+    assert.ok(html.includes("<code>a &lt; b &amp; **literal**</code>"));
+    assert.ok(html.includes("<strong>bold</strong>"));
+    assert.ok(html.includes("<em>italic</em>"));
+    assert.ok(html.includes("2 * 3 &lt; 7"));
+    assert.ok(html.includes("<u>under</u>"));
+    assert.ok(html.includes("H<sub>2</sub>O"));
+    assert.ok(html.includes("x<sup>2</sup>"));
+    assert.ok(html.includes("<pre>if (x &lt; 5 &amp;&amp; y &gt; 0) {\n  return x;\n}</pre>"));
+    assert.ok(html.includes("<table><tbody><tr><td>A</td><td>B</td><td>A NOR B</td></tr><tr><td>FALSE</td><td>FALSE</td><td>TRUE</td></tr></tbody></table>"));
+
+    // Round-trip back to student Markdown preserves structure cleanly
+    assert.equal(quillHtmlToStudentAnswer(html), raw);
+
+    // buildTableHtml escapes special characters cleanly
+    assert.equal(
+      buildTableHtml(["x < 5", "a & b"], [["1", '"hi"']]),
+      "<table><tbody><tr><td>x &lt; 5</td><td>a &amp; b</td></tr><tr><td>1</td><td>&quot;hi&quot;</td></tr></tbody></table>",
+    );
+  });
+
+  it("handles nested inline formatting, formatted/escaped table cells, backtick fences, tag attributes, and entities", () => {
+    // Nested / crossing inline formatting
+    const nestedMd = "**<u>bold</u>** and <u>`code`</u> and <u>a <u>b</u></u> and **bold *italic***";
+    const nestedHtml = studentAnswerToQuillHtml(nestedMd);
+    assert.equal(
+      nestedHtml,
+      "<p><strong><u>bold</u></strong> and <u><code>code</code></u> and <u>a <u>b</u></u> and <strong>bold <em>italic</em></strong></p>",
+    );
+    assert.equal(quillHtmlToStudentAnswer(nestedHtml), nestedMd);
+
+    // Formatted table cells + escaped pipes round-trip
+    const tableMd = [
+      "| **Term** | Formula | A \\| B |",
+      "| --- | --- | --- |",
+      "| `val` | H<sub>2</sub>O | **1** |",
+    ].join("\n");
+    const tableHtml = studentAnswerToQuillHtml(tableMd);
+    assert.ok(tableHtml.includes("<td><strong>Term</strong></td>"));
+    assert.ok(tableHtml.includes("<td><code>val</code></td>"));
+    assert.ok(tableHtml.includes("<td>H<sub>2</sub>O</td>"));
+    assert.ok(tableHtml.includes("<td>A | B</td>"));
+    assert.equal(quillHtmlToStudentAnswer(tableHtml), tableMd);
+
+    // Code blocks containing ``` and interior ```ts lines, plus inline code containing ``
+    const fenceMd = [
+      "Inline ```a `` b``` test",
+      "",
+      "````",
+      "```ts",
+      "const x = 1;",
+      "```",
+      "````",
+    ].join("\n");
+    const fenceHtml = studentAnswerToQuillHtml(fenceMd);
+    assert.equal(
+      fenceHtml,
+      "<p>Inline <code>a `` b</code> test</p><pre>```ts\nconst x = 1;\n```</pre>",
+    );
+    assert.equal(quillHtmlToStudentAnswer(fenceHtml), fenceMd);
+
+    // '>' inside HTML attributes, <script>/<style> skipping, and numeric/hex entities
+    const weirdHtml =
+      '<style>.x{color:red}</style><script>bad()</script>' +
+      '<p><span title="a > b">&#169; 2026</span> &amp; x &#x2264; 5</p>';
+    assert.equal(quillHtmlToStudentAnswer(weirdHtml), "© 2026 & x ≤ 5");
   });
 });

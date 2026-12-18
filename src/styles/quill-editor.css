@@ -1,0 +1,387 @@
+/* Quill v2 Snow theme overrides matched to doom-ed design tokens */
+
+.answer-quill-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.answer-quill-assist-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.answer-quill-starter-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 2px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-subtle);
+  color: var(--ink-2);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.answer-quill-starter-btn:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.answer-quill-starter-btn:focus-visible,
+.answer-quill-table-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.answer-quill-wrap {
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+
+.answer-quill-wrap:focus-within {
+  border-color: var(--accent);
+}
+
+/* Snow toolbar */
+.answer-quill-wrap .ql-toolbar.ql-snow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 6px;
+  padding: 5px 8px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-subtle);
+  font-family: var(--sans);
+}
+
+.answer-quill-wrap .ql-toolbar.ql-snow::after {
+  display: none;
+}
+
+.answer-quill-wrap .ql-toolbar.ql-snow .ql-formats {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  margin-right: 0;
+  padding-right: 6px;
+  border-right: 1px solid var(--border);
+}
+
+.answer-quill-wrap .ql-toolbar.ql-snow .ql-formats:last-child {
+  padding-right: 0;
+  border-right: 0;
+}
+
+.answer-quill-wrap .ql-toolbar.ql-snow button {
+  float: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 24px;
+  padding: 3px 4px;
+  border-radius: 4px;
+  color: var(--ink-2);
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.answer-quill-wrap .ql-toolbar.ql-snow button svg {
+  float: none;
+  width: 15px;
+  height: 15px;
+}
+
+.answer-quill-wrap .ql-snow .ql-stroke,
+.answer-quill-wrap .ql-snow .ql-stroke-miter {
+  stroke: var(--ink-2);
+}
+
+.answer-quill-wrap .ql-snow .ql-fill,
+.answer-quill-wrap .ql-snow .ql-stroke.ql-fill {
+  fill: var(--ink-2);
+}
+
+.answer-quill-wrap .ql-snow .ql-picker {
+  color: var(--ink-2);
+}
+
+.answer-quill-wrap .ql-snow.ql-toolbar button:focus:not(.ql-active) {
+  color: var(--ink-2);
+}
+
+.answer-quill-wrap .ql-snow.ql-toolbar button:focus:not(.ql-active) .ql-stroke,
+.answer-quill-wrap .ql-snow.ql-toolbar button:focus:not(.ql-active) .ql-stroke-miter {
+  stroke: var(--ink-2);
+}
+
+.answer-quill-wrap .ql-snow.ql-toolbar button:focus:not(.ql-active) .ql-fill,
+.answer-quill-wrap .ql-snow.ql-toolbar button:focus:not(.ql-active) .ql-stroke.ql-fill {
+  fill: var(--ink-2);
+}
+
+.answer-quill-wrap .ql-snow.ql-toolbar button:hover,
+.answer-quill-wrap .ql-snow.ql-toolbar button:focus-visible {
+  background: var(--surface-hover);
+  color: var(--ink);
+}
+
+.answer-quill-wrap .ql-snow.ql-toolbar button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.answer-quill-wrap .ql-snow.ql-toolbar button:hover .ql-stroke,
+.answer-quill-wrap .ql-snow.ql-toolbar button:hover .ql-stroke-miter,
+.answer-quill-wrap .ql-snow.ql-toolbar button:focus-visible .ql-stroke,
+.answer-quill-wrap .ql-snow.ql-toolbar button:focus-visible .ql-stroke-miter {
+  stroke: var(--ink);
+}
+
+.answer-quill-wrap .ql-snow.ql-toolbar button:hover .ql-fill,
+.answer-quill-wrap .ql-snow.ql-toolbar button:hover .ql-stroke.ql-fill,
+.answer-quill-wrap .ql-snow.ql-toolbar button:focus-visible .ql-fill,
+.answer-quill-wrap .ql-snow.ql-toolbar button:focus-visible .ql-stroke.ql-fill {
+  fill: var(--ink);
+}
+
+.answer-quill-wrap .ql-snow.ql-toolbar button.ql-active,
+.answer-quill-wrap .ql-snow.ql-toolbar button.ql-active:hover,
+.answer-quill-wrap .ql-snow.ql-toolbar button.ql-active:focus {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.answer-quill-wrap .ql-snow.ql-toolbar button.ql-active .ql-stroke,
+.answer-quill-wrap .ql-snow.ql-toolbar button.ql-active .ql-stroke-miter,
+.answer-quill-wrap .ql-snow.ql-toolbar button.ql-active:hover .ql-stroke,
+.answer-quill-wrap .ql-snow.ql-toolbar button.ql-active:hover .ql-stroke-miter,
+.answer-quill-wrap .ql-snow.ql-toolbar button.ql-active:focus .ql-stroke,
+.answer-quill-wrap .ql-snow.ql-toolbar button.ql-active:focus .ql-stroke-miter {
+  stroke: var(--accent);
+}
+
+.answer-quill-wrap .ql-snow.ql-toolbar button.ql-active .ql-fill,
+.answer-quill-wrap .ql-snow.ql-toolbar button.ql-active .ql-stroke.ql-fill,
+.answer-quill-wrap .ql-snow.ql-toolbar button.ql-active:hover .ql-fill,
+.answer-quill-wrap .ql-snow.ql-toolbar button.ql-active:hover .ql-stroke.ql-fill,
+.answer-quill-wrap .ql-snow.ql-toolbar button.ql-active:focus .ql-fill,
+.answer-quill-wrap .ql-snow.ql-toolbar button.ql-active:focus .ql-stroke.ql-fill {
+  fill: var(--accent);
+}
+
+@media (pointer: coarse) {
+  .answer-quill-wrap .ql-snow.ql-toolbar button:hover:not(.ql-active) {
+    color: var(--ink-2);
+    background: transparent;
+  }
+
+  .answer-quill-wrap .ql-snow.ql-toolbar button:hover:not(.ql-active) .ql-fill,
+  .answer-quill-wrap .ql-snow.ql-toolbar button:hover:not(.ql-active) .ql-stroke.ql-fill {
+    fill: var(--ink-2);
+  }
+
+  .answer-quill-wrap .ql-snow.ql-toolbar button:hover:not(.ql-active) .ql-stroke,
+  .answer-quill-wrap .ql-snow.ql-toolbar button:hover:not(.ql-active) .ql-stroke-miter {
+    stroke: var(--ink-2);
+  }
+}
+
+/* Snow container & editable area */
+.answer-quill-wrap .ql-container.ql-snow {
+  border: 0;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 0.92rem;
+}
+
+.answer-quill-wrap .ql-editor {
+  min-height: 110px;
+  padding: 10px 12px;
+  line-height: 1.55;
+  color: var(--ink);
+  font-family: var(--sans);
+  overflow-x: auto;
+}
+
+.answer-quill-wrap .ql-editor.ql-blank::before {
+  left: 12px;
+  right: 12px;
+  color: var(--muted);
+  font-style: normal;
+  opacity: 1;
+}
+
+.answer-quill-wrap .ql-editor p {
+  margin-bottom: 4px;
+}
+
+.answer-quill-wrap .ql-editor p:last-child {
+  margin-bottom: 0;
+}
+
+.answer-quill-wrap .ql-editor ol,
+.answer-quill-wrap .ql-editor ul {
+  padding-left: 1.4em;
+  margin: 4px 0;
+}
+
+.answer-quill-wrap .ql-editor code {
+  background: var(--code-bg);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-family: var(--mono);
+  font-size: 0.85em;
+}
+
+.answer-quill-wrap .ql-editor pre.ql-syntax,
+.answer-quill-wrap .ql-editor .ql-code-block-container {
+  background: var(--code-bg);
+  color: var(--ink);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 8px 10px;
+  margin: 6px 0;
+  font-family: var(--mono);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  overflow-x: auto;
+}
+
+.answer-quill-wrap .ql-editor table {
+  width: 100%;
+  min-width: 100%;
+  border-collapse: collapse;
+  table-layout: auto;
+  margin: 6px 0;
+  font-size: 0.86rem;
+}
+
+.answer-quill-wrap .ql-editor td {
+  min-width: 64px;
+  border: 1px solid var(--border-strong);
+  padding: 5px 8px;
+  color: var(--ink);
+  vertical-align: top;
+  word-break: break-word;
+}
+
+.answer-quill-wrap .ql-editor tbody tr:first-child td {
+  background: var(--surface-subtle);
+  font-weight: 600;
+}
+
+/* Contextual table toolbar shown while cursor is inside a table */
+.answer-quill-table-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+  padding: 5px 8px;
+  border-top: 1px solid var(--border);
+  background: var(--surface-subtle);
+}
+
+.answer-quill-table-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.answer-quill-table-btn {
+  min-height: 24px;
+  padding: 2px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--surface);
+  color: var(--ink-2);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.answer-quill-table-btn:hover {
+  background: var(--surface-hover);
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+.answer-quill-table-btn.is-danger:hover {
+  color: var(--danger);
+  border-color: var(--danger);
+  background: var(--danger-soft);
+}
+
+/* Dark-mode Snow overrides */
+html.dark .answer-quill-wrap .ql-snow .ql-picker-options {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+html.dark .answer-quill-wrap .ql-snow .ql-picker-item:hover,
+html.dark .answer-quill-wrap .ql-snow .ql-picker-item.ql-selected {
+  color: var(--accent);
+}
+
+html.dark .answer-quill-wrap .ql-snow .ql-tooltip {
+  background: var(--surface);
+  border-color: var(--border-strong);
+  color: var(--ink);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+}
+
+html.dark .answer-quill-wrap .ql-snow .ql-tooltip input[type="text"] {
+  background: var(--surface-subtle);
+  border-color: var(--border-strong);
+  color: var(--ink);
+}
+
+html.dark .answer-quill-wrap .ql-editor .ql-code-block-container,
+html.dark .answer-quill-wrap .ql-editor pre.ql-syntax {
+  background: var(--code-bg);
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+html.dark .answer-quill-wrap .ql-editor td {
+  border-color: var(--border-strong);
+}
+
+html.dark .answer-quill-wrap .ql-editor.ql-blank::before {
+  color: var(--muted);
+}
+
+@media (max-width: 640px) {
+  .answer-quill-wrap .ql-toolbar.ql-snow {
+    gap: 2px 4px;
+    padding: 4px 6px;
+  }
+
+  .answer-quill-wrap .ql-toolbar.ql-snow .ql-formats {
+    padding-right: 4px;
+  }
+
+  .answer-quill-wrap .ql-toolbar.ql-snow button {
+    width: 24px;
+    height: 24px;
+  }
+}
