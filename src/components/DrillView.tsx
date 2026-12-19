@@ -192,6 +192,7 @@ export function DrillView({
   }, [lightboxAsset]);
 
   const shuffledCacheRef = useRef<Map<string, QuestionRecord>>(new Map());
+  const readingPaneRef = useRef<HTMLElement | null>(null);
 
   const testedQuestionIds = useMemo(
     () =>
@@ -437,6 +438,7 @@ export function DrillView({
     setErrorBanner(null);
     setReportOpen(false);
     setReportResult(null);
+    readingPaneRef.current?.scrollTo({ top: 0, behavior: "smooth" });
 
     try {
       const res = await reviewAnswer({
@@ -514,7 +516,11 @@ export function DrillView({
     audioAssets.length === 0 &&
     !audioMissing;
   const inGradeMode = (revealed || Boolean(aiReview)) && !editingAfterReview;
-  const aiReviewUnderCaseStudy = inGradeMode && !isShortQuestion && !stimulusHidden;
+  const isLongCaseStudy =
+    displayStem.trim().length > 550 || displayStem.includes("[Case Study]");
+  const aiReviewInReadingPane = inGradeMode && !isShortQuestion && !stimulusHidden;
+  const aiReviewAboveCaseStudy = aiReviewInReadingPane && isLongCaseStudy;
+  const aiReviewBelowPrompt = aiReviewInReadingPane && !isLongCaseStudy;
   const submittedPartEntries = organizedParts
     .filter((p) => !p.isHeaderOnly)
     .map((p) => ({
@@ -931,6 +937,7 @@ export function DrillView({
         {!stimulusHidden && (
           <article
             key={`reading-${question.id}`}
+            ref={readingPaneRef}
             className="reading-pane stack-md"
             tabIndex={0}
             role="region"
@@ -948,9 +955,15 @@ export function DrillView({
               )}
             </div>
 
+            {aiReviewAboveCaseStudy && (aiBusy === "review" || aiReview) && (
+              <div className="reading-ai-review">
+                {renderAiReviewSection()}
+              </div>
+            )}
+
             {renderStimulusContent()}
 
-            {aiReviewUnderCaseStudy && (aiBusy === "review" || aiReview) && (
+            {aiReviewBelowPrompt && (aiBusy === "review" || aiReview) && (
               <div className="reading-ai-review">
                 {renderAiReviewSection()}
               </div>
@@ -1373,7 +1386,7 @@ export function DrillView({
                 </div>
               )}
 
-              {!aiReviewUnderCaseStudy && renderAiReviewSection()}
+              {!aiReviewInReadingPane && renderAiReviewSection()}
 
               {revealed && (
                 <div className="stack-md">
