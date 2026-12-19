@@ -94,7 +94,7 @@ async function callChatCompletion(
 ): Promise<string> {
   const temperature = options.temperature ?? 0.4;
   const jsonMode = options.jsonMode ?? true;
-  const apiKey = env.LLM_API_KEY?.trim();
+  const apiKey = env.LLM_API_KEY?.trim() || env.EXAM_KEY?.trim();
   if (!apiKey) {
     if (env.AI) {
       let result: unknown;
@@ -152,24 +152,44 @@ async function callChatCompletion(
     throw new LlmNotConfiguredError();
   }
 
-  const baseUrl = (env.LLM_BASE_URL?.trim() || "https://api.openai.com/v1").replace(
-    /\/+$/,
-    ""
-  );
-  const model = env.LLM_MODEL?.trim() || "gpt-4o-mini";
+  const usesExamKeyDefault = !env.LLM_API_KEY?.trim() && Boolean(env.EXAM_KEY?.trim());
+  const baseUrl = (
+    env.LLM_BASE_URL?.trim() ||
+    (usesExamKeyDefault
+      ? "https://opencode.ai/inference/go/openai/v1"
+      : "https://api.openai.com/v1")
+  ).replace(/\/+$/, "");
+  const isOpenCode = baseUrl.includes("opencode.ai");
+  const model =
+    env.LLM_MODEL?.trim() || (isOpenCode ? "muse-ember-1.1" : "gpt-4o-mini");
+  const reasoningEffort =
+    env.LLM_REASONING_EFFORT?.trim() || (isOpenCode ? "xhigh" : "");
+
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${apiKey}`,
+  };
+  if (isOpenCode) {
+    headers["x-opencode-session"] = "doom-ed-llm";
+  }
+
+  const bodyPayload: Record<string, unknown> = {
+    model,
+    messages,
+  };
+  if (jsonMode) {
+    bodyPayload.response_format = { type: "json_object" };
+  }
+  if (reasoningEffort) {
+    bodyPayload.reasoning_effort = reasoningEffort;
+  } else {
+    bodyPayload.temperature = temperature;
+  }
 
   const response = await fetch(`${baseUrl}/chat/completions`, {
     method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      model,
-      temperature,
-      response_format: { type: "json_object" },
-      messages,
-    }),
+    headers,
+    body: JSON.stringify(bodyPayload),
   });
 
   const payload = (await response.json().catch(() => null)) as

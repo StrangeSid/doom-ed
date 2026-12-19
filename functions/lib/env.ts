@@ -11,7 +11,9 @@ export interface Env {
   EMAIL_FROM?: string;
   LLM_BASE_URL?: string;
   LLM_API_KEY?: string;
+  EXAM_KEY?: string;
   LLM_MODEL?: string;
+  LLM_REASONING_EFFORT?: string;
   ALLOW_DEV_OTP?: string;
   DEV_CONTACT_EMAIL?: string;
 }
