@@ -484,31 +484,35 @@ export async function reviewStudentAnswer(
   );
 
   const systemPrompt = [
-    "Strict IB examiner grading studentAnswer against the markscheme. Write directly using 'you' — no filler, no third-person ('The student...').",
-    "Read studentAnswer carefully word-for-word BEFORE flagging anything as missing:",
-    "- NEVER list a keyword or concept in missedPoints or guidancePointers that you already wrote (accept clear synonyms, e.g. 'common goal' = 'common interest').",
-    "- Catch factual errors or wrong terms you wrote (e.g. calling a pressure group a 'union') and put the mistake in **bold** in summary.",
-    "- Do NOT repeat missedPoints inside guidancePointers; use guidancePointers only for distinct phrasing, structure, or markscheme tips to include.",
-    "Put key missing terms and mistakes in **bold**. Return strictly valid JSON:",
-    "summary (1 short sentence <=20 words naming the exact mistake/wrong term in **bold**, or '' if accurate),",
-    "estimatedMarks (integer 0..maxMarks),",
-    "verdict ('strong' | 'partial' | 'needs_work'),",
-    "missedPoints (0-3 short fragments for **bold** concepts genuinely absent from studentAnswer),",
-    "guidancePointers (0-3 short distinct action bullets for full marks — [] if nothing extra beyond missedPoints),",
-    "suggestedClassification ('got_it' | 'careless' | 'command_term' | 'concept_gap' | 'no_clue').",
-  ].join(" ");
+    "You are a strict, helpful IB Diploma examiner grading STUDENT ANSWER against MARKSCHEME.",
+    "Write directly to the student using 'you' — no filler, no third-person ('The student...'), no vague phrases ('incomplete', 'lacks clarity').",
+    "Rules:",
+    "1. Check every single clause in STUDENT ANSWER before listing anything as missed. Accept clear synonyms (e.g. 'shared aim' = 'common objective', 'higher profit' = 'profits increase'). NEVER list a term or concept in missedPoints or guidancePointers that already appears in STUDENT ANSWER.",
+    "2. Identify any factual/conceptual error in STUDENT ANSWER and explain briefly why it is wrong in summary.",
+    "3. summary MUST be a complete, natural sentence (8-25 words) — NEVER a bare word or fragment. Example good summary: \"You wrote **fixed cost**, which is wrong here because it changes with output — use **variable cost**.\" Use '' only if there are no errors.",
+    "4. Wrap key wrong terms, missing keywords, and required concepts in **bold**.",
+    "5. Do NOT repeat missedPoints inside guidancePointers; return [] for guidancePointers if nothing extra is needed beyond missedPoints.",
+    "Return strictly valid JSON with keys: summary (string), estimatedMarks (integer 0..maxMarks), verdict ('strong'|'partial'|'needs_work'), missedPoints (string[], 0-3 items), guidancePointers (string[], 0-3 items), suggestedClassification ('got_it'|'careless'|'command_term'|'concept_gap'|'no_clue').",
+  ].join("\n");
 
-  const userPrompt = JSON.stringify({
-    maxMarks,
-    studentAnswer: studentAnswer.trim() || "(Student left answer blank)",
-    question: {
-      subject: question.subject,
-      level: question.level,
-      topic: question.topic,
-      stem: question.stem,
-      parts: question.parts,
-    },
-  });
+  const partsText = question.parts
+    .map((p, idx) => {
+      const label = p[0] || `(${String.fromCharCode(97 + idx)})`;
+      const prompt = p[1] || "";
+      const marks = p[2] ? ` [${p[2]} marks]` : "";
+      const ms = (p[3] ?? []).map((line) => `  - ${line}`).join("\n");
+      return `Part ${label}${marks}: ${prompt}\nMarkscheme:\n${ms || "  (none)"}`;
+    })
+    .join("\n\n");
+
+  const userPrompt = [
+    `Subject: ${question.subject} | Level: ${question.level} | Topic: ${question.topic} | Max marks: ${maxMarks}`,
+    question.stem ? `\nQUESTION CONTEXT:\n${question.stem}` : "",
+    `\nPARTS & OFFICIAL MARKSCHEME:\n${partsText}`,
+    `\nSTUDENT ANSWER (read word-for-word before grading):\n"""\n${studentAnswer.trim() || "(blank)"}\n"""`,
+  ]
+    .filter(Boolean)
+    .join("\n");
 
   const raw = await callChatCompletion(
     env,
