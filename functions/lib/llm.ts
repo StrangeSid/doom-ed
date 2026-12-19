@@ -84,7 +84,8 @@ function extractJsonObject(raw: string): Record<string, unknown> {
 
 async function callChatCompletion(
   env: Env,
-  messages: ChatMessage[]
+  messages: ChatMessage[],
+  temperature = 0.4
 ): Promise<string> {
   const apiKey = env.LLM_API_KEY?.trim();
   if (!apiKey) {
@@ -95,7 +96,7 @@ async function callChatCompletion(
           "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
           {
             messages,
-            temperature: 0.4,
+            temperature,
             max_tokens: 1400,
           }
         );
@@ -137,7 +138,7 @@ async function callChatCompletion(
     },
     body: JSON.stringify({
       model,
-      temperature: 0.4,
+      temperature,
       response_format: { type: "json_object" },
       messages,
     }),
@@ -210,19 +211,33 @@ function toStringArray(value: unknown): string[] {
     .filter(Boolean);
 }
 
+function normalizePointKey(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/\*\*/g, "")
+    .replace(/[`_~]/g, "")
+    .replace(/[^\p{L}\p{N}\s]+/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 function dedupeGuidancePointers(
   candidates: string[],
   missedPoints: string[],
   limit: number
 ): string[] {
-  const seen = new Set(missedPoints.map((pt) => pt.trim().toLowerCase()));
+  const exactSeen = new Set(missedPoints.map((pt) => normalizePointKey(pt)).filter(Boolean));
+  const missedPhrases = Array.from(exactSeen).filter((k) => k.length >= 6);
   const result: string[] = [];
   for (const raw of candidates) {
     const trimmed = raw.trim();
     if (!trimmed) continue;
-    const key = trimmed.toLowerCase();
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const key = normalizePointKey(trimmed);
+    if (!key || exactSeen.has(key)) continue;
+    if (missedPhrases.some((mp) => key.includes(mp) || (key.length >= 6 && mp.includes(key)))) {
+      continue;
+    }
+    exactSeen.add(key);
     result.push(trimmed);
     if (result.length >= limit) break;
   }
@@ -424,13 +439,10 @@ export function parseAnswerReviewResponse(
         : "needs_work";
 
   const missedPoints = toStringArray(parsed.missedPoints).slice(0, 3);
-  const parsedPointers = dedupeGuidancePointers(
-    toStringArray(parsed.guidancePointers),
-    missedPoints,
-    4
-  );
+  const rawParsedPointers = toStringArray(parsed.guidancePointers);
+  const parsedPointers = dedupeGuidancePointers(rawParsedPointers, missedPoints, 3);
   const fallbackPointers =
-    verdict !== "strong"
+    rawParsedPointers.length === 0 && verdict !== "strong"
       ? dedupeGuidancePointers(
           question.parts.flatMap(([, , , lines]) => toStringArray(lines)),
           missedPoints,
@@ -438,7 +450,7 @@ export function parseAnswerReviewResponse(
         )
       : [];
   const guidancePointers =
-    parsedPointers.length > 0 ? parsedPointers : fallbackPointers;
+    rawParsedPointers.length > 0 ? parsedPointers : fallbackPointers;
   const suggestedRaw = String(parsed.suggestedClassification ?? "");
   const suggestedClassification = VALID_CLASSIFICATIONS.has(
     suggestedRaw as Classification
@@ -472,14 +484,17 @@ export async function reviewStudentAnswer(
   );
 
   const systemPrompt = [
-    "Strict IB examiner. Keep output short and concrete — no filler, no third-person ('The student's answer...'), no generic praise or 'lacks clarity/completeness'. Write directly using 'you'.",
-    "Put missing keywords, required markscheme terms, and factual/concept mistakes in **bold**.",
-    "Return strictly valid JSON with keys:",
-    "summary (string, 1 short line <=20 words naming the main mistake or wrong term in **bold**, or '' if nothing wrong),",
+    "Strict IB examiner grading studentAnswer against the markscheme. Write directly using 'you' — no filler, no third-person ('The student...').",
+    "Read studentAnswer carefully word-for-word BEFORE flagging anything as missing:",
+    "- NEVER list a keyword or concept in missedPoints or guidancePointers that you already wrote (accept clear synonyms, e.g. 'common goal' = 'common interest').",
+    "- Catch factual errors or wrong terms you wrote (e.g. calling a pressure group a 'union') and put the mistake in **bold** in summary.",
+    "- Do NOT repeat missedPoints inside guidancePointers; use guidancePointers only for distinct phrasing, structure, or markscheme tips to include.",
+    "Put key missing terms and mistakes in **bold**. Return strictly valid JSON:",
+    "summary (1 short sentence <=20 words naming the exact mistake/wrong term in **bold**, or '' if accurate),",
     "estimatedMarks (integer 0..maxMarks),",
     "verdict ('strong' | 'partial' | 'needs_work'),",
-    "missedPoints (0-3 short fragments naming **bold** missing markscheme keywords/points),",
-    "guidancePointers (1-3 short action bullets naming exact **bold** terms, definitions, formulas, or steps to include — no generic advice like 'be clear/concise'),",
+    "missedPoints (0-3 short fragments for **bold** concepts genuinely absent from studentAnswer),",
+    "guidancePointers (0-3 short distinct action bullets for full marks — [] if nothing extra beyond missedPoints),",
     "suggestedClassification ('got_it' | 'careless' | 'command_term' | 'concept_gap' | 'no_clue').",
   ].join(" ");
 
@@ -495,10 +510,14 @@ export async function reviewStudentAnswer(
     },
   });
 
-  const raw = await callChatCompletion(env, [
-    { role: "system", content: systemPrompt },
-    { role: "user", content: userPrompt },
-  ]);
+  const raw = await callChatCompletion(
+    env,
+    [
+      { role: "system", content: systemPrompt },
+      { role: "user", content: userPrompt },
+    ],
+    0.1
+  );
 
   return parseAnswerReviewResponse(raw, {
     question,

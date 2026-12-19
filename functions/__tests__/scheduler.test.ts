@@ -338,7 +338,7 @@ describe("parseAnswerReviewResponse", () => {
     ],
   };
 
-  it("parses guidancePointers from LLM JSON and caps them at 4 items", () => {
+  it("parses guidancePointers from LLM JSON and caps them at 3 items", () => {
     const res = parseAnswerReviewResponse(
       JSON.stringify({
         summary: "Good start, but missing friction.",
@@ -367,7 +367,6 @@ describe("parseAnswerReviewResponse", () => {
       "State F_net = mg sin(theta) - mu mg cos(theta)",
       "Show substitution of g = 9.81 m s^-2",
       "Include units m s^-2 in final answer",
-      "Round final answer to 2 sig figs",
     ]);
     assert.equal(res.suggestedClassification, "careless");
   });
@@ -545,6 +544,29 @@ describe("parseAnswerReviewResponse", () => {
     assert.deepEqual(fallbackRes.guidancePointers, [
       "Resolve weight along slope: mg sin(theta)",
       "Apply F_net = ma",
+    ]);
+
+    // Drops pointers that merely wrap a missedPoint phrase without adding new advice
+    const overlapRes = parseAnswerReviewResponse(
+      JSON.stringify({
+        summary: "Pressure groups are not **unions**.",
+        estimatedMarks: 1,
+        verdict: "partial",
+        missedPoints: ["**external stakeholders**", "**common interest**"],
+        guidancePointers: [
+          "Include **external stakeholders** in definition",
+          "Mention **common interest** or goal",
+          "Explain how it differs from a **trade union**",
+        ],
+      }),
+      {
+        question: noisyQuestion,
+        studentAnswer: "external stakeholders with a common goal that form a union",
+        maxMarks: 2,
+      }
+    );
+    assert.deepEqual(overlapRes.guidancePointers, [
+      "Explain how it differs from a **trade union**",
     ]);
   });
 });
