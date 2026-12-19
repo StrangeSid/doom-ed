@@ -1666,6 +1666,11 @@ html.dark .brand-ghost-lens {
   color: var(--ink-2);
 }
 
+.ai-review-card strong {
+  color: var(--ink);
+  font-weight: 650;
+}
+
 .ai-pointers-list {
   margin: 0;
   padding-left: 18px;

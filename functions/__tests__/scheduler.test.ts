@@ -394,10 +394,10 @@ describe("parseAnswerReviewResponse", () => {
     ]);
   });
 
-  it("returns empty guidancePointers when verdict is strong and none are provided", () => {
+  it("returns empty guidancePointers when verdict is strong and preserves empty summary", () => {
     const res = parseAnswerReviewResponse(
       JSON.stringify({
-        summary: "Complete and clear working.",
+        summary: "",
         estimatedMarks: 4,
         verdict: "strong",
         missedPoints: [],
@@ -411,6 +411,7 @@ describe("parseAnswerReviewResponse", () => {
       }
     );
 
+    assert.equal(res.summary, "");
     assert.deepEqual(res.guidancePointers, []);
     assert.equal(res.suggestedClassification, "got_it");
   });

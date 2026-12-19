@@ -404,9 +404,9 @@ export function parseAnswerReviewResponse(
   const { question, studentAnswer, maxMarks } = input;
   const parsed = extractJsonObject(raw);
   const summary =
-    typeof parsed.summary === "string" && parsed.summary.trim()
+    typeof parsed.summary === "string"
       ? parsed.summary.trim()
-      : "Compare your key steps directly against the marking scheme points below.";
+      : "Compare your answer against the markscheme points below.";
 
   const rawMarks = Number(parsed.estimatedMarks);
   const estimatedMarks = Number.isFinite(rawMarks)
@@ -472,14 +472,14 @@ export async function reviewStudentAnswer(
   );
 
   const systemPrompt = [
-    "You are an expert IB Diploma examiner reviewing a student's written answer against the official markscheme.",
-    "Give a concise, honest, 2-3 sentence review noting what earns marks and what key points/command terms are missing, plus concrete, correct pointers the student should include in their response.",
+    "Strict IB examiner. Keep output short and concrete — no filler, no third-person ('The student's answer...'), no generic praise or 'lacks clarity/completeness'. Write directly using 'you'.",
+    "Put missing keywords, required markscheme terms, and factual/concept mistakes in **bold**.",
     "Return strictly valid JSON with keys:",
-    "summary (string, concise 2-3 sentences),",
-    "estimatedMarks (integer between 0 and maxMarks),",
+    "summary (string, 1 short line <=20 words naming the main mistake or wrong term in **bold**, or '' if nothing wrong),",
+    "estimatedMarks (integer 0..maxMarks),",
     "verdict ('strong' | 'partial' | 'needs_work'),",
-    "missedPoints (array of 0-3 short strings naming missed markscheme points),",
-    "guidancePointers (array of 2-4 concise, actionable bullet pointers telling the student what specific concepts, definitions, formulas, calculations, or command-term framing to include in their response to earn full marks),",
+    "missedPoints (0-3 short fragments naming **bold** missing markscheme keywords/points),",
+    "guidancePointers (1-3 short action bullets naming exact **bold** terms, definitions, formulas, or steps to include — no generic advice like 'be clear/concise'),",
     "suggestedClassification ('got_it' | 'careless' | 'command_term' | 'concept_gap' | 'no_clue').",
   ].join(" ");
 

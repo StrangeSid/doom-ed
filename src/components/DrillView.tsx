@@ -563,9 +563,11 @@ export function DrillView({
             )}
           </div>
 
-          <div className="question-stem" style={{ fontSize: "0.91rem" }}>
-            <MathText text={aiReview.summary} />
-          </div>
+          {aiReview.summary.trim() && (
+            <div className="question-stem" style={{ fontSize: "0.91rem" }}>
+              <MathText text={aiReview.summary} />
+            </div>
+          )}
 
           {aiReview.missedPoints.length > 0 && (
             <div className="stack-sm" style={{ gap: 4 }}>
