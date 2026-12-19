@@ -215,8 +215,10 @@ export function DrillView({
   const question = activeVariant ?? baseQuestion;
 
   // Always AI-shuffle if this base question has already been tested before
+  // (never trigger mid-review after recording an attempt on the current item).
   useEffect(() => {
     if (!baseQuestion) return;
+    if (revealed || aiReview || recordedChoice) return;
     if (!testedQuestionIds.has(baseQuestion.id)) {
       setAutoShuffling(false);
       return;

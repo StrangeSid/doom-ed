@@ -315,6 +315,26 @@ export function App() {
     [questions, summary.subjects, summary.questionStates, summary.topicClarity],
   );
 
+  // Snapshot the daily queue when entering Drill so recording attempts mid-session
+  // never recomputes/resets the active queue or wipes the classification state.
+  useEffect(() => {
+    if (tab === "drill" && !customDrill && dailyQueue.items.length > 0) {
+      setCustomDrill({
+        title: "Today's Drill",
+        items: dailyQueue.items,
+      });
+    }
+  }, [tab, customDrill, dailyQueue.items]);
+
+  const startDailyDrill = () => {
+    setCustomDrill(
+      dailyQueue.items.length > 0
+        ? { title: "Today's Drill", items: dailyQueue.items }
+        : null,
+    );
+    navigate("drill");
+  };
+
   const handleSignOut = async () => {
     await logout().catch(() => undefined);
     setUser(null);
@@ -511,10 +531,7 @@ export function App() {
             aria-selected={tab === "drill"}
             aria-label="Drill"
             title="Drill"
-            onClick={() => {
-              setCustomDrill(null);
-              navigate("drill");
-            }}
+            onClick={startDailyDrill}
           >
             <svg
               className="ico"
@@ -745,10 +762,7 @@ export function App() {
             puzzles={puzzles}
             todayPlays={todayPlays}
             questionsLoading={questionsLoading}
-            onStartDailyDrill={() => {
-              setCustomDrill(null);
-              navigate("drill");
-            }}
+            onStartDailyDrill={startDailyDrill}
             onStartTopicDrill={startTopicDrill}
             onOpenTerminle={() => navigate("terminle")}
             onOpenTopics={() => {
