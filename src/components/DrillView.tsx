@@ -1057,9 +1057,66 @@ export function DrillView({
             )}
           </div>
 
-          {/* Reveal Area: Short AI Review + Report Mistake + Official Marking Scheme + Classify */}
+          {/* Reveal Area: Classify + AI Review + Official Marking Scheme */}
           {(revealed || aiReview) && (
             <div className="reveal-area">
+              {/* 1-5 Self Classification */}
+              <div className="stack-sm">
+                <div className="stack-sm" style={{ gap: 2 }}>
+                  <span id="classify-heading" className="micro-label">How did this go?</span>
+                  <span className="muted" style={{ fontSize: "0.78rem" }}>
+                    Pick what fits best &mdash; sets when this returns and tracks Weak Areas.
+                  </span>
+                </div>
+                <div className="classify-grid" role="group" aria-labelledby="classify-heading">
+                  {CLASSIFICATION_META.map((item) => {
+                    const isSuggested = aiReview?.suggestedClassification === item.value;
+                    return (
+                      <button
+                        key={item.value}
+                        type="button"
+                        className={`classify-btn ${isSuggested ? "suggested" : ""}`}
+                        disabled={recording}
+                        onClick={() => handleClassify(item.value)}
+                      >
+                        <span className="classify-btn-head">
+                          <span className="classify-title">{item.label}</span>
+                          {isSuggested && (
+                            <span className="classify-suggested-tag">AI pick</span>
+                          )}
+                        </span>
+                        <span className="classify-desc">{item.description}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {needsLearnPrompt && recordedChoice && (
+                <div className="banner banner-warn row-between">
+                  <span>
+                    Saved as <strong>{getClassificationMeta(recordedChoice).label}</strong> &mdash; topic
+                    flagged for focused review.
+                  </span>
+                  <div className="row" style={{ gap: 8 }}>
+                    <button
+                      type="button"
+                      className="btn btn-sm"
+                      onClick={() => onOpenLearn(question.subject, question.topic)}
+                    >
+                      Resources
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={advanceNext}
+                    >
+                      Next question &rarr;
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {aiReview && (
                 <div className="ai-review-card">
                   <div className="row-between">
@@ -1322,63 +1379,6 @@ export function DrillView({
                       })}
                     </div>
                   )}
-                </div>
-              )}
-
-              {/* 1-5 Self Classification */}
-              <div className="stack-sm">
-                <div className="stack-sm" style={{ gap: 2 }}>
-                  <span id="classify-heading" className="micro-label">How did this go?</span>
-                  <span className="muted" style={{ fontSize: "0.78rem" }}>
-                    Pick what fits best &mdash; sets when this returns and tracks Weak Areas.
-                  </span>
-                </div>
-                <div className="classify-grid" role="group" aria-labelledby="classify-heading">
-                  {CLASSIFICATION_META.map((item) => {
-                    const isSuggested = aiReview?.suggestedClassification === item.value;
-                    return (
-                      <button
-                        key={item.value}
-                        type="button"
-                        className={`classify-btn ${isSuggested ? "suggested" : ""}`}
-                        disabled={recording}
-                        onClick={() => handleClassify(item.value)}
-                      >
-                        <span className="classify-btn-head">
-                          <span className="classify-title">{item.label}</span>
-                          {isSuggested && (
-                            <span className="classify-suggested-tag">AI pick</span>
-                          )}
-                        </span>
-                        <span className="classify-desc">{item.description}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {needsLearnPrompt && recordedChoice && (
-                <div className="banner banner-warn row-between">
-                  <span>
-                    Saved as <strong>{getClassificationMeta(recordedChoice).label}</strong> &mdash; topic
-                    flagged for focused review.
-                  </span>
-                  <div className="row" style={{ gap: 8 }}>
-                    <button
-                      type="button"
-                      className="btn btn-sm"
-                      onClick={() => onOpenLearn(question.subject, question.topic)}
-                    >
-                      Resources
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={advanceNext}
-                    >
-                      Next question &rarr;
-                    </button>
-                  </div>
                 </div>
               )}
             </div>
