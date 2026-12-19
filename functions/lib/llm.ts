@@ -82,27 +82,55 @@ function extractJsonObject(raw: string): Record<string, unknown> {
   throw new LlmRequestError("LLM returned invalid JSON payload", 502);
 }
 
+interface CallOptions {
+  temperature?: number;
+  jsonMode?: boolean;
+}
+
 async function callChatCompletion(
   env: Env,
   messages: ChatMessage[],
-  temperature = 0.4
+  options: CallOptions = {}
 ): Promise<string> {
+  const temperature = options.temperature ?? 0.4;
+  const jsonMode = options.jsonMode ?? true;
   const apiKey = env.LLM_API_KEY?.trim();
   if (!apiKey) {
     if (env.AI) {
       let result: unknown;
       try {
+        const aiParams: Record<string, unknown> = {
+          messages,
+          temperature,
+          max_tokens: 1400,
+        };
+        if (jsonMode) {
+          aiParams.response_format = { type: "json_object" };
+        }
         result = await env.AI.run(
           "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
-          {
-            messages,
-            temperature,
-            max_tokens: 1400,
-          }
+          aiParams
         );
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
-        throw new LlmRequestError(`Workers AI error: ${msg}`, 502);
+        // Fallback once without jsonMode if provider rejects response_format
+        if (jsonMode) {
+          try {
+            result = await env.AI.run(
+              "@cf/meta/llama-3.3-70b-instruct-fp8-fast",
+              {
+                messages,
+                temperature,
+                max_tokens: 1400,
+              }
+            );
+          } catch (retryErr) {
+            const msg = retryErr instanceof Error ? retryErr.message : String(retryErr);
+            throw new LlmRequestError(`Workers AI error: ${msg}`, 502);
+          }
+        } else {
+          const msg = err instanceof Error ? err.message : String(err);
+          throw new LlmRequestError(`Workers AI error: ${msg}`, 502);
+        }
       }
       const resObj = result as {
         response?: unknown;
@@ -489,7 +517,7 @@ export async function reviewStudentAnswer(
     "Rules:",
     "1. Check every single clause in STUDENT ANSWER before listing anything as missed. Accept clear synonyms (e.g. 'shared aim' = 'common objective', 'higher profit' = 'profits increase'). NEVER list a term or concept in missedPoints or guidancePointers that already appears in STUDENT ANSWER.",
     "2. Identify any factual/conceptual error in STUDENT ANSWER and explain briefly why it is wrong in summary.",
-    "3. summary MUST be a complete, natural sentence (8-25 words) — NEVER a bare word or fragment. Example good summary: \"You wrote **fixed cost**, which is wrong here because it changes with output — use **variable cost**.\" Use '' only if there are no errors.",
+    "3. summary MUST be a complete, natural sentence (8-25 words) — NEVER a bare word or fragment. Example good summary: You wrote **fixed cost**, which is wrong here because it changes with output — use **variable cost**. Use '' only if there are no errors.",
     "4. Wrap key wrong terms, missing keywords, and required concepts in **bold**.",
     "5. Do NOT repeat missedPoints inside guidancePointers; return [] for guidancePointers if nothing extra is needed beyond missedPoints.",
     "Return strictly valid JSON with keys: summary (string), estimatedMarks (integer 0..maxMarks), verdict ('strong'|'partial'|'needs_work'), missedPoints (string[], 0-3 items), guidancePointers (string[], 0-3 items), suggestedClassification ('got_it'|'careless'|'command_term'|'concept_gap'|'no_clue').",
@@ -500,7 +528,8 @@ export async function reviewStudentAnswer(
       const label = p[0] || `(${String.fromCharCode(97 + idx)})`;
       const prompt = p[1] || "";
       const marks = p[2] ? ` [${p[2]} marks]` : "";
-      const ms = (p[3] ?? []).map((line) => `  - ${line}`).join("\n");
+      const msLines = Array.isArray(p[3]) ? p[3] : [];
+      const ms = msLines.map((line) => `  - ${line}`).join("\n");
       return `Part ${label}${marks}: ${prompt}\nMarkscheme:\n${ms || "  (none)"}`;
     })
     .join("\n\n");
@@ -509,23 +538,45 @@ export async function reviewStudentAnswer(
     `Subject: ${question.subject} | Level: ${question.level} | Topic: ${question.topic} | Max marks: ${maxMarks}`,
     question.stem ? `\nQUESTION CONTEXT:\n${question.stem}` : "",
     `\nPARTS & OFFICIAL MARKSCHEME:\n${partsText}`,
-    `\nSTUDENT ANSWER (read word-for-word before grading):\n"""\n${studentAnswer.trim() || "(blank)"}\n"""`,
+    `\nSTUDENT ANSWER (read word-for-word before grading):\n---\n${studentAnswer.trim() || "(blank)"}\n---`,
   ]
     .filter(Boolean)
     .join("\n");
 
-  const raw = await callChatCompletion(
-    env,
-    [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt },
-    ],
-    0.1
-  );
+  const messages: ChatMessage[] = [
+    { role: "system", content: systemPrompt },
+    { role: "user", content: userPrompt },
+  ];
 
-  return parseAnswerReviewResponse(raw, {
-    question,
-    studentAnswer,
-    maxMarks,
+  const raw = await callChatCompletion(env, messages, {
+    temperature: 0.1,
+    jsonMode: true,
   });
+
+  try {
+    return parseAnswerReviewResponse(raw, {
+      question,
+      studentAnswer,
+      maxMarks,
+    });
+  } catch {
+    // Retry once with strict JSON reminder if model returned malformed JSON
+    const retryRaw = await callChatCompletion(
+      env,
+      [
+        ...messages,
+        {
+          role: "user",
+          content:
+            "Your previous output was invalid JSON. Respond ONLY with a single valid JSON object matching the schema. Escape any internal double quotes.",
+        },
+      ],
+      { temperature: 0, jsonMode: true }
+    );
+    return parseAnswerReviewResponse(retryRaw, {
+      question,
+      studentAnswer,
+      maxMarks,
+    });
+  }
 }
