@@ -790,16 +790,10 @@ export function DrillView({
         </div>
       </div>
 
-      {/* Adaptive Write Mode vs Restrained Version C Grade Desk */}
+      {/* Consistent Layout Before & After Review (zero column jumps) */}
       <div
         className={`drill-split ${stimulusHidden ? "stimulus-collapsed" : ""} ${
-          inGradeMode
-            ? isShortQuestion
-              ? "is-grade"
-              : "is-grade is-long"
-            : isShortQuestion
-              ? "is-short"
-              : ""
+          isShortQuestion ? "is-short" : ""
         }`}
       >
         {!stimulusHidden && (
@@ -822,76 +816,7 @@ export function DrillView({
               )}
             </div>
 
-            {inGradeMode && !isShortQuestion ? (
-              <details className="case-details">
-                <summary className="case-details-summary">
-                  Show question prompt &amp; case study
-                </summary>
-                <div className="case-details-body stack-md">
-                  {renderStimulusContent()}
-                </div>
-              </details>
-            ) : (
-              renderStimulusContent()
-            )}
-
-            {inGradeMode && (
-              <div className="submitted-section">
-                <div className="row-between">
-                  <span className="micro-label">Your answer</span>
-                  <div className="row" style={{ gap: 4 }}>
-                    {!aiReview && aiBusy !== "review" && (
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        disabled={autoShuffling}
-                        onClick={handleReviewAnswer}
-                      >
-                        Run AI review
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => setEditingAfterReview(true)}
-                    >
-                      Edit &amp; re-review
-                    </button>
-                  </div>
-                </div>
-
-                <div className="submitted-list">
-                  {submittedPartEntries.length === 0 ? (
-                    <p className="submitted-text muted">No answer submitted.</p>
-                  ) : (
-                    submittedPartEntries.map((entry) => (
-                      <div key={entry.key} className="stack-sm" style={{ gap: 4 }}>
-                        {submittedPartEntries.length > 1 && (
-                          <span className="mono muted" style={{ fontSize: "0.75rem" }}>
-                            {entry.heading}
-                          </span>
-                        )}
-                        <div className="submitted-text">
-                          {entry.value ? (
-                            <MathText text={entry.value} />
-                          ) : (
-                            <span className="muted">Left blank</span>
-                          )}
-                        </div>
-                      </div>
-                    ))
-                  )}
-                  {working.trim() && (
-                    <div className="stack-sm" style={{ gap: 4 }}>
-                      <span className="mono muted" style={{ fontSize: "0.75rem" }}>
-                        Scratchpad
-                      </span>
-                      <div className="submitted-text">{working.trim()}</div>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
+            {renderStimulusContent()}
           </article>
         )}
 
@@ -919,6 +844,65 @@ export function DrillView({
           )}
 
           {errorBanner && <div className="banner banner-error">{errorBanner}</div>}
+
+          {inGradeMode && (
+            <div className="submitted-strip">
+              <div className="submitted-strip-main">
+                <span className="micro-label">Your answer</span>
+                <div className="submitted-list">
+                  {submittedPartEntries.length === 0 ? (
+                    <span className="muted" style={{ fontSize: "0.88rem" }}>
+                      No answer submitted.
+                    </span>
+                  ) : (
+                    submittedPartEntries.map((entry) => (
+                      <div key={entry.key} className="submitted-strip-row">
+                        {submittedPartEntries.length > 1 && (
+                          <span className="mono muted" style={{ fontSize: "0.75rem", flexShrink: 0 }}>
+                            {entry.heading}
+                          </span>
+                        )}
+                        <div className="submitted-strip-val">
+                          {entry.value ? (
+                            <MathText text={entry.value} />
+                          ) : (
+                            <span className="muted">Left blank</span>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                  {working.trim() && (
+                    <div className="submitted-strip-row">
+                      <span className="mono muted" style={{ fontSize: "0.75rem", flexShrink: 0 }}>
+                        Notes
+                      </span>
+                      <div className="submitted-strip-val">{working.trim()}</div>
+                    </div>
+                  )}
+                </div>
+              </div>
+              <div className="submitted-strip-actions">
+                {!aiReview && aiBusy !== "review" && (
+                  <button
+                    type="button"
+                    className="btn btn-ghost btn-sm"
+                    disabled={autoShuffling}
+                    onClick={handleReviewAnswer}
+                  >
+                    Run AI review
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-sm"
+                  onClick={() => setEditingAfterReview(true)}
+                >
+                  Edit &amp; re-review
+                </button>
+              </div>
+            </div>
+          )}
 
           {!inGradeMode && (
             <>
