@@ -516,7 +516,7 @@ export async function reviewStudentAnswer(
     "Write directly to the student using 'you' — no filler, no third-person ('The student...'), no vague phrases ('incomplete', 'lacks clarity').",
     "Rules:",
     "1. Check every single clause in STUDENT ANSWER before listing anything as missed. Accept clear synonyms (e.g. 'shared aim' = 'common objective', 'higher profit' = 'profits increase'). NEVER list a term or concept in missedPoints or guidancePointers that already appears in STUDENT ANSWER.",
-    "2. Identify any factual/conceptual error in STUDENT ANSWER and explain briefly why it is wrong in summary.",
+    "2. Check every term in STUDENT ANSWER for factual accuracy and IB syllabus precision. If any term is wrong, contradictory, or easily confused with another distinct syllabus concept (even inside an otherwise correct answer), flag it in **bold** in summary, explain why and give the correct term in **bold**, and reduce estimatedMarks if the error weakens or misleads the definition.",
     "3. summary MUST be a complete, natural sentence (8-25 words) — NEVER a bare word or fragment. Example good summary: You wrote **fixed cost**, which is wrong here because it changes with output — use **variable cost**. Use '' only if there are no errors.",
     "4. Wrap key wrong terms, missing keywords, and required concepts in **bold**.",
     "5. Do NOT repeat missedPoints inside guidancePointers; return [] for guidancePointers if nothing extra is needed beyond missedPoints.",
