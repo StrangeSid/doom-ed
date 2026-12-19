@@ -6,7 +6,13 @@ import type {
   TopicClarityRow,
   UserSubject,
 } from "../types.ts";
-import { buildDailyQueue, buildTopicQueue, filterQuestions } from "../lib/drillPlanner.ts";
+import {
+  buildDailyQueue,
+  buildTopicQueue,
+  filterQuestions,
+  getQuestionMarks,
+  resolveDailyMarkBudget,
+} from "../lib/drillPlanner.ts";
 import {
   DAILY_PUZZLE_COUNT,
   evaluateTerminleGuess,
@@ -293,6 +299,72 @@ describe("buildDailyQueue", () => {
       filtered.map((q) => q.id),
       ["q2"],
     );
+  });
+
+  it("budgets daily drills by total marks, skips oversized items, and prefers topic diversity", () => {
+    const withMarks = (id: string, subject: string, topic: string, total: number): QuestionRecord => ({
+      ...makeQuestion(id, subject, topic),
+      total,
+      parts: total > 0 ? [["a", "Answer.", total, ["M1"]]] : [],
+    });
+
+    assert.equal(getQuestionMarks(withMarks("z", "cs", "B1.1", 0)), 4);
+    assert.equal(
+      resolveDailyMarkBudget([{ subjectId: "cs", level: "HL", focusTopics: [], dailyGoal: 5, includeLegacyEras: false }]),
+      15,
+    );
+    assert.equal(
+      resolveDailyMarkBudget([{ subjectId: "cs", level: "HL", focusTopics: [], dailyGoal: 8, includeLegacyEras: false }]),
+      20,
+    );
+    assert.equal(
+      resolveDailyMarkBudget([{ subjectId: "cs", level: "HL", focusTopics: [], dailyGoal: 12, includeLegacyEras: false }]),
+      30,
+    );
+    assert.equal(
+      resolveDailyMarkBudget([{ subjectId: "cs", level: "HL", focusTopics: [], dailyGoal: 20, includeLegacyEras: false }]),
+      20,
+    );
+
+    const bmSubjects: UserSubject[] = [
+      { subjectId: "bm", level: "HL", focusTopics: [], dailyGoal: 20, includeLegacyEras: false },
+      { subjectId: "cs", level: "HL", focusTopics: [], dailyGoal: 20, includeLegacyEras: false },
+    ];
+    const mixed = [
+      withMarks("bm-14-a", "bm", "1.4", 10),
+      withMarks("bm-14-b", "bm", "1.4", 10),
+      withMarks("cs-huge", "cs", "A1.1", 15),
+      withMarks("cs-fit", "cs", "A1.2", 6),
+      withMarks("bm-15", "bm", "1.5", 4),
+    ];
+
+    const res = buildDailyQueue({
+      questions: mixed,
+      userSubjects: bmSubjects,
+      questionStates: [],
+      topicClarity: [],
+      now,
+      markBudget: 20,
+    });
+    assert.equal(res.counts.markBudget, 20);
+    assert.equal(res.counts.totalMarks, 20);
+    // Picks bm-14-a (10), skips cs-huge (10+15>20), picks cs-fit (6 -> 16), skips bm-14-b (same topic 1.4 in primary pass), picks bm-15 (4 -> 20)
+    assert.deepEqual(
+      res.items.map((i) => i.question.id),
+      ["bm-14-a", "cs-fit", "bm-15"],
+    );
+
+    // Always includes at least 1 question even when it exceeds markBudget
+    const singleOversized = buildDailyQueue({
+      questions: [withMarks("math-22", "math_aa", "1.1", 22)],
+      userSubjects: subjects,
+      questionStates: [],
+      topicClarity: [],
+      now,
+      markBudget: 20,
+    });
+    assert.equal(singleOversized.items.length, 1);
+    assert.equal(singleOversized.counts.totalMarks, 22);
   });
 });
 

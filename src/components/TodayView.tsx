@@ -205,7 +205,9 @@ export function TodayView({
               ? "Loading syllabus question bank..."
               : dailyQueue.counts.total > 0
                 ? `${dailyQueue.counts.total} ${
-                    dailyQueue.counts.total === 1 ? "drill" : "drills"
+                    dailyQueue.counts.total === 1 ? "question" : "questions"
+                  } · ${dailyQueue.counts.totalMarks} ${
+                    dailyQueue.counts.totalMarks === 1 ? "mark" : "marks"
                   } queued across your active scope`
                 : "Queue clear — drill any topic from Topics"}
           </p>

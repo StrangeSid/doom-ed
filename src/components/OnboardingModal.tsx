@@ -7,6 +7,7 @@ import type {
   UserSubject,
 } from "../types.ts";
 import { saveSubjects } from "../lib/api.ts";
+import { DAILY_MARK_TARGETS, resolveDailyMarkBudget } from "../lib/drillPlanner.ts";
 import { pruneFocusTopicsForLevel } from "../lib/format.ts";
 import { ScopeSelector } from "./ScopeSelector.tsx";
 
@@ -21,8 +22,6 @@ interface OnboardingModalProps {
   onClose: () => void;
   onSaved: (subjects: UserSubject[]) => void;
 }
-
-const DAILY_TARGETS = [5, 8, 12, 15];
 
 function buildInitialDraft(
   manifest: Manifest,
@@ -55,8 +54,8 @@ export function OnboardingModal({
   const [drafts, setDrafts] = useState<Record<string, UserSubject>>(() =>
     buildInitialDraft(manifest, initialSubjects),
   );
-  const [dailyGoal, setDailyGoal] = useState<number>(
-    initialSubjects[0]?.dailyGoal ?? 8,
+  const [dailyGoal, setDailyGoal] = useState<number>(() =>
+    resolveDailyMarkBudget(initialSubjects),
   );
   const [includeLegacyEras, setIncludeLegacyEras] = useState<boolean>(
     initialSubjects.some((s) => s.includeLegacyEras),
@@ -314,14 +313,14 @@ export function OnboardingModal({
                   <span className="label" style={{ margin: 0 }}>
                     Daily target:
                   </span>
-                  {DAILY_TARGETS.map((n) => (
+                  {DAILY_MARK_TARGETS.map((n) => (
                     <button
                       key={n}
                       type="button"
                       className={`btn btn-sm ${dailyGoal === n ? "btn-primary" : ""}`}
                       onClick={() => setDailyGoal(n)}
                     >
-                      {n} Qs
+                      {n} marks
                     </button>
                   ))}
                 </div>

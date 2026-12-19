@@ -16,6 +16,10 @@ export interface PlannedQuestion {
   reason: string;
 }
 
+export const DAILY_MARK_TARGETS = [15, 20, 30, 40] as const;
+export const DEFAULT_DAILY_MARK_BUDGET = 20;
+const DEFAULT_UNMARKED_QUESTION_MARKS = 4;
+
 export interface DailyQueueResult {
   items: PlannedQuestion[];
   counts: {
@@ -23,6 +27,8 @@ export interface DailyQueueResult {
     weakTopic: number;
     fresh: number;
     total: number;
+    totalMarks: number;
+    markBudget?: number;
   };
 }
 
@@ -32,7 +38,45 @@ export interface BuildDailyQueueInput {
   questionStates: QuestionStateRow[];
   topicClarity: TopicClarityRow[];
   now?: number;
+  /** Legacy max question-count cap (used when explicitly passed). */
   dailyGoal?: number;
+  /** Target total marks for the daily drill session (e.g. 15, 20, 30, 40). */
+  markBudget?: number;
+}
+
+/**
+ * Returns the effective mark value for a question, summing part marks when
+ * `total` is missing and falling back to a small baseline for unparsed items.
+ */
+export function getQuestionMarks(q: QuestionRecord): number {
+  if (Number.isFinite(q.total) && q.total > 0) {
+    return Math.round(q.total);
+  }
+  const partSum = (q.parts ?? []).reduce((sum, p) => {
+    const m = Number(p?.[2]);
+    return Number.isFinite(m) && m > 0 ? sum + m : sum;
+  }, 0);
+  if (partSum > 0) {
+    return Math.round(partSum);
+  }
+  return DEFAULT_UNMARKED_QUESTION_MARKS;
+}
+
+/**
+ * Resolves a daily mark budget from enrolled subjects, seamlessly mapping
+ * legacy question-count targets (`< 15`, e.g. 5 / 8 / 12) to mark budgets.
+ */
+export function resolveDailyMarkBudget(userSubjects: UserSubject[]): number {
+  if (userSubjects.length === 0) return DEFAULT_DAILY_MARK_BUDGET;
+  const rawGoals = userSubjects
+    .map((s) => Number(s.dailyGoal))
+    .filter((n) => Number.isFinite(n) && n > 0);
+  if (rawGoals.length === 0) return DEFAULT_DAILY_MARK_BUDGET;
+  const highest = Math.max(...rawGoals);
+  if (highest >= 15) return Math.min(100, Math.round(highest));
+  if (highest <= 5) return 15;
+  if (highest <= 8) return 20;
+  return 30;
 }
 
 export interface BuildTopicQueueInput {
@@ -127,15 +171,19 @@ function groupBySubject<T extends { question: QuestionRecord }>(items: T[]): Map
  * 1) Due retests (severity no_clue > concept_gap > command_term > careless, oldest due first)
  * 2) Low-clarity topics (< 65% clarity, lowest clarity first)
  * 3) Fresh unseen topics/questions (difficulty stepped up as topic clarity rises)
- * Interleaves across enrolled subjects and caps at dailyGoal.
+ * Interleaves across enrolled subjects. When `dailyGoal` is passed explicitly it caps
+ * by question count; otherwise it caps by total mark budget (`markBudget` or resolved
+ * from `userSubjects`), always including at least 1 question when eligible items exist.
  */
 export function buildDailyQueue(input: BuildDailyQueueInput): DailyQueueResult {
   const now = input.now ?? Date.now();
-  const goal =
-    input.dailyGoal ??
-    (input.userSubjects.length > 0
-      ? Math.max(...input.userSubjects.map((s) => s.dailyGoal || 8))
-      : 8);
+  const useCountCap = typeof input.dailyGoal === "number";
+  const countGoal = useCountCap ? Math.max(0, input.dailyGoal!) : Infinity;
+  const markBudget = useCountCap
+    ? undefined
+    : typeof input.markBudget === "number" && Number.isFinite(input.markBudget) && input.markBudget > 0
+      ? Math.round(input.markBudget)
+      : resolveDailyMarkBudget(input.userSubjects);
 
   const subjectOrder = input.userSubjects.map((s) => s.subjectId);
   const stateMap = new Map(input.questionStates.map((s) => [s.questionId, s]));
@@ -154,22 +202,50 @@ export function buildDailyQueue(input: BuildDailyQueueInput): DailyQueueResult {
   const eligible = playablePool.length > 0 ? playablePool : nonSketchingPool;
 
   const pickedIds = new Set<string>();
+  const pickedTopics = new Map<string, number>();
   const items: PlannedQuestion[] = [];
   let dueRetests = 0;
   let weakTopic = 0;
   let fresh = 0;
+  let totalMarks = 0;
 
-  const pushLimited = (candidates: PlannedQuestion[]): void => {
+  const isFull = (): boolean =>
+    useCountCap ? items.length >= countGoal : totalMarks >= (markBudget ?? 0);
+
+  const pushLimited = (
+    candidates: PlannedQuestion[],
+    maxPerTopic?: number,
+  ): void => {
     for (const item of candidates) {
-      if (items.length >= goal) break;
+      if (isFull()) break;
       if (pickedIds.has(item.question.id)) continue;
+
+      const tk = topicKey(item.question.subject, item.question.topic);
+      if (maxPerTopic !== undefined && (pickedTopics.get(tk) ?? 0) >= maxPerTopic) {
+        continue;
+      }
+
+      const qMarks = getQuestionMarks(item.question);
+      if (!useCountCap && markBudget !== undefined) {
+        // Always allow at least 1 question even if it exceeds the budget;
+        // afterwards skip oversized candidates so smaller items can fill the budget.
+        if (items.length > 0 && totalMarks + qMarks > markBudget) {
+          continue;
+        }
+      }
+
       pickedIds.add(item.question.id);
+      pickedTopics.set(tk, (pickedTopics.get(tk) ?? 0) + 1);
       items.push(item);
+      totalMarks += qMarks;
       if (item.bucket === "due_retest") dueRetests += 1;
       else if (item.bucket === "weak_topic") weakTopic += 1;
       else fresh += 1;
     }
   };
+
+  // In mark-budget mode, prefer 1 question per topic across Stages 1-3 before allowing repeats
+  const primaryTopicCap = useCountCap ? undefined : 1;
 
   // 1. Due retests grouped by severity tier, oldest due first, interleaved per tier across subjects
   const dueItems = eligible
@@ -186,7 +262,7 @@ export function buildDailyQueue(input: BuildDailyQueueInput): DailyQueueResult {
     "got_it",
   ];
   for (const sev of severities) {
-    if (items.length >= goal) break;
+    if (isFull()) break;
     const tier = dueItems
       .filter((e) => e.state.lastClassification === sev)
       .sort(
@@ -199,11 +275,11 @@ export function buildDailyQueue(input: BuildDailyQueueInput): DailyQueueResult {
         bucket: "due_retest",
         reason: `Priority review (${e.state.lastClassification.replace("_", " ")})`,
       }));
-    pushLimited(interleaveBySubject(groupBySubject(tier), subjectOrder));
+    pushLimited(interleaveBySubject(groupBySubject(tier), subjectOrder), primaryTopicCap);
   }
 
   // 2. Low-clarity topics (< 65%), lowest clarity first, preferring unseen questions
-  if (items.length < goal) {
+  if (!isFull()) {
     const weakCandidates = eligible
       .filter((q) => !pickedIds.has(q.id))
       .map((q) => {
@@ -236,24 +312,25 @@ export function buildDailyQueue(input: BuildDailyQueueInput): DailyQueueResult {
       }));
 
     const interleavedWeak = interleaveBySubject(groupBySubject(weakCandidates), subjectOrder);
-    const topicCounts = new Map<string, number>();
-    const primaryWeak: PlannedQuestion[] = [];
-    const overflowWeak: PlannedQuestion[] = [];
-    for (const item of interleavedWeak) {
-      const tk = topicKey(item.question.subject, item.question.topic);
-      const c = topicCounts.get(tk) ?? 0;
-      if (c < 2) {
-        topicCounts.set(tk, c + 1);
-        primaryWeak.push(item);
-      } else {
-        overflowWeak.push(item);
+    if (useCountCap) {
+      const topicCounts = new Map<string, number>();
+      const primaryWeak: PlannedQuestion[] = [];
+      for (const item of interleavedWeak) {
+        const tk = topicKey(item.question.subject, item.question.topic);
+        const c = topicCounts.get(tk) ?? 0;
+        if (c < 2) {
+          topicCounts.set(tk, c + 1);
+          primaryWeak.push(item);
+        }
       }
+      pushLimited(primaryWeak);
+    } else {
+      pushLimited(interleavedWeak, primaryTopicCap);
     }
-    pushLimited(primaryWeak);
   }
 
   // 3. Fresh unseen questions: unseen topics first, stepping difficulty up by topic clarity
-  if (items.length < goal) {
+  if (!isFull()) {
     const freshCandidates = eligible
       .filter((q) => !pickedIds.has(q.id) && !stateMap.has(q.id))
       .map((q) => {
@@ -278,11 +355,11 @@ export function buildDailyQueue(input: BuildDailyQueueInput): DailyQueueResult {
         reason: entry.attempts === 0 ? "Unseen topic" : "Fresh practice",
       }));
 
-    pushLimited(interleaveBySubject(groupBySubject(freshCandidates), subjectOrder));
+    pushLimited(interleaveBySubject(groupBySubject(freshCandidates), subjectOrder), primaryTopicCap);
   }
 
-  // 4. Backfill from remaining weak-topic / unseen items if still under goal
-  if (items.length < goal) {
+  // 4. Backfill from remaining items if still under goal/budget (lifts topic cap)
+  if (!isFull()) {
     const remaining = eligible
       .filter((q) => !pickedIds.has(q.id))
       .map<PlannedQuestion>((q) => ({
@@ -300,6 +377,8 @@ export function buildDailyQueue(input: BuildDailyQueueInput): DailyQueueResult {
       weakTopic,
       fresh,
       total: items.length,
+      totalMarks,
+      markBudget,
     },
   };
 }
