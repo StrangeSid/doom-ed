@@ -1327,9 +1327,87 @@ html.dark .brand-ghost-lens {
   align-items: start;
 }
 
+.drill-split.is-short {
+  grid-template-columns: minmax(0, 780px);
+  justify-content: center;
+}
+
+.drill-split.is-short .reading-pane {
+  position: static;
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 16px;
+}
+
+.drill-split.is-grade {
+  grid-template-columns: minmax(280px, 0.78fr) minmax(0, 1.22fr);
+}
+
+.drill-split.is-grade.is-long {
+  grid-template-columns: minmax(320px, 0.88fr) minmax(0, 1.12fr);
+}
+
 .drill-split.stimulus-collapsed {
   grid-template-columns: minmax(0, 920px);
   justify-content: start;
+}
+
+.prompt-short-text {
+  font-size: 1.14rem;
+  font-weight: 600;
+  line-height: 1.42;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+  margin: 0;
+}
+
+.submitted-section {
+  border-top: 1px solid var(--border);
+  padding-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.submitted-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.submitted-text {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 0.9rem;
+  line-height: 1.56;
+  color: var(--ink);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.case-details {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+}
+
+.case-details-summary {
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--ink-2);
+  user-select: none;
+}
+
+.case-details-summary:hover {
+  color: var(--ink);
+}
+
+.case-details-body {
+  margin-top: 12px;
 }
 
 .reading-pane {
@@ -1680,21 +1758,22 @@ html.dark .brand-ghost-lens {
 
 .classify-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 7px;
 }
 
 .classify-btn {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 4px;
-  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 46px;
   border: 1px solid var(--border-strong);
   background: var(--surface);
   border-radius: var(--radius);
-  padding: 10px 12px;
-  text-align: left;
+  padding: 7px 6px;
+  text-align: center;
   cursor: pointer;
   transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
@@ -1714,18 +1793,16 @@ html.dark .brand-ghost-lens {
   background: var(--accent-soft);
 }
 
-.classify-btn-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  width: 100%;
+.classify-btn.selected {
+  border-color: var(--btn-primary-bg);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-ink);
 }
 
 .classify-title {
-  font-weight: 650;
-  font-size: 0.84rem;
-  line-height: 1.25;
+  font-weight: 600;
+  font-size: 0.78rem;
+  line-height: 1.2;
   color: var(--ink);
 }
 
@@ -1733,25 +1810,36 @@ html.dark .brand-ghost-lens {
   color: var(--accent);
 }
 
-.classify-desc {
-  font-size: 0.74rem;
-  font-weight: 400;
-  line-height: 1.38;
-  color: var(--ink-2);
+.classify-btn.selected .classify-title {
+  color: var(--btn-primary-ink);
 }
 
 .classify-suggested-tag {
-  flex-shrink: 0;
-  font-size: 0.68rem;
+  font-family: var(--mono);
+  font-size: 0.62rem;
   font-weight: 600;
-  letter-spacing: 0.03em;
+  letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--accent);
-  background: var(--surface);
-  border: 1px solid var(--accent);
-  border-radius: 999px;
-  padding: 1px 6px;
-  line-height: 1.35;
+  opacity: 0.85;
+  line-height: 1;
+}
+
+.classify-btn.selected .classify-suggested-tag {
+  color: var(--btn-primary-ink);
+  opacity: 0.78;
+}
+
+.classify-explain {
+  font-size: 0.8rem;
+  color: var(--ink-2);
+  padding: 7px 11px;
+  border-radius: 6px;
+  background: var(--surface-subtle);
+}
+
+.classify-explain strong {
+  color: var(--ink);
 }
 
 /* Meter */
@@ -2636,9 +2724,16 @@ html.dark .brand-ghost-lens {
 @media (max-width: 960px) {
   .home-grid,
   .drill-split,
+  .drill-split.is-short,
+  .drill-split.is-grade,
+  .drill-split.is-grade.is-long,
   .terminle-split {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
+  }
+
+  .classify-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .drill-split .case-study-box {

@@ -179,6 +179,8 @@ export function DrillView({
   const [errorBanner, setErrorBanner] = useState<string | null>(null);
   const [completedCount, setCompletedCount] = useState(0);
   const [scratchpadOpen, setScratchpadOpen] = useState(false);
+  const [editingAfterReview, setEditingAfterReview] = useState(false);
+  const [hoveredClass, setHoveredClass] = useState<Classification | null>(null);
   const [lightboxAsset, setLightboxAsset] = useState<{ src: string; alt: string } | null>(null);
 
   useEffect(() => {
@@ -269,6 +271,8 @@ export function DrillView({
     setWorking("");
     setRevealed(false);
     setScratchpadOpen(false);
+    setEditingAfterReview(false);
+    setHoveredClass(null);
     setLightboxAsset(null);
     setHiddenImages({});
     setStartedAt(Date.now());
@@ -428,6 +432,7 @@ export function DrillView({
 
   const handleReviewAnswer = async () => {
     setRevealed(true);
+    setEditingAfterReview(false);
     setAiBusy("review");
     setErrorBanner(null);
     setReportOpen(false);
@@ -499,6 +504,203 @@ export function DrillView({
         ? formatCsStructuredBlocks(displayStem)
         : formatCaseStudyBlocks(displayStem)
       : null;
+
+  const isShortQuestion =
+    displayStem.trim().length < 240 &&
+    !displayStem.includes("\n\n") &&
+    !displayStem.includes("|") &&
+    !/```|\n/.test(displayStem.trim()) &&
+    stemAssets.length === 0 &&
+    audioAssets.length === 0 &&
+    !audioMissing;
+  const inGradeMode = (revealed || Boolean(aiReview)) && !editingAfterReview;
+  const activeClassifyMeta = getClassificationMeta(
+    hoveredClass ?? recordedChoice ?? aiReview?.suggestedClassification ?? "got_it",
+  );
+  const showClassifyExplain = Boolean(
+    hoveredClass || recordedChoice || aiReview?.suggestedClassification,
+  );
+  const submittedPartEntries = organizedParts
+    .filter((p) => !p.isHeaderOnly)
+    .map((p) => ({
+      key: `${p.index}`,
+      heading: formatPartHeading(p.labelDisplay),
+      value: (answers[p.index] ?? "").trim(),
+    }));
+
+  const renderStimulusContent = () => (
+    <>
+      {audioAssets.length > 0 && (
+        <div className="audio-player-card stack-sm">
+          <span className="micro-label">Listening Audio</span>
+          {audioAssets.map((asset, aIdx) => {
+            const src = resolveAssetUrl(asset, question);
+            if (!src) return null;
+            return (
+              <audio
+                key={`${question.id}-audio-${aIdx}`}
+                controls
+                preload="metadata"
+                src={src}
+                className="audio-player-el"
+              >
+                Your browser does not support audio playback.
+              </audio>
+            );
+          })}
+        </div>
+      )}
+
+      {audioMissing && (
+        <div className="banner" style={{ fontSize: "0.86rem" }}>
+          Audio recording pending &mdash; the original Paper 2 Listening audio track has not been attached to this prompt yet. The transcript is hidden during the listening task and can be checked after revealing the marking scheme.
+        </div>
+      )}
+
+      {structuredBlocks ? (
+        <div
+          className={isShortQuestion ? "prompt-short-body" : "case-study-box"}
+          tabIndex={isShortQuestion ? undefined : 0}
+          role={isShortQuestion ? undefined : "region"}
+          aria-label={isShortQuestion ? undefined : "Case study"}
+        >
+          <div className={isShortQuestion ? "question-stem-short" : "case-study-body"}>
+            {structuredBlocks.map((block, bIdx) => {
+              if (block.kind === "code") {
+                return renderCsCodeBlock(block.text, `stem-code-${bIdx}`);
+              }
+              if (block.kind === "table" && block.rows && block.rows.length > 0) {
+                const [head, ...rows] = block.rows;
+                return (
+                  <div key={bIdx} className="table-scroll">
+                    <table className="data-table">
+                      <thead>
+                        <tr>
+                          {head.map((cell, cIdx) => (
+                            <th key={cIdx}>
+                              <MathText text={cell} hasAssets={stemAssets.length > 0} />
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      {rows.length > 0 && (
+                        <tbody>
+                          {rows.map((r, rIdx) => (
+                            <tr key={rIdx}>
+                              {r.map((cell, cIdx) => (
+                                <td key={cIdx}>
+                                  <MathText text={cell} hasAssets={stemAssets.length > 0} />
+                                </td>
+                              ))}
+                            </tr>
+                          ))}
+                        </tbody>
+                      )}
+                    </table>
+                  </div>
+                );
+              }
+              if (block.kind === "heading") {
+                return (
+                  <h3 key={bIdx} className="case-study-heading">
+                    <MathText text={block.text} hasAssets={stemAssets.length > 0} />
+                  </h3>
+                );
+              }
+              if (block.kind === "list_item") {
+                return (
+                  <p key={bIdx} className="case-study-list-item">
+                    <MathText text={block.text} hasAssets={stemAssets.length > 0} />
+                  </p>
+                );
+              }
+              return (
+                <p key={bIdx} className={isShortQuestion ? "prompt-short-text" : "case-study-para"}>
+                  {isCs ? (
+                    renderCsInlineText(block.text, stemAssets.length > 0)
+                  ) : (
+                    <MathText text={block.text} hasAssets={stemAssets.length > 0} />
+                  )}
+                </p>
+              );
+            })}
+          </div>
+        </div>
+      ) : displayStem.trim().length > 0 ? (
+        <div className={isShortQuestion ? "prompt-short-text" : "question-stem"}>
+          <MathText text={displayStem} hasAssets={stemAssets.length > 0} />
+        </div>
+      ) : null}
+
+      {stemAssets.length > 0 && (
+        <div className="stack-sm">
+          {stemAssets.map((asset, idx) => {
+            const src = resolveAssetUrl(asset, question);
+            const key = `${question.id}-img-${idx}`;
+            if (!src || hiddenImages[key]) return null;
+            const isPdfDoc =
+              asset.kind === "statement" ||
+              src.toLowerCase().split("?")[0].endsWith(".pdf");
+            if (isPdfDoc) {
+              return (
+                <a
+                  key={key}
+                  href={src}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="subtle-link-card"
+                >
+                  <div className="stack-sm" style={{ gap: 2 }}>
+                    <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>
+                      Case Study Booklet (PDF)
+                    </span>
+                    <span className="muted" style={{ fontSize: "0.8rem" }}>
+                      Opens the full stimulus document (skip page 1 copyright cover to read the case study).
+                    </span>
+                  </div>
+                  <span className="mono muted" style={{ fontSize: "0.8rem" }}>
+                    Open PDF &rarr;
+                  </span>
+                </a>
+              );
+            }
+            const figAlt =
+              asset.for_part && asset.for_part !== "all"
+                ? `Diagram for part ${asset.for_part}`
+                : `Figure ${idx + 1}`;
+            return (
+              <div key={key} className="stack-sm" style={{ gap: 4 }}>
+                {asset.for_part && asset.for_part !== "all" && (
+                  <span className="muted mono" style={{ fontSize: "0.75rem" }}>
+                    Diagram &middot; Part ({asset.for_part.replace(/^[()]+|[()]+$/g, "")})
+                  </span>
+                )}
+                <button
+                  type="button"
+                  className="figure-zoom-btn"
+                  aria-label={`Enlarge ${figAlt}`}
+                  title="Click to enlarge"
+                  onClick={() => setLightboxAsset({ src, alt: figAlt })}
+                >
+                  <img
+                    src={src}
+                    alt={figAlt}
+                    className="figure-img"
+                    onError={() =>
+                      setHiddenImages((prev) => ({ ...prev, [key]: true }))
+                    }
+                  />
+                </button>
+                <span className="muted" style={{ fontSize: "0.74rem" }}>
+                  Click image to enlarge
+                </span>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </>
+  );
 
   return (
     <div className="drill-wrap">
@@ -588,8 +790,18 @@ export function DrillView({
         </div>
       </div>
 
-      {/* Split-Pane Reading Left / Work Right */}
-      <div className={`drill-split ${stimulusHidden ? "stimulus-collapsed" : ""}`}>
+      {/* Adaptive Write Mode vs Restrained Version C Grade Desk */}
+      <div
+        className={`drill-split ${stimulusHidden ? "stimulus-collapsed" : ""} ${
+          inGradeMode
+            ? isShortQuestion
+              ? "is-grade"
+              : "is-grade is-long"
+            : isShortQuestion
+              ? "is-short"
+              : ""
+        }`}
+      >
         {!stimulusHidden && (
           <article
             key={`reading-${question.id}`}
@@ -610,173 +822,74 @@ export function DrillView({
               )}
             </div>
 
-            {audioAssets.length > 0 && (
-              <div className="audio-player-card stack-sm">
-                <span className="micro-label">Listening Audio</span>
-                {audioAssets.map((asset, aIdx) => {
-                  const src = resolveAssetUrl(asset, question);
-                  if (!src) return null;
-                  return (
-                    <audio
-                      key={`${question.id}-audio-${aIdx}`}
-                      controls
-                      preload="metadata"
-                      src={src}
-                      className="audio-player-el"
-                    >
-                      Your browser does not support audio playback.
-                    </audio>
-                  );
-                })}
-              </div>
-            )}
-
-            {audioMissing && (
-              <div className="banner" style={{ fontSize: "0.86rem" }}>
-                Audio recording pending &mdash; the original Paper 2 Listening audio track has not been attached to this prompt yet. The transcript is hidden during the listening task and can be checked after revealing the marking scheme.
-              </div>
-            )}
-
-            {structuredBlocks ? (
-              <div
-                className="case-study-box"
-                tabIndex={0}
-                role="region"
-                aria-label="Case study"
-              >
-                <div className="case-study-body">
-                  {structuredBlocks.map((block, bIdx) => {
-                    if (block.kind === "code") {
-                      return renderCsCodeBlock(block.text, `stem-code-${bIdx}`);
-                    }
-                    if (block.kind === "table" && block.rows && block.rows.length > 0) {
-                      const [head, ...rows] = block.rows;
-                      return (
-                        <div key={bIdx} className="table-scroll">
-                          <table className="data-table">
-                            <thead>
-                              <tr>
-                                {head.map((cell, cIdx) => (
-                                  <th key={cIdx}>
-                                    <MathText text={cell} hasAssets={stemAssets.length > 0} />
-                                  </th>
-                                ))}
-                              </tr>
-                            </thead>
-                            {rows.length > 0 && (
-                              <tbody>
-                                {rows.map((r, rIdx) => (
-                                  <tr key={rIdx}>
-                                    {r.map((cell, cIdx) => (
-                                      <td key={cIdx}>
-                                        <MathText text={cell} hasAssets={stemAssets.length > 0} />
-                                      </td>
-                                    ))}
-                                  </tr>
-                                ))}
-                              </tbody>
-                            )}
-                          </table>
-                        </div>
-                      );
-                    }
-                    if (block.kind === "heading") {
-                      return (
-                        <h3 key={bIdx} className="case-study-heading">
-                          <MathText text={block.text} hasAssets={stemAssets.length > 0} />
-                        </h3>
-                      );
-                    }
-                    if (block.kind === "list_item") {
-                      return (
-                        <p key={bIdx} className="case-study-list-item">
-                          <MathText text={block.text} hasAssets={stemAssets.length > 0} />
-                        </p>
-                      );
-                    }
-                    return (
-                      <p key={bIdx} className="case-study-para">
-                        {isCs ? (
-                          renderCsInlineText(block.text, stemAssets.length > 0)
-                        ) : (
-                          <MathText text={block.text} hasAssets={stemAssets.length > 0} />
-                        )}
-                      </p>
-                    );
-                  })}
+            {inGradeMode && !isShortQuestion ? (
+              <details className="case-details">
+                <summary className="case-details-summary">
+                  Show question prompt &amp; case study
+                </summary>
+                <div className="case-details-body stack-md">
+                  {renderStimulusContent()}
                 </div>
-              </div>
-            ) : displayStem.trim().length > 0 ? (
-              <div className="question-stem">
-                <MathText text={displayStem} hasAssets={stemAssets.length > 0} />
-              </div>
-            ) : null}
+              </details>
+            ) : (
+              renderStimulusContent()
+            )}
 
-            {stemAssets.length > 0 && (
-              <div className="stack-sm">
-                {stemAssets.map((asset, idx) => {
-                  const src = resolveAssetUrl(asset, question);
-                  const key = `${question.id}-img-${idx}`;
-                  if (!src || hiddenImages[key]) return null;
-                  const isPdfDoc =
-                    asset.kind === "statement" ||
-                    src.toLowerCase().split("?")[0].endsWith(".pdf");
-                  if (isPdfDoc) {
-                    return (
-                      <a
-                        key={key}
-                        href={src}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="subtle-link-card"
-                      >
-                        <div className="stack-sm" style={{ gap: 2 }}>
-                          <span style={{ fontWeight: 600, fontSize: "0.9rem" }}>
-                            Case Study Booklet (PDF)
-                          </span>
-                          <span className="muted" style={{ fontSize: "0.8rem" }}>
-                            Opens the full stimulus document (skip page 1 copyright cover to read the case study).
-                          </span>
-                        </div>
-                        <span className="mono muted" style={{ fontSize: "0.8rem" }}>
-                          Open PDF &rarr;
-                        </span>
-                      </a>
-                    );
-                  }
-                  const figAlt =
-                    asset.for_part && asset.for_part !== "all"
-                      ? `Diagram for part ${asset.for_part}`
-                      : `Figure ${idx + 1}`;
-                  return (
-                    <div key={key} className="stack-sm" style={{ gap: 4 }}>
-                      {asset.for_part && asset.for_part !== "all" && (
-                        <span className="muted mono" style={{ fontSize: "0.75rem" }}>
-                          Diagram &middot; Part ({asset.for_part.replace(/^[()]+|[()]+$/g, "")})
-                        </span>
-                      )}
+            {inGradeMode && (
+              <div className="submitted-section">
+                <div className="row-between">
+                  <span className="micro-label">Your answer</span>
+                  <div className="row" style={{ gap: 4 }}>
+                    {!aiReview && aiBusy !== "review" && (
                       <button
                         type="button"
-                        className="figure-zoom-btn"
-                        aria-label={`Enlarge ${figAlt}`}
-                        title="Click to enlarge"
-                        onClick={() => setLightboxAsset({ src, alt: figAlt })}
+                        className="btn btn-ghost btn-sm"
+                        disabled={autoShuffling}
+                        onClick={handleReviewAnswer}
                       >
-                        <img
-                          src={src}
-                          alt={figAlt}
-                          className="figure-img"
-                          onError={() =>
-                            setHiddenImages((prev) => ({ ...prev, [key]: true }))
-                          }
-                        />
+                        Run AI review
                       </button>
-                      <span className="muted" style={{ fontSize: "0.74rem" }}>
-                        Click image to enlarge
+                    )}
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      onClick={() => setEditingAfterReview(true)}
+                    >
+                      Edit &amp; re-review
+                    </button>
+                  </div>
+                </div>
+
+                <div className="submitted-list">
+                  {submittedPartEntries.length === 0 ? (
+                    <p className="submitted-text muted">No answer submitted.</p>
+                  ) : (
+                    submittedPartEntries.map((entry) => (
+                      <div key={entry.key} className="stack-sm" style={{ gap: 4 }}>
+                        {submittedPartEntries.length > 1 && (
+                          <span className="mono muted" style={{ fontSize: "0.75rem" }}>
+                            {entry.heading}
+                          </span>
+                        )}
+                        <div className="submitted-text">
+                          {entry.value ? (
+                            <MathText text={entry.value} />
+                          ) : (
+                            <span className="muted">Left blank</span>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                  {working.trim() && (
+                    <div className="stack-sm" style={{ gap: 4 }}>
+                      <span className="mono muted" style={{ fontSize: "0.75rem" }}>
+                        Scratchpad
                       </span>
+                      <div className="submitted-text">{working.trim()}</div>
                     </div>
-                  );
-                })}
+                  )}
+                </div>
               </div>
             )}
           </article>
@@ -807,8 +920,10 @@ export function DrillView({
 
           {errorBanner && <div className="banner banner-error">{errorBanner}</div>}
 
-          {/* Question Parts (distinctly ordered, nested subparts, and crisp A/B/C/D MCQ cards) */}
-          <div className="stack-md">
+          {!inGradeMode && (
+            <>
+              {/* Question Parts (distinctly ordered, nested subparts, and crisp A/B/C/D MCQ cards) */}
+              <div className="stack-md">
             {organizedParts.map((part) => {
               const idx = part.index;
               const partDisplay = part.labelDisplay;
@@ -1036,60 +1151,88 @@ export function DrillView({
             )}
           </div>
 
-          {/* Action Row: Review (calls LLM + shows Markscheme) & Markscheme only */}
-          <div className="row" style={{ gap: 10 }}>
-            <button
-              type="button"
-              className="btn btn-primary"
-              disabled={aiBusy === "review" || autoShuffling}
-              onClick={handleReviewAnswer}
-            >
-              {aiBusy === "review" ? "Reviewing answer..." : "Review"}
-            </button>
-            {!revealed && (
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => setRevealed(true)}
-              >
-                Show Markscheme
-              </button>
-            )}
-          </div>
+              {/* Action Row: Review (calls LLM + shows Markscheme) & Markscheme only */}
+              <div className="row" style={{ gap: 10 }}>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={aiBusy === "review" || autoShuffling}
+                  onClick={handleReviewAnswer}
+                >
+                  {aiBusy === "review"
+                    ? "Reviewing answer..."
+                    : editingAfterReview
+                      ? "Re-run review"
+                      : "Review"}
+                </button>
+                {editingAfterReview ? (
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={() => setEditingAfterReview(false)}
+                  >
+                    Done editing
+                  </button>
+                ) : (
+                  !revealed && (
+                    <button
+                      type="button"
+                      className="btn btn-ghost"
+                      onClick={() => setRevealed(true)}
+                    >
+                      Show Markscheme
+                    </button>
+                  )
+                )}
+              </div>
+            </>
+          )}
 
-          {/* Reveal Area: Classify + AI Review + Official Marking Scheme */}
-          {(revealed || aiReview) && (
+          {/* Grade Desk Right Column: Classify + AI Review + Official Marking Scheme */}
+          {inGradeMode && (
             <div className="reveal-area">
-              {/* 1-5 Self Classification */}
+              {/* Compact 5-across Self Classification */}
               <div className="stack-sm">
-                <div className="stack-sm" style={{ gap: 2 }}>
+                <div className="row-between">
                   <span id="classify-heading" className="micro-label">How did this go?</span>
-                  <span className="muted" style={{ fontSize: "0.78rem" }}>
-                    Pick what fits best &mdash; sets when this returns and tracks Weak Areas.
+                  <span className="muted" style={{ fontSize: "0.76rem" }}>
+                    {recordedChoice ? "Saved" : "Sets return schedule & Weak Areas"}
                   </span>
                 </div>
                 <div className="classify-grid" role="group" aria-labelledby="classify-heading">
                   {CLASSIFICATION_META.map((item) => {
                     const isSuggested = aiReview?.suggestedClassification === item.value;
+                    const isSelected = recordedChoice === item.value;
                     return (
                       <button
                         key={item.value}
                         type="button"
-                        className={`classify-btn ${isSuggested ? "suggested" : ""}`}
+                        className={`classify-btn ${isSuggested ? "suggested" : ""} ${
+                          isSelected ? "selected" : ""
+                        }`}
                         disabled={recording}
                         onClick={() => handleClassify(item.value)}
+                        onMouseEnter={() => setHoveredClass(item.value)}
+                        onMouseLeave={() => setHoveredClass(null)}
+                        onFocus={() => setHoveredClass(item.value)}
+                        onBlur={() => setHoveredClass(null)}
+                        title={item.description}
                       >
-                        <span className="classify-btn-head">
-                          <span className="classify-title">{item.label}</span>
-                          {isSuggested && (
-                            <span className="classify-suggested-tag">AI pick</span>
-                          )}
-                        </span>
-                        <span className="classify-desc">{item.description}</span>
+                        <span className="classify-title">{item.shortLabel}</span>
+                        {isSuggested && (
+                          <span className="classify-suggested-tag">AI pick</span>
+                        )}
                       </button>
                     );
                   })}
                 </div>
+                {showClassifyExplain && (
+                  <div className="classify-explain">
+                    <span>
+                      <strong>{activeClassifyMeta.label}:</strong> {activeClassifyMeta.description}
+                    </span>
+                  </div>
+                )}
               </div>
 
               {needsLearnPrompt && recordedChoice && (
@@ -1114,6 +1257,14 @@ export function DrillView({
                       Next question &rarr;
                     </button>
                   </div>
+                </div>
+              )}
+
+              {aiBusy === "review" && !aiReview && (
+                <div className="ai-review-card">
+                  <span className="muted" style={{ fontSize: "0.88rem" }}>
+                    Reviewing your response against the markscheme...
+                  </span>
                 </div>
               )}
 
