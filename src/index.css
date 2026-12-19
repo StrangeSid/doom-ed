@@ -1770,6 +1770,13 @@ html.dark .brand-ghost-lens {
 .reading-ai-review {
   animation: revealFadeIn 0.18s ease;
   padding-top: 4px;
+  scroll-margin-top: 24px;
+  outline: none;
+}
+
+.reading-ai-review-inline {
+  scroll-margin-top: 24px;
+  outline: none;
 }
 
 .classify-grid {

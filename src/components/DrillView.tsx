@@ -193,6 +193,19 @@ export function DrillView({
 
   const shuffledCacheRef = useRef<Map<string, QuestionRecord>>(new Map());
   const readingPaneRef = useRef<HTMLElement | null>(null);
+  const aiReviewRef = useRef<HTMLDivElement | null>(null);
+
+  const scrollToAiReview = (scrollPaneToTop: boolean) => {
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        if (scrollPaneToTop) {
+          readingPaneRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+        }
+        aiReviewRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        aiReviewRef.current?.focus({ preventScroll: true });
+      });
+    });
+  };
 
   const testedQuestionIds = useMemo(
     () =>
@@ -432,13 +445,14 @@ export function DrillView({
   };
 
   const handleReviewAnswer = async () => {
+    const scrollPaneToTop = !isShortQuestion && isLongCaseStudy && !stimulusHidden;
     setRevealed(true);
     setEditingAfterReview(false);
     setAiBusy("review");
     setErrorBanner(null);
     setReportOpen(false);
     setReportResult(null);
-    readingPaneRef.current?.scrollTo({ top: 0, behavior: "smooth" });
+    scrollToAiReview(scrollPaneToTop);
 
     try {
       const res = await reviewAnswer({
@@ -446,6 +460,7 @@ export function DrillView({
         studentAnswer: collectStudentAnswer(),
       });
       setAiReview(res);
+      scrollToAiReview(scrollPaneToTop);
     } catch (err) {
       setErrorBanner(
         err instanceof Error
@@ -956,7 +971,7 @@ export function DrillView({
             </div>
 
             {aiReviewAboveCaseStudy && (aiBusy === "review" || aiReview) && (
-              <div className="reading-ai-review">
+              <div ref={aiReviewRef} tabIndex={-1} className="reading-ai-review">
                 {renderAiReviewSection()}
               </div>
             )}
@@ -964,7 +979,7 @@ export function DrillView({
             {renderStimulusContent()}
 
             {aiReviewBelowPrompt && (aiBusy === "review" || aiReview) && (
-              <div className="reading-ai-review">
+              <div ref={aiReviewRef} tabIndex={-1} className="reading-ai-review">
                 {renderAiReviewSection()}
               </div>
             )}
@@ -1386,7 +1401,11 @@ export function DrillView({
                 </div>
               )}
 
-              {!aiReviewInReadingPane && renderAiReviewSection()}
+              {!aiReviewInReadingPane && (aiBusy === "review" || aiReview) && (
+                <div ref={aiReviewRef} tabIndex={-1} className="reading-ai-review-inline">
+                  {renderAiReviewSection()}
+                </div>
+              )}
 
               {revealed && (
                 <div className="stack-md">
