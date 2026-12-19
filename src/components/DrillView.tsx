@@ -180,7 +180,6 @@ export function DrillView({
   const [completedCount, setCompletedCount] = useState(0);
   const [scratchpadOpen, setScratchpadOpen] = useState(false);
   const [editingAfterReview, setEditingAfterReview] = useState(false);
-  const [hoveredClass, setHoveredClass] = useState<Classification | null>(null);
   const [lightboxAsset, setLightboxAsset] = useState<{ src: string; alt: string } | null>(null);
 
   useEffect(() => {
@@ -272,7 +271,6 @@ export function DrillView({
     setRevealed(false);
     setScratchpadOpen(false);
     setEditingAfterReview(false);
-    setHoveredClass(null);
     setLightboxAsset(null);
     setHiddenImages({});
     setStartedAt(Date.now());
@@ -514,12 +512,7 @@ export function DrillView({
     audioAssets.length === 0 &&
     !audioMissing;
   const inGradeMode = (revealed || Boolean(aiReview)) && !editingAfterReview;
-  const activeClassifyMeta = getClassificationMeta(
-    hoveredClass ?? recordedChoice ?? aiReview?.suggestedClassification ?? "got_it",
-  );
-  const showClassifyExplain = Boolean(
-    hoveredClass || recordedChoice || aiReview?.suggestedClassification,
-  );
+  const aiReviewUnderCaseStudy = inGradeMode && !isShortQuestion && !stimulusHidden;
   const submittedPartEntries = organizedParts
     .filter((p) => !p.isHeaderOnly)
     .map((p) => ({
@@ -527,6 +520,141 @@ export function DrillView({
       heading: formatPartHeading(p.labelDisplay),
       value: (answers[p.index] ?? "").trim(),
     }));
+
+  const renderAiReviewSection = () => (
+    <>
+      {aiBusy === "review" && !aiReview && (
+        <div className="ai-review-card">
+          <span className="muted" style={{ fontSize: "0.88rem" }}>
+            Reviewing your response against the markscheme...
+          </span>
+        </div>
+      )}
+
+      {aiReview && (
+        <div className="ai-review-card">
+          <div className="row-between">
+            <div className="row" style={{ gap: 8 }}>
+              <span className="micro-label">AI Review</span>
+              <span
+                className={`pill mono ${
+                  aiReview.verdict === "strong"
+                    ? "pill-ok"
+                    : aiReview.verdict === "partial"
+                      ? "pill-warn"
+                      : "pill-danger"
+                }`}
+              >
+                Est. {aiReview.estimatedMarks} / {aiReview.maxMarks} marks
+              </span>
+            </div>
+
+            {!reportResult ? (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                style={{ color: "var(--muted)" }}
+                onClick={() => setReportOpen((v) => !v)}
+              >
+                {reportOpen ? "Cancel report" : "Report AI mistake"}
+              </button>
+            ) : (
+              <span className="pill pill-accent mono">Reported</span>
+            )}
+          </div>
+
+          <div className="question-stem" style={{ fontSize: "0.91rem" }}>
+            <MathText text={aiReview.summary} />
+          </div>
+
+          {aiReview.missedPoints.length > 0 && (
+            <div className="stack-sm" style={{ gap: 4 }}>
+              <span className="micro-label">Missed markscheme points</span>
+              <ul
+                style={{
+                  margin: 0,
+                  paddingLeft: 18,
+                  fontSize: "0.86rem",
+                  color: "var(--ink-2)",
+                }}
+              >
+                {aiReview.missedPoints.map((pt, idx) => (
+                  <li key={idx}>
+                    <MathText text={pt} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {(aiReview.guidancePointers?.length ?? 0) > 0 && (
+            <div className="ai-pointers-box">
+              <span className="micro-label">Pointers to include in your response</span>
+              <ul className="ai-pointers-list">
+                {aiReview.guidancePointers.map((pt, idx) => (
+                  <li key={idx}>
+                    <MathText text={pt} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {reportOpen && (
+            <div
+              className="stack-sm"
+              style={{
+                borderTop: "1px solid var(--border)",
+                paddingTop: 10,
+                marginTop: 4,
+              }}
+            >
+              <label className="label" htmlFor="ai-report-note">
+                Tell dev what the AI marked incorrectly
+              </label>
+              <textarea
+                id="ai-report-note"
+                className="textarea"
+                style={{ minHeight: 64 }}
+                placeholder="e.g. Markscheme accepts my alternative method / wrong mark deduction..."
+                value={reportNote}
+                onChange={(e) => setReportNote(e.target.value)}
+              />
+              <div className="row-between">
+                <span className="muted" style={{ fontSize: 12 }}>
+                  Includes question ID and AI review for developer review.
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-primary btn-sm"
+                  disabled={aiBusy === "report"}
+                  onClick={handleSendReport}
+                >
+                  {aiBusy === "report" ? "Sending..." : "Send to Dev"}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {reportResult && (
+            <div className="banner banner-ok" style={{ fontSize: "0.82rem" }}>
+              Report saved for developer review ({reportResult.reportId.slice(0, 8)}).
+              Need direct follow-up?{" "}
+              <a
+                href={`mailto:${reportResult.devEmail}?subject=${encodeURIComponent(
+                  `[doom-ed AI Report] ${question.subject} ${question.topic}`,
+                )}&body=${encodeURIComponent(
+                  `Question: ${question.id}\n\nNote: ${reportNote || ""}`,
+                )}`}
+              >
+                Email developer
+              </a>
+            </div>
+          )}
+        </div>
+      )}
+    </>
+  );
 
   const renderStimulusContent = () => (
     <>
@@ -817,6 +945,12 @@ export function DrillView({
             </div>
 
             {renderStimulusContent()}
+
+            {aiReviewUnderCaseStudy && (aiBusy === "review" || aiReview) && (
+              <div className="reading-ai-review">
+                {renderAiReviewSection()}
+              </div>
+            )}
           </article>
         )}
 
@@ -1172,15 +1306,15 @@ export function DrillView({
             </>
           )}
 
-          {/* Grade Desk Right Column: Classify + AI Review + Official Marking Scheme */}
+          {/* Grade Desk Right Column: Classify + AI Review (short/hidden) + Official Marking Scheme */}
           {inGradeMode && (
             <div className="reveal-area">
-              {/* Compact 5-across Self Classification */}
+              {/* 1-5 Self Classification */}
               <div className="stack-sm">
-                <div className="row-between">
+                <div className="stack-sm" style={{ gap: 2 }}>
                   <span id="classify-heading" className="micro-label">How did this go?</span>
-                  <span className="muted" style={{ fontSize: "0.76rem" }}>
-                    {recordedChoice ? "Saved" : "Sets return schedule & Weak Areas"}
+                  <span className="muted" style={{ fontSize: "0.78rem" }}>
+                    Pick what fits best &mdash; sets when this returns and tracks Weak Areas.
                   </span>
                 </div>
                 <div className="classify-grid" role="group" aria-labelledby="classify-heading">
@@ -1196,27 +1330,18 @@ export function DrillView({
                         }`}
                         disabled={recording}
                         onClick={() => handleClassify(item.value)}
-                        onMouseEnter={() => setHoveredClass(item.value)}
-                        onMouseLeave={() => setHoveredClass(null)}
-                        onFocus={() => setHoveredClass(item.value)}
-                        onBlur={() => setHoveredClass(null)}
-                        title={item.description}
                       >
-                        <span className="classify-title">{item.shortLabel}</span>
-                        {isSuggested && (
-                          <span className="classify-suggested-tag">AI pick</span>
-                        )}
+                        <span className="classify-btn-head">
+                          <span className="classify-title">{item.label}</span>
+                          {isSuggested && (
+                            <span className="classify-suggested-tag">AI pick</span>
+                          )}
+                        </span>
+                        <span className="classify-desc">{item.description}</span>
                       </button>
                     );
                   })}
                 </div>
-                {showClassifyExplain && (
-                  <div className="classify-explain">
-                    <span>
-                      <strong>{activeClassifyMeta.label}:</strong> {activeClassifyMeta.description}
-                    </span>
-                  </div>
-                )}
               </div>
 
               {needsLearnPrompt && recordedChoice && (
@@ -1244,136 +1369,7 @@ export function DrillView({
                 </div>
               )}
 
-              {aiBusy === "review" && !aiReview && (
-                <div className="ai-review-card">
-                  <span className="muted" style={{ fontSize: "0.88rem" }}>
-                    Reviewing your response against the markscheme...
-                  </span>
-                </div>
-              )}
-
-              {aiReview && (
-                <div className="ai-review-card">
-                  <div className="row-between">
-                    <div className="row" style={{ gap: 8 }}>
-                      <span className="micro-label">AI Review</span>
-                      <span
-                        className={`pill mono ${
-                          aiReview.verdict === "strong"
-                            ? "pill-ok"
-                            : aiReview.verdict === "partial"
-                              ? "pill-warn"
-                              : "pill-danger"
-                        }`}
-                      >
-                        Est. {aiReview.estimatedMarks} / {aiReview.maxMarks} marks
-                      </span>
-                    </div>
-
-                    {!reportResult ? (
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        style={{ color: "var(--muted)" }}
-                        onClick={() => setReportOpen((v) => !v)}
-                      >
-                        {reportOpen ? "Cancel report" : "Report AI mistake"}
-                      </button>
-                    ) : (
-                      <span className="pill pill-accent mono">Reported</span>
-                    )}
-                  </div>
-
-                  <div className="question-stem" style={{ fontSize: "0.91rem" }}>
-                    <MathText text={aiReview.summary} />
-                  </div>
-
-                  {aiReview.missedPoints.length > 0 && (
-                    <div className="stack-sm" style={{ gap: 4 }}>
-                      <span className="micro-label">Missed markscheme points</span>
-                      <ul
-                        style={{
-                          margin: 0,
-                          paddingLeft: 18,
-                          fontSize: "0.86rem",
-                          color: "var(--ink-2)",
-                        }}
-                      >
-                        {aiReview.missedPoints.map((pt, idx) => (
-                          <li key={idx}>
-                            <MathText text={pt} />
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {(aiReview.guidancePointers?.length ?? 0) > 0 && (
-                    <div className="ai-pointers-box">
-                      <span className="micro-label">Pointers to include in your response</span>
-                      <ul className="ai-pointers-list">
-                        {aiReview.guidancePointers.map((pt, idx) => (
-                          <li key={idx}>
-                            <MathText text={pt} />
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-
-                  {reportOpen && (
-                    <div
-                      className="stack-sm"
-                      style={{
-                        borderTop: "1px solid var(--border)",
-                        paddingTop: 10,
-                        marginTop: 4,
-                      }}
-                    >
-                      <label className="label" htmlFor="ai-report-note">
-                        Tell dev what the AI marked incorrectly
-                      </label>
-                      <textarea
-                        id="ai-report-note"
-                        className="textarea"
-                        style={{ minHeight: 64 }}
-                        placeholder="e.g. Markscheme accepts my alternative method / wrong mark deduction..."
-                        value={reportNote}
-                        onChange={(e) => setReportNote(e.target.value)}
-                      />
-                      <div className="row-between">
-                        <span className="muted" style={{ fontSize: 12 }}>
-                          Includes question ID and AI review for developer review.
-                        </span>
-                        <button
-                          type="button"
-                          className="btn btn-primary btn-sm"
-                          disabled={aiBusy === "report"}
-                          onClick={handleSendReport}
-                        >
-                          {aiBusy === "report" ? "Sending..." : "Send to Dev"}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-
-                  {reportResult && (
-                    <div className="banner banner-ok" style={{ fontSize: "0.82rem" }}>
-                      Report saved for developer review ({reportResult.reportId.slice(0, 8)}).
-                      Need direct follow-up?{" "}
-                      <a
-                        href={`mailto:${reportResult.devEmail}?subject=${encodeURIComponent(
-                          `[doom-ed AI Report] ${question.subject} ${question.topic}`,
-                        )}&body=${encodeURIComponent(
-                          `Question: ${question.id}\n\nNote: ${reportNote || ""}`,
-                        )}`}
-                      >
-                        Email developer
-                      </a>
-                    </div>
-                  )}
-                </div>
-              )}
+              {!aiReviewUnderCaseStudy && renderAiReviewSection()}
 
               {revealed && (
                 <div className="stack-md">
