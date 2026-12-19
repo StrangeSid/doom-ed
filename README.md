@@ -6,6 +6,8 @@ Use it at [doomed.sidevv.xyz](https://doomed.sidevv.xyz).
 
 Most IB revision tools either dump every past paper question on your screen at once or bury you in setup before you answer a single prompt. `doom-ed` is built for getting a little done every day so exams don't creep up on you.
 
+![doom-ed Drill view with AI review and spaced classification](./docs/screenshot.png)
+
 ## How it works
 
 1. **Pick your subjects and your exam scope.**
