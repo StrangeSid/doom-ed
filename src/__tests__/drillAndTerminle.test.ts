@@ -46,6 +46,7 @@ import {
   isAudioMissingQuestion,
   isGenericEnglishPlaceholderQuestion,
   isListeningQuestion,
+  isMissingCaseStudyQuestion,
   isSketchingQuestion,
   isTopicHlOnly,
   isTopicVisibleForLevel,
@@ -915,6 +916,26 @@ describe("unit & case study formatters", () => {
     assert.deepEqual(
       filterQuestions([sketchMath, truthTableQ], {}).map((q) => q.id),
       ["PESTLE-CS-17N.1.SL.TZ0.5"],
+    );
+
+    const missingCs = makeQuestion("PESTLE-BM-18N.1.SL.TZ0.2", "bm", "1.4");
+    missingCs.stem =
+      "Refer to the As Fair As case study (SL/HL paper 1 Nov 2018).\n\nDescribe two external stakeholders of AFA.";
+    missingCs.parts = [
+      ["(a)", "Refer to the As Fair As case study (SL/HL paper 1 Nov 2018).\n\nDescribe two external stakeholders.", 4, ["M1"]],
+    ];
+    const completeCs = makeQuestion("BM-HL-2018-11-TZ0-P1-Q02", "bm", "1.4");
+    completeCs.stem = "[Case Study]\n\n## As Fair As (AFA)\n\n" + "Full case study text. ".repeat(30);
+    const pdfCs = makeQuestion("BM-PDF-1", "bm", "1.4");
+    pdfCs.stem = "Refer to the As Fair As case study (Nov 2018).";
+    pdfCs.assets = [{ kind: "statement", url: "/img/afa.pdf" }];
+
+    assert.equal(isMissingCaseStudyQuestion(missingCs), true);
+    assert.equal(isMissingCaseStudyQuestion(completeCs), false);
+    assert.equal(isMissingCaseStudyQuestion(pdfCs), false);
+    assert.deepEqual(
+      filterQuestions([missingCs, completeCs, pdfCs], {}).map((q) => q.id),
+      ["BM-HL-2018-11-TZ0-P1-Q02", "BM-PDF-1"],
     );
   });
 

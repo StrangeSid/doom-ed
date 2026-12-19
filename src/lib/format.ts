@@ -1146,8 +1146,33 @@ export function isGenericEnglishPlaceholderQuestion(question: QuestionRecord): b
   );
 }
 
+const MISSING_CASE_STUDY_REF_RE =
+  /\brefer\s+to\s+the\s+[^\n.]{2,90}\bcase\s+study\b/i;
+
+/**
+ * True when a question tells the student to refer to an external case study
+ * booklet (e.g. PESTLE BM Paper 1 / CS Paper 3 imports) without bundling the
+ * `[Case Study]` text or a PDF statement asset.
+ */
+export function isMissingCaseStudyQuestion(question: QuestionRecord): boolean {
+  const stem = question.stem ?? "";
+  if (stem.includes("[Case Study]") || stem.length > 3500) return false;
+  const hasPdf = (question.assets ?? []).some(
+    (a) =>
+      a.kind === "statement" ||
+      (a.url ?? a.ref ?? "").toLowerCase().split("?")[0].endsWith(".pdf"),
+  );
+  if (hasPdf) return false;
+  const combined = [stem, ...question.parts.map((p) => p[1] ?? "")].join("\n");
+  return MISSING_CASE_STUDY_REF_RE.test(combined);
+}
+
 export function isQuestionExcludedFromPractice(question: QuestionRecord): boolean {
-  return isSketchingQuestion(question) || isGenericEnglishPlaceholderQuestion(question);
+  return (
+    isSketchingQuestion(question) ||
+    isGenericEnglishPlaceholderQuestion(question) ||
+    isMissingCaseStudyQuestion(question)
+  );
 }
 
 export type PartInputMode = "text" | "code" | "table";
