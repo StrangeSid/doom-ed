@@ -315,11 +315,11 @@ describe("buildDailyQueue", () => {
     );
     assert.equal(
       resolveDailyMarkBudget([{ subjectId: "cs", level: "HL", focusTopics: [], dailyGoal: 8, includeLegacyEras: false }]),
-      20,
+      30,
     );
     assert.equal(
       resolveDailyMarkBudget([{ subjectId: "cs", level: "HL", focusTopics: [], dailyGoal: 12, includeLegacyEras: false }]),
-      30,
+      40,
     );
     assert.equal(
       resolveDailyMarkBudget([{ subjectId: "cs", level: "HL", focusTopics: [], dailyGoal: 20, includeLegacyEras: false }]),

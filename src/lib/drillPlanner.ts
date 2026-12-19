@@ -17,7 +17,7 @@ export interface PlannedQuestion {
 }
 
 export const DAILY_MARK_TARGETS = [15, 20, 30, 40] as const;
-export const DEFAULT_DAILY_MARK_BUDGET = 20;
+export const DEFAULT_DAILY_MARK_BUDGET = 30;
 const DEFAULT_UNMARKED_QUESTION_MARKS = 4;
 
 export interface DailyQueueResult {
@@ -75,8 +75,8 @@ export function resolveDailyMarkBudget(userSubjects: UserSubject[]): number {
   const highest = Math.max(...rawGoals);
   if (highest >= 15) return Math.min(100, Math.round(highest));
   if (highest <= 5) return 15;
-  if (highest <= 8) return 20;
-  return 30;
+  if (highest <= 8) return 30;
+  return 40;
 }
 
 export interface BuildTopicQueueInput {
